@@ -1,0 +1,14 @@
+{
+  "name": "briefready",
+  "version": "1.0.0",
+  "description": "BriefReady — Turn Project Chaos Into Crystal-Clear Specs. BriefReady project-brief review by Team Table For Two.",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node test/run.js",
+    "check": "node --check server/server.js && node test/run.js",
+    "photos": "python3 others/fetch_briefready_photos.py"
+  }
+}

@@ -1,0 +1,670 @@
+/* BriefReady command centre. Engine output is the single source of truth; the UI never invents a value.
+ * Server when online (accounts, briefs, AI proposals through the firewall, live FX/holidays/geocode, SSE alerts,
+ * push/email/webhooks); offline everything runs in the browser and says so. */
+(function () {
+  'use strict';
+  const { el, api, ping, store, SFX, RM, toast } = window.FX; const E = window.SpecEngine; const I = window.I18N; const t = I.t;
+  const $ = id => document.getElementById(id);
+  I.init(); I.bindSelect($('langSel')); FX.cursor(); FX.magnetic();
+  const sess = store.get('session', null);
+  if (!sess) { location.replace('signin.html'); return; }
+  $('userBtn').textContent = sess.name || sess.email;
+
+  // ---------------- state ----------------
+  let briefs = [], cur = null, res = null, tab = +store.get('tab', 0) || 0, online = false, cfg = {}, selIdx = -1;
+  const live = { fx: null, fxState: 'unknown', hol: {}, places: store.get('places', []) };
+  const notes = [];
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const newBrief = (text) => ({ id: uid(), title: 'Untitled brief', client: { name: '', place: 'Mumbai' }, original: text || '', answers: '', edits: {}, checks: {}, versions: [], ledger: [], signed: null, quote: null, tone: 'friendly', updated: Date.now() });
+
+  // ---------------- storage: server or this browser ----------------
+  const DB = {
+    async list() { if (online) { try { return (await api('briefs')).briefs; } catch (e) {} } return store.get('briefs_' + sess.email, []); },
+    async save(b) { b.updated = Date.now(); if (online) { try { await api('briefs/' + b.id, b, 'PUT'); return; } catch (e) { toast('Server save failed — kept on this device', 'warn'); } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
+    async del(id) { if (online) { try { await api('briefs/' + id, null, 'DELETE'); return; } catch (e) {} } store.set('briefs_' + sess.email, store.get('briefs_' + sess.email, []).filter(x => x.id !== id)); }
+  };
+  const dirty = new Map(); let saveT = 0;
+  const flush = () => { clearTimeout(saveT); const list = [...dirty.values()]; dirty.clear(); return Promise.all(list.map(b => DB.save(b))).then(renderList); };
+  const persist = () => { if (!cur) return; dirty.set(cur.id, cur); clearTimeout(saveT); saveT = setTimeout(flush, 350); };   // remembers WHICH brief changed, so switching briefs never loses a tick
+  addEventListener('pagehide', () => { if (dirty.size) { for (const b of dirty.values()) { b.updated = Date.now(); try { if (online) fetch('api/briefs/' + b.id, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sess.token }, body: JSON.stringify(b) }); else { const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); } } catch (e) {} } dirty.clear(); } });
+
+  // ---------------- thread / CLARA ----------------
+  const tlog = $('tlog');
+  function sys(kind, label, text) { tlog.appendChild(el('div', { class: 'sys ' + kind }, el('b', { text: '[ ' + label + ' ] ' }), text)); tlog.scrollTop = tlog.scrollHeight; }
+  function threadMsg(text, who, src) { const m = el('div', { class: 'msg ' + who }, text); if (src) m.appendChild(el('span', { class: 'src', text: src })); tlog.appendChild(m); tlog.scrollTop = tlog.scrollHeight; SFX.tone(who === 'me' ? 1 : 4, .15); }
+  const volt = window.CLARA.mount({ getResult: () => res, onLog: threadMsg, onSample: () => loadSample('vague'), onTour: () => tour(true), speak: false });
+  $('voltOpen').addEventListener('click', () => volt.toggle(true));
+  const cIn = $('cIn'); const askThread = () => { const v = cIn.value.trim(); if (!v) return; cIn.value = ''; volt.ask(v); };
+  $('cSend').addEventListener('click', askThread); cIn.addEventListener('keydown', e => { if (e.key === 'Enter') askThread(); });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function dictate(btn, onText) { if (!SR) { toast('Voice input is not supported in this browser — please type.', 'warn'); return; } const r = new SR(); r.lang = I.voice(); r.interimResults = false; btn.classList.add('rec'); r.onresult = e => onText(e.results[0][0].transcript); r.onend = r.onerror = () => btn.classList.remove('rec'); try { r.start(); } catch (e) { btn.classList.remove('rec'); } }
+  $('cMic').addEventListener('click', () => dictate($('cMic'), txt => { cIn.value = txt; askThread(); }));
+
+  // ---------------- background lattice (console's own motion: pulses along a charged grid, no sparks) ----------------
+  const lat = $('lattice'), lg = lat.getContext('2d'); let LW, LH; const pulses = [];
+  const lsz = () => { LW = innerWidth; LH = innerHeight; lat.width = LW; lat.height = LH; }; lsz(); addEventListener('resize', lsz);
+  function pulse(n) { for (let i = 0; i < (n || 3); i++) pulses.push({ h: Math.random() < .5, k: Math.floor(Math.random() * 40), p: 0, sp: .4 + Math.random() * .5, c: Math.random() < .5 ? '#22e5ff' : '#c084ff' }); }
+  (function lloop(now) {
+    lg.clearRect(0, 0, LW, LH); const s = 64, tt = now / 1000;
+    lg.strokeStyle = 'rgba(155,77,255,.07)'; lg.lineWidth = 1; lg.beginPath();
+    for (let x = (tt * 4) % s; x < LW; x += s) { lg.moveTo(x, 0); lg.lineTo(x, LH); } for (let y = (tt * 2) % s; y < LH; y += s) { lg.moveTo(0, y); lg.lineTo(LW, y); } lg.stroke();
+    for (const p of pulses) { p.p += p.sp * .016; const g = lg.createLinearGradient(0, 0, 1, 1); lg.strokeStyle = p.c; lg.globalAlpha = Math.max(0, 1 - p.p) * .8; lg.lineWidth = 2; lg.beginPath();
+      if (p.h) { const y = (p.k * s + (tt * 2) % s) % LH; const x = p.p * LW; lg.moveTo(x - 120, y); lg.lineTo(x, y); } else { const x = (p.k * s + (tt * 4) % s) % LW; const y = p.p * LH; lg.moveTo(x, y - 120); lg.lineTo(x, y); } lg.stroke(); }
+    lg.globalAlpha = 1; for (let i = pulses.length - 1; i >= 0; i--) if (pulses[i].p > 1.1) pulses.splice(i, 1);
+    if (!RM) requestAnimationFrame(lloop);
+  })(performance.now());
+
+  // ---------------- sound + notifications ----------------
+  const sb = $('sndBtn'); const syncS = () => { sb.setAttribute('aria-pressed', FX.soundOn()); sb.style.opacity = FX.soundOn() ? 1 : .45; }; sb.addEventListener('click', () => { FX.setSound(!FX.soundOn()); syncS(); }); syncS();
+  const recent = new Map();
+  function notify(title, body, kind) { const key = title + '|' + String(body).slice(0, 40); if (Date.now() - (recent.get(key) || 0) < 6000) return; recent.set(key, Date.now()); notes.unshift({ at: new Date(), title, body }); $('bellN').textContent = notes.length; $('bellN').classList.remove('hidden'); tlog.appendChild(el('div', { class: 'alert' }, el('b', { text: title + ' · ' }), body)); tlog.scrollTop = tlog.scrollHeight; toast(title + ' — ' + body, kind || 'ok'); pulse(6); SFX.chord([0, 2, 4]); }
+  $('bellBtn').addEventListener('click', () => {
+    const box = el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Notification centre' }),
+      notes.length ? el('ul', { class: 'chk' }, notes.slice(0, 20).map(n => el('li', null, el('span', null, el('b', { text: n.title }), ' — ' + n.body, el('small', { class: 'dim', text: ' ' + n.at.toLocaleTimeString() }))))) : el('p', { class: 'dim', text: 'No alerts yet. Alerts fire when a brief is signed, when client answers change its status, and when a deadline does not fit.' }),
+      el('p', { class: 'kicker', text: 'Delivery channels' }),
+      el('ul', { class: 'chk' },
+        el('li', null, el('span', { text: '● In-app live alerts — ' + (online ? 'connected (server-sent events)' : 'local only (offline mode)') })),
+        el('li', null, el('span', { text: '● Phone / browser push — ' + (cfg.push ? 'available' : online ? 'server has no VAPID keys yet (run npm run keys)' : 'needs the server') })),
+        el('li', null, el('span', { text: '● Email — ' + (cfg.email ? 'configured' : 'not configured (SMTP_* in .env)') })),
+        el('li', null, el('span', { text: '● Signed webhook (Slack/Discord/any URL) — ' + (cfg.webhook ? 'configured' : 'not configured (WEBHOOK_URL in .env)') }))),
+      el('div', { class: 'row' }, cfg.push ? el('button', { class: 'btn sm', type: 'button', text: 'Enable phone alerts', onclick: enablePush }) : null, el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: () => m.remove() })));
+    const m = el('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, box); document.body.appendChild(m); $('bellN').classList.add('hidden');
+  });
+  async function enablePush() {
+    try { const reg = await navigator.serviceWorker.register('sw.js'); const perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('Permission not granted');
+      const key = Uint8Array.from(atob(cfg.vapidPublicKey.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((cfg.vapidPublicKey.length + 3) % 4)), c => c.charCodeAt(0));
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); await api('push/subscribe', sub.toJSON()); toast('Phone/browser alerts enabled', 'ok');
+      await api('push/test', {}); } catch (e) { toast('Push not enabled: ' + e.message, 'warn'); }
+  }
+
+  // ---------------- user menu ----------------
+  $('userBtn').addEventListener('click', () => {
+    const m = el('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card' },
+      el('p', { class: 'kicker', text: 'Account' }), el('p', null, el('b', { text: sess.name || '' }), el('br'), el('span', { class: 'dim', text: sess.email + ' · ' + (sess.mode || 'device') })),
+      el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', text: 'Replay the tour', onclick: () => { m.remove(); tour(true); } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Sign out', onclick: async () => { try { await api('auth/logout', {}); } catch (e) {} store.set('session', null); location.href = 'signin.html'; } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: () => m.remove() }))));
+    document.body.appendChild(m);
+  });
+
+  // ---------------- analysis ----------------
+  let lastAI = null;
+  async function analyze(opts) {
+    if (!cur) return; const text = cur.original + (cur.answers.trim() ? '\n\nClient answers:\n' + cur.answers : '');
+    const before = res; res = E.analyze(text); lastAI = null;
+    if (online && cfg.llm && text.trim().length > 20 && !(opts && opts.noAI)) {
+      try { const j = await api('analyze', { text }); if (j.proposals) { res = E.mergeProposals(res, j.proposals); lastAI = { provider: j.provider, accepted: res.items.filter(i => i.source === 'ai').length, blocked: res.firewall.length }; } }
+      catch (e) { lastAI = { error: e.message }; }
+    }
+    if (cur.manual && cur.manual.length) { const fw = res.firewall || []; res = E.mergeProposals(res, cur.manual.map(m => ({ slot: m.slot, value: m.value, status: 'confirmed', quote: m.quote }))); res.firewall = fw.concat(res.firewall.slice(fw.length)); res.items.forEach(i => { if (i.source === 'ai' && cur.manual.some(m => m.quote === i.quote.text)) { i.source = 'you'; i.reason = 'Confirmed by the client — recorded by you from their reply.'; } }); }
+    if (before && opts && opts.version) { const d = E.diff(before, res); cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: d.changes, label: opts.version }); if (d.changes.length) notify('Brief updated', d.changes.length + ' decision(s) changed — clarity ' + before.scores.clarity + ' → ' + res.scores.clarity); }
+    if (!cur.versions.length) cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: [], label: 'first analysis' });
+    if (cur.title === 'Untitled brief' && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = (cur.client.name ? cur.client.name + ' · ' : '') + res.items.find(i => i.slot === 'type').value;
+    pulse(4); SFX.tone(2, .2); persist(); render();
+  }
+  function loadSample(k) { if (!cur) return; cur.original = E.SAMPLES[k]; cur.answers = ''; cur.versions = []; cur.title = 'Sample · ' + k; tab = 0; analyze(); }
+
+  // ---------------- tabs ----------------
+  const TABS = [['cc_analyze', 'Analyze'], ['cc_brief', 'Brief'], ['cc_questions', 'Questions'], [null, 'Timeline & effort'], [null, 'Proposal & invoice'], ['cc_map', 'Map'], ['cc_ledger', 'Ledger'], [null, 'Sign-off'], ['cc_lab', 'Lab']];
+  function renderTabs() { const n = $('tabs'); n.textContent = ''; TABS.forEach(([k, d], i) => n.appendChild(el('button', { role: 'tab', type: 'button', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d))); }
+  function go(i) { tab = i; store.set('tab', i); selIdx = -1; render(); SFX.tone(i, .12); }
+  function render() { renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('p', { text: 'Create a brief to begin.' })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab][tab](p); I.apply(p); renderSide(); }
+
+  const pill = s => el('span', { class: 'pill ' + s, text: t('st_' + s) });
+  function gauge(label, val, inv, suffix) { const good = inv ? 100 - val : val; const col = good > 70 ? 'var(--ok)' : good > 40 ? 'var(--warn)' : 'var(--bad)'; const g = el('div', { class: 'g' }, el('b', { text: val + (suffix || '') }), el('span', { text: label }), el('div', { class: 'bar2' }, el('i', { style: 'width:0;background:' + col }))); requestAnimationFrame(() => { g.querySelector('i').style.width = val + '%'; }); return g; }
+  function highlighted(r, onPick) {
+    const box = el('div', { class: 'orig notranslate', translate: 'no' }); const marks = []; r.vague.forEach(v => marks.push([v.start, v.end, 'v', null, v]));
+    r.items.filter(i => i.quote && i.quote.start != null).forEach(i => marks.push([i.quote.start, i.quote.end, i.status === 'confirmed' ? 'c' : 'u', i]));
+    marks.sort((a, b) => a[0] - b[0] || (b[1] - b[0]) - (a[1] - a[0])); let pos = 0; const s = r.original;
+    for (const m of marks) { if (m[0] < pos) continue; if (m[0] > pos) box.appendChild(document.createTextNode(s.slice(pos, m[0]))); const mk = el('mark', { class: m[2], tabindex: 0, title: m[3] ? m[3].label + ' — ' + m[3].status : 'Vague: ' + m[4].why, text: s.slice(m[0], m[1]) }); mk.addEventListener('click', () => onPick(m[3] || { vague: m[4] })); box.appendChild(mk); pos = m[1]; }
+    box.appendChild(document.createTextNode(s.slice(pos))); return box;
+  }
+
+  function paneAnalyze(p) {
+    const ta = el('textarea', { id: 'reqIn', 'data-i18n-ph': 'cc_paste', 'aria-label': 'Client request' }); ta.value = cur.original;
+    ta.addEventListener('input', () => { cur.original = ta.value; persist(); });
+    const mic = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Dictate the request', title: 'Dictate (any language)' }, '🎙'); mic.addEventListener('click', () => dictate(mic, txt => { ta.value += (ta.value ? ' ' : '') + txt; cur.original = ta.value; persist(); }));
+    const cname = el('input', { class: 'inp', placeholder: 'Client name', 'aria-label': 'Client name', value: cur.client.name || '' }); cname.addEventListener('input', () => { cur.client.name = cname.value; persist(); });
+    const place = placeSelect(cur.client.place, v => { cur.client.place = v; persist(); });
+    const samples = el('div', { class: 'row' }, el('span', { class: 'mono dim', text: 'samples:' }), Object.keys(E.SAMPLES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => loadSample(k) })));
+    p.appendChild(el('div', { class: 'card stack' }, el('div', { class: 'row' }, el('span', { class: 'kicker', 'data-i18n': 'original' }), samples), ta,
+      el('div', { class: 'row' }, cname, place, mic, el('button', { class: 'btn ghost', type: 'button', text: 'Import file', title: 'WhatsApp chat export, email (.eml) or text — or drop a file anywhere', onclick: pickFile }), el('button', { class: 'btn pri mag', type: 'button', 'data-i18n': 'cc_analyze', onclick: () => analyze({ version: 'edited request' }) })),
+      el('p', { class: 'mono dim', text: online ? (cfg.llm ? 'AI proposals ON (' + cfg.llm + ') — every proposal must pass the Assumption Firewall.' : 'Rules engine only — add a free GEMINI_API_KEY / GROQ_API_KEY to the server .env to add verified AI proposals.') : 'Offline mode · rules engine in your browser · nothing leaves this device.' })));
+    if (!res) return;
+    const r = res; const g = el('div', { class: 'gauges' }, gauge(t('cc_clarity'), r.scores.clarity), gauge('Scope risk', r.scores.scopeRisk, true), gauge('Timeline risk', r.scores.timeRisk, true), gauge('Money risk', r.scores.moneyRisk, true));
+    p.appendChild(el('div', { style: 'margin-top:14px' }, g));
+    if (lastAI && !lastAI.error) p.appendChild(el('p', { class: 'note ok', text: 'AI via ' + lastAI.provider + ': ' + lastAI.accepted + ' proposal(s) verified against the request, ' + lastAI.blocked + ' blocked by the Assumption Firewall (see Lab).' }));
+    if (lastAI && lastAI.error) p.appendChild(el('p', { class: 'note warn', text: 'AI proposals unavailable (' + lastAI.error + ') — rules engine result shown.' }));
+    p.appendChild(el('div', { class: 'card', style: 'margin-top:14px' }, el('p', { class: 'kicker', text: 'Original wording · click a highlight for its evidence' }), highlighted(r, openDrawer),
+      el('p', { class: 'kicker', style: 'margin-top:12px', 'data-i18n': 'vague_terms' }), r.vague.length ? el('div', { class: 'vlist' }, r.vague.map(v => el('button', { class: 'vchip', type: 'button', title: v.why, text: v.term, onclick: () => openDrawer({ vague: v }) }))) : el('p', { class: 'dim', text: 'No vague terms found.' })));
+    const cols = el('div', { class: 'grid3', style: 'margin-top:14px' }); let n = 0;
+    ['confirmed', 'unclear', 'missing'].forEach(s => { const its = r.items.filter(i => i.status === s); cols.appendChild(el('div', { class: 'col ' + s }, el('h4', null, t('st_' + s), el('b', { text: its.length })), its.map(i => { const b = el('button', { class: 'it ' + s, type: 'button', dataset: { k: n++ }, style: 'animation-delay:' + (n * 25) + 'ms', onclick: () => openDrawer(i) }, el('b', { text: i.label + ': ' }), s === 'missing' ? t('tbc') : i.value, i.source === 'ai' ? el('span', { class: 'ai', text: ' · AI, verified' }) : i.source === 'you' ? el('span', { class: 'ai', text: ' · client confirmed' }) : null, i.quote ? el('q', { class: 'notranslate', text: i.quote.text }) : el('small', { text: i.reason })); return b; }))); });
+    p.appendChild(cols);
+    const flags = E.redFlags(r.original), hidden = E.hiddenReqs(r, placeOf(cur.client.place).cc);
+    p.appendChild(el('div', { class: 'grid2', style: 'margin-top:14px' },
+      el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Red flags for you · ' + flags.length }), flags.length ? el('ul', { class: 'chk' }, flags.map(f => el('li', { class: (cur.handled || {})[f.title] ? 'handled' : '' }, tick(f.title, 'addressed'), el('span', null, el('b', { class: 'bad', text: '⚠ ' + f.title }), el('q', { class: 'notranslate', text: ' “' + f.quote + '”' }), el('small', { class: 'dim', style: 'display:block', text: f.advice }))))) : el('p', { class: 'dim', text: 'No risky terms found in this request.' })),
+      el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Usually needed — not in the request (suggestions, never Confirmed)' }), el('ul', { class: 'chk' }, hidden.map(h => el('li', { class: (cur.handled || {})[h.title] ? 'handled' : '' }, tick(h.title, 'handled'), el('span', null, el('b', { text: h.title }), el('small', { class: 'dim', style: 'display:block', text: h.why }), el('button', { class: 'chip', type: 'button', text: '+ add question', onclick: () => { cur.extraQs = (cur.extraQs || []).filter(x => x !== h.q).concat([h.q]); persist(); toast('Added to client questions', 'ok'); } }))))))));
+  }
+  function tick(key, word) { const cb = el('input', { type: 'checkbox', 'aria-label': word + ': ' + key, title: word }); cb.checked = !!(cur.handled || {})[key]; cb.addEventListener('change', () => { cur.handled = Object.assign(cur.handled || {}, { [key]: cb.checked ? E.ymd(new Date()) : '' }); if (!cb.checked) delete cur.handled[key]; persist(); SFX.tone(cb.checked ? 4 : 1, .1); cb.closest('li').classList.toggle('handled', cb.checked); renderSide(); }); return cb; }
+  // ---------------- import a request from a file (chat export, email, text) ----------------
+  function importText(name, text) {
+    let body = text;
+    if (/\.eml$/i.test(name) || /^(from|subject|to):/im.test(text.slice(0, 400))) { const i = text.search(/\r?\n\r?\n/); body = (text.match(/^subject:(.*)$/im) || [, ''])[1].trim() + '\n' + text.slice(i + 1).replace(/<[^>]+>/g, ' ').replace(/=\r?\n/g, '').trim(); }
+    else if (/\[?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4},? \d{1,2}:\d{2}/.test(text)) { // WhatsApp export: keep the client's messages, drop timestamps
+      const lines = text.split(/\r?\n/).map(l => l.replace(/^\[?\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?\s?(?:[ap]m)?\]?\s?-?\s?/i, '')).filter(l => l.trim());
+      const who = {}; lines.forEach(l => { const m = l.match(/^([^:]{1,40}):/); if (m) who[m[1]] = (who[m[1]] || 0) + 1; }); const names = Object.keys(who);
+      const me = (sess.name || '').split(' ')[0].toLowerCase(); const client = names.find(n => !n.toLowerCase().includes(me)) || names[0];
+      body = lines.filter(l => !client || l.startsWith(client + ':')).map(l => l.replace(/^[^:]{1,40}:\s?/, '')).filter(l => !/<media omitted>|deleted this message/i.test(l)).join('\n'); if (client) cur.client.name = cur.client.name || client;
+    }
+    cur.original = body.slice(0, 8000); cur.answers = ''; cur.versions = []; cur.title = 'Imported · ' + name.replace(/\.[^.]+$/, ''); tab = 0; analyze(); notify('Request imported', name + ' · ' + body.length + ' characters');
+  }
+  function pickFile() { const f = el('input', { type: 'file', accept: '.txt,.eml,.md,.json,.csv,text/*' }); f.addEventListener('change', async () => { const file = f.files[0]; if (file) importText(file.name, await file.text()); }); f.click(); }
+  document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dropping'); });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+  document.addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('dropping'); const file = e.dataTransfer.files[0]; if (file && cur) importText(file.name, await file.text()); });
+
+  // evidence drawer
+  function openDrawer(i) {
+    const d = $('drawer'); d.textContent = ''; d.classList.remove('hidden');
+    const close = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Close', text: '×', onclick: () => d.classList.add('hidden') });
+    if (i.vague) { const v = i.vague; const s = res.original; d.append(el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Vague term' }), close), el('h3', { text: '"' + v.term + '"' }), el('p', { text: v.why }), ctxBox(s, v.start, v.end), el('p', { class: 'kicker', text: 'Question to ask' }), el('p', { text: v.q.replace('"simple"', '"' + v.term + '"') }), el('p', { class: 'mono dim', text: 'source: vague-term dictionary · affects: ' + E.SLOTS.find(x => x.id === v.slot).label })); d.querySelector('button').focus(); return; }
+    const slot = E.SLOTS.find(x => x.id === i.slot);
+    d.append(el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Evidence' }), close), el('h3', { text: i.label }), pill(i.status), el('p', { text: i.status === 'missing' ? t('tbc') : i.value }), el('p', { class: 'dim', text: i.reason }),
+      i.quote ? ctxBox(res.original, i.quote.start, i.quote.end) : el('p', { class: 'note bad', text: 'No phrase in the request settles this decision. It stays "To be confirmed" until the client answers.' }),
+      el('p', { class: 'kicker', text: 'Ask the client' }), el('p', { text: slot.q }),
+      el('p', { class: 'mono dim', text: 'source: ' + (i.source === 'ai' ? 'AI proposal, quote verified verbatim by the firewall' : 'deterministic rules') + ' · priority P' + slot.pri + ' · weight ' + slot.w + '/' + E.SLOTS.reduce((a, s) => a + s.w, 0) }));
+    d.querySelector('button').focus(); SFX.tone(5, .1);
+  }
+  function ctxBox(s, a, b) { const st = Math.max(0, s.lastIndexOf('\n', a - 1), s.lastIndexOf('. ', a - 1) + 1), en = Math.min(s.length, (s.indexOf('.', b) + 1) || s.length); return el('div', { class: 'ctx notranslate' }, s.slice(st, a), el('mark', { class: 'flash c', text: s.slice(a, b) }), s.slice(b, en)); }
+
+  function paneBrief(p) {
+    if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
+    const tb = el('table', { class: 'bt' }, el('thead', null, el('tr', null, el('th', { text: 'Field' }), el('th', { text: 'Value (click to edit)' }), el('th', { text: 'Status' }))));
+    const body = el('tbody'); tb.appendChild(body);
+    res.brief.forEach(f => {
+      const ed = cur.edits[f.slot]; const v = ed != null ? ed : f.value;
+      const td = el('td', { contenteditable: 'true', class: ed == null && !f.confirmed ? 'tbc' : '', 'aria-label': f.label + ' value' }, ed != null ? v : TX.str(v));
+      td.addEventListener('input', () => { cur.edits[f.slot] = td.textContent; td.classList.remove('tbc'); persist(); });
+      const stc = el('td', null, ed != null ? el('span', { class: 'pill unclear', text: 'edited by you' }) : f.confirmed ? pill('confirmed') : el('span', { class: 'pill missing', 'data-i18n': 'tbc', text: t('tbc') }), f.cites.length ? el('div', { class: 'cite notranslate', text: '“' + f.cites.join('” · “') + '”' }) : null,
+        ed != null ? el('button', { class: 'link chip', type: 'button', text: 'revert', onclick: () => { delete cur.edits[f.slot]; persist(); render(); } }) : null);
+      body.appendChild(el('tr', null, el('th', { text: f.label }), td, stc));
+    });
+    const pg = progress(); const pbar = el('div', { class: 'progress' }, el('div', { class: 'pbar' }, el('i', { style: 'width:' + pg.pct + '%' })), el('span', { class: 'mono', text: pg.done + ' / ' + pg.total + ' ' + TX.str('delivered') + ' · ' + pg.pct + '%' }));
+    const chk = el('ul', { class: 'chk' }, res.checklist.map((c, k) => { const id = 'ck' + k;
+      if (c.tbc) { const label = c.text.replace(/ — To be confirmed$/, ''); const li = el('li', { class: 'tbc' }, el('span', { class: 'tbcdot', 'aria-hidden': 'true', text: '?' }), el('span', { text: c.text }), el('button', { class: 'chip', type: 'button', text: '✓ Client confirmed…', onclick: e => ask(li, TX.str('What did the client confirm for') + ' ' + label + '?', label === 'Deadline' ? 'e.g. 15 March 2027' : label === 'Budget' ? 'e.g. Rs 40,000' : '', v => confirmFromTick(label, v, 'confirmed via checklist: ' + label)) })); return li; }
+      const cb = el('input', { type: 'checkbox', id }); cb.checked = !!cur.checks[c.text];
+      cb.addEventListener('change', () => { cur.checks[c.text] = cb.checked; if (cb.checked) cur.checksAt = Object.assign(cur.checksAt || {}, { [c.text]: Date.now() }); persist(); SFX.tone(cb.checked ? 4 : 1, .1); pulse(cb.checked ? 3 : 1); celebrate(); const p2 = progress(); pbar.firstChild.firstChild.style.width = p2.pct + '%'; pbar.lastChild.textContent = p2.done + ' / ' + p2.total + ' ' + TX.str('delivered') + ' · ' + p2.pct + '%'; renderSide(); renderList(); });
+      return el('li', null, cb, el('label', { for: id }, el('span', { text: c.text }), c.cite ? el('small', { class: 'dim notranslate', text: '  “' + c.cite + '”' }) : null)); }));
+    const md = () => { let m = E.toMarkdown(Object.assign({}, res, { brief: res.brief.map(f => cur.edits[f.slot] != null ? Object.assign({}, f, { value: cur.edits[f.slot] + ' (edited)' }) : f), checklist: res.checklist.map(c => Object.assign({}, c, { done: !!cur.checks[c.text] })) }), cur.title); return m; };
+    p.append(el('div', { class: 'grid2' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Editable brief · only confirmed details are pre-filled' }), tb),
+      el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_checklist' }), pbar, chk, el('p', { class: 'mono dim', text: 'Tick a deliverable when it is built. Red lines are decisions the client still owes — confirm them to turn them into deliverables.' }))),
+      el('div', { class: 'row', style: 'margin-top:14px' },
+        docButtons('brief'),
+        el('button', { class: 'btn ghost', type: 'button', text: 'Copy brief (Markdown)', onclick: () => copy(md()) }),
+        el('button', { class: 'btn ghost', type: 'button', text: 'Copy as plain text', onclick: () => copy(md().replace(/[#*_>`]/g, '')) }),
+        el('button', { class: 'btn ghost', type: 'button', text: 'Download .md', onclick: () => download(cur.title + '.md', md(), 'text/markdown') }),
+        el('button', { class: 'btn ghost', type: 'button', text: 'Download .json', onclick: () => download(cur.title + '.json', JSON.stringify({ brief: cur, analysis: Object.assign({}, res, { _ctx: undefined }) }, null, 2), 'application/json') }),
+));
+  }
+
+  function paneQuestions(p) {
+    if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
+    const allQ = res.questions.concat((cur.extraQs || []).map(q => ({ q, pri: 2, why: 'Suggested: usually needed, not in the request' }))); const qres = Object.assign({}, res, { questions: allQ }); const pick = store.get('qpick_' + cur.id, null) || allQ.map((q, i) => i < 8);
+    const list = el('ol', { class: 'qs' }, allQ.map((q, i) => { const cb = el('input', { type: 'checkbox', 'aria-label': 'Include question ' + (i + 1) }); cb.checked = pick[i] !== false; cb.addEventListener('change', () => { pick[i] = cb.checked; store.set('qpick_' + cur.id, pick); upd(); }); const done = (cur.answered || {})[q.q]; const li = el('li', { class: done ? 'answered' : '' }, cb, el('b', { class: 'p' + q.pri, text: done ? '✓' : 'P' + q.pri }), el('div', null, q.q, el('small', { text: done ? TX.str('Answered') + ': ' + done : q.why }), done ? null : el('button', { class: 'chip', type: 'button', text: '✓ Mark answered…', onclick: () => ask(li, TX.str('What did the client answer?'), '', v => { cur.answered = Object.assign(cur.answered || {}, { [q.q]: v }); pick[i] = false; store.set('qpick_' + cur.id, pick); confirmFromTick((E.SLOTS.find(x => x.id === q.slot) || { label: 'Answer' }).label, v, 'question answered', q.slot); }) }))); return li; }));
+    const out = el('pre', { class: 'msgp' }); const seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Tone' });
+    [['friendly', 'Friendly'], ['formal', 'Formal'], ['short', 'WhatsApp short']].forEach(([k, l]) => seg.appendChild(el('button', { type: 'button', 'aria-pressed': String(cur.tone === k), text: l, onclick: () => { cur.tone = k; persist(); render(); } })));
+    function msg() { const r2 = Object.assign({}, qres, { questions: allQ.filter((q, i) => pick[i] !== false) }); return E.questionsMessage(r2, cur.tone, cur.client.name); }
+    function upd() { out.textContent = msg(); }
+    const shown = () => out.textContent;
+    upd();
+    const ans = el('textarea', { placeholder: "Paste the client's answers here — BriefReady re-runs the review and shows what changed.", 'aria-label': 'Client answers' }); ans.value = cur.answers;
+    const vers = el('ul', { class: 'diff' }, cur.versions.slice().reverse().map(v => el('li', null, el('b', { text: new Date(v.at).toLocaleString() + ' · ' + v.label + ' · clarity ' + v.clarity }), v.changes.length ? el('ul', null, v.changes.map(c => el('li', { class: ['missing', 'unclear', 'confirmed'].indexOf(c.to) > ['missing', 'unclear', 'confirmed'].indexOf(c.from) ? 'up' : 'down', text: c.slot + ': ' + c.from + ' → ' + c.to }))) : null)));
+    p.append(el('div', { class: 'grid2' },
+      el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Prioritised questions · P1 blocks the start' }), list),
+      el('div', { class: 'card stack' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Message to send' }), seg), out,
+        el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', 'data-i18n': 'cc_copy', onclick: () => copy(shown()) }), el('button', { class: 'btn ghost', type: 'button', text: '🔊 Read aloud', onclick: () => speak(shown()) }),
+          el('a', { class: 'btn ghost', href: 'https://wa.me/?text=' + encodeURIComponent(msg()), target: '_blank', rel: 'noopener', text: 'Open in WhatsApp', onclick: e => { e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent(shown()); } }),
+          el('a', { class: 'btn ghost', href: 'mailto:?subject=' + encodeURIComponent('A few questions before we start') + '&body=' + encodeURIComponent(msg()), text: 'Open in email' })))),
+      el('div', { class: 'grid2', style: 'margin-top:14px' },
+        el('div', { class: 'card stack' }, portalBox(allQ.filter((q, i) => pick[i] !== false)), el('p', { class: 'kicker', text: 'Client answers loop' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client answers' }); } })),
+        el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_history' }), vers)));
+  }
+
+  function speak(text) { if (!window.speechSynthesis) return toast('Read-aloud is not supported in this browser', 'warn'); const u = new SpeechSynthesisUtterance(text); u.lang = I.voice(); speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  // ---------------- client portal: the client answers questions on a link ----------------
+  function portalBox(qs) {
+    const box = el('div', { class: 'stack' }, el('p', { class: 'kicker', text: 'Client portal · let the client answer on a link' }));
+    if (!online) { box.appendChild(el('p', { class: 'note warn', text: 'The client portal needs the server (python dev_server.py) so the client can open a link. Copy the message instead.' })); return box; }
+    const info = el('div', { class: 'stack' });
+    const make = async () => { try { const j = await api('portal', { briefId: cur.id, title: cur.title, client: cur.client.name, questions: qs.map(q => q.q), lang: I.lang }); cur.portal = { token: j.token, at: Date.now() }; persist(); render(); } catch (e) { toast('Portal failed: ' + e.message, 'bad'); } };
+    if (cur.portal) { const url = location.origin + location.pathname.replace(/console\.html$/, '') + 'client.html?t=' + cur.portal.token;
+      info.append(el('div', { class: 'row' }, el('code', { class: 'notranslate fp', text: url })), el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', text: 'Copy link', onclick: () => copy(url) }), el('a', { class: 'btn ghost sm', href: 'https://wa.me/?text=' + encodeURIComponent('Please answer a few quick questions about your project: ' + url), target: '_blank', rel: 'noopener', text: 'Send on WhatsApp' }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Refresh questions', onclick: make }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Check answers', onclick: pullPortal })),
+        el('p', { class: 'mono dim', text: 'When the client submits, you get a live alert and the answers drop into the loop below automatically. Note: localhost links only work on this computer — deploy or use your LAN IP for real clients.' })); }
+    else info.appendChild(el('button', { class: 'btn', type: 'button', text: 'Create client link', onclick: make }));
+    box.appendChild(info); return box;
+  }
+  async function pullPortal(quiet) {
+    if (!online || !cur || !cur.portal) return; try { const j = await api('portal/' + cur.portal.token + '/answers'); if (j.answers && j.answers.length && j.at !== cur.portal.seen) { cur.portal.seen = j.at; cur.answers = (cur.answers ? cur.answers + '\n' : '') + j.answers.map(a => a.a.replace(/\s+$/, '') + (/[.!?]$/.test(a.a.trim()) ? '' : '.')).join('\n'); cur.portalLog = (cur.portalLog || []).concat(j.answers.map(a => ({ q: a.q, a: a.a, at: j.at }))); analyze({ version: 'client answered on the portal' }); } else if (!quiet) toast('No new answers yet', 'warn'); } catch (e) { if (!quiet) toast(e.message, 'warn'); }
+  }
+
+  // ---------------- places, live data ----------------
+  function allPlaces() { return window.SS_CITIES.map(c => ({ name: c[0], cc: c[1], cont: c[2], lat: c[3], lon: c[4], tz: c[5] })).concat(live.places.map(p => Object.assign({ added: true }, p))); }
+  function placeSelect(val, on) { const s = el('select', { class: 'lang', 'aria-label': 'Client location' }); const ps = allPlaces(); ps.forEach(p => s.appendChild(el('option', { value: p.name, text: p.name + ' · ' + p.cc + (p.added ? ' ★' : '') }))); s.value = val; s.addEventListener('change', () => on(s.value)); return s; }
+  const placeOf = name => allPlaces().find(p => p.name === name) || allPlaces()[0];
+  function offsetMin(tz, d) { try { const s = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(d).find(x => x.type === 'timeZoneName').value; const m = s.match(/GMT([+-])(\d{2}):?(\d{2})?/); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +(m[3] || 0)) : 0; } catch (e) { return 0; } }
+  function localParts(tz, d) { const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d); const o = {}; f.forEach(x => o[x.type] = x.value); return o; }
+  const myTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+  async function holidays(cc, year) {
+    const k = cc + year; if (live.hol[k]) return live.hol[k];
+    if (online) { try { const j = await api('live/holidays?cc=' + cc + '&year=' + year); live.hol[k] = { src: j.source, map: j.holidays }; return live.hol[k]; } catch (e) {} }
+    if (cc === 'IN') { const m = {}; for (const d in window.SS_IN_HOLIDAYS) if (d.startsWith(year)) m[d] = window.SS_IN_HOLIDAYS[d]; live.hol[k] = { src: 'bundled list (offline)', map: m }; return live.hol[k]; }
+    live.hol[k] = { src: 'unavailable offline', map: {} }; return live.hol[k];
+  }
+  async function fx() { if (live.fx || live.fxState === 'fail') return live.fx; if (!online) { live.fxState = 'fail'; return null; } try { live.fx = await api('live/fx'); live.fxState = 'ok'; } catch (e) { live.fxState = 'fail'; } return live.fx; }
+
+  function paneTimeline(p) {
+    if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
+    const pl = placeOf(cur.client.place); const r = res; const ef = r.effort;
+    const left = el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Deadline reality check · client in ' + pl.name }));
+    if (!r.timing) left.appendChild(el('p', { class: 'note warn', text: 'No exact delivery date in the request — the deadline is ' + (r.slotStatus.deadline === 'unclear' ? 'unclear' : 'missing') + '. Ask: "' + E.SLOTS.find(s => s.id === 'deadline').q + '"' }));
+    else {
+      const holBox = el('div', { class: 'stack' }, el('p', { class: 'dim', text: 'Loading public holidays…' })); left.appendChild(holBox);
+      const now = new Date(), dl = new Date(r.timing.date + 'T00:00:00');
+      Promise.all([holidays(pl.cc, now.getFullYear()), dl.getFullYear() !== now.getFullYear() ? holidays(pl.cc, dl.getFullYear()) : null]).then(hs => {
+        const map = Object.assign({}, hs[0].map, hs[1] ? hs[1].map : {}); const inRange = Object.keys(map).filter(d => d > E.ymd(now) && d <= r.timing.date).sort();
+        const wd = E.workingDays(now, dl, Object.keys(map)); const cap = wd * 6; const fits = cap >= (cur.quote || ef.p50);
+        holBox.textContent = '';
+        holBox.append(el('div', { class: 'gauges' }, gauge('working days left', Math.min(100, wd), false, ''), gauge('capacity h @6h/day', Math.min(100, Math.round(cap / Math.max(1, ef.p90) * 100)), false, '%')),
+          el('p', { class: 'note ' + (fits ? 'ok' : 'bad'), text: (r.timing.past ? 'The date ' + r.timing.date + ' is already in the past. ' : '') + wd + ' working days to ' + r.timing.date + ' ≈ ' + cap + ' h, against ' + (cur.quote || ef.p50) + ' h planned — ' + (fits ? 'fits.' : 'does NOT fit: ask to move the date or cut scope.') }),
+          r.timing.weekend ? el('p', { class: 'note warn', text: 'The deadline falls on a weekend in the request\'s calendar.' }) : null,
+          map[r.timing.date] ? el('p', { class: 'note bad', text: 'The deadline is a public holiday in ' + pl.cc + ': ' + map[r.timing.date] }) : null,
+          el('p', { class: 'kicker', text: 'Public holidays before the deadline (' + pl.cc + ') · source: ' + hs[0].src }),
+          inRange.length ? el('ul', { class: 'chk' }, inRange.map(d => el('li', null, el('span', { text: d + ' — ' + map[d] })))) : el('p', { class: 'dim', text: 'None found in this window.' }));
+        if (!fits) notifyOnce('fit_' + cur.id + r.timing.date, 'Deadline risk', cur.title + ': ' + r.timing.date + ' leaves ' + cap + ' h for ' + (cur.quote || ef.p50) + ' h of work');
+      });
+    }
+    // effort chooser — quote more or less than the plan
+    const q = cur.quote || ef.p50; const lo = Math.max(1, Math.round(ef.p10 * .5)), hi = Math.round(ef.p90 * 1.5);
+    const band = el('div', { class: 'band', 'aria-hidden': 'true' }); const pos = v => ((v - lo) / (hi - lo) * 100) + '%';
+    band.append(el('div', { class: 'rng', style: 'left:' + pos(ef.p10) + ';width:calc(' + pos(ef.p90) + ' - ' + pos(ef.p10) + ')' }), el('div', { class: 'mk', style: 'left:' + pos(ef.p50) }, el('span', { text: 'plan ' + ef.p50 })), el('div', { class: 'ch', id: 'qMark', style: 'left:' + pos(q) }));
+    const num = el('input', { type: 'number', min: lo, max: hi, value: q, 'aria-label': 'Hours to quote' }); const rng = el('input', { type: 'range', min: lo, max: hi, value: q, 'aria-label': 'Hours to quote slider' });
+    const noteEl = el('p', { class: 'note' });
+    const rule = Math.round(ef.p50 * (1 + .05 * r.counts.missing));
+    function setQ(v) { v = Math.max(lo, Math.min(hi, Math.round(+v || ef.p50))); cur.quote = v; num.value = v; rng.value = v; $('qMark') && ($('qMark').style.left = pos(v));
+      const k = v < ef.p10 ? ['bad', 'Below the 1-in-10 low (' + ef.p10 + ' h): high overrun risk — you would likely work unpaid hours.'] : v > ef.p90 ? ['warn', 'Above the 1-in-10 high (' + ef.p90 + ' h): safe, but the quote may lose the client; the extra is buffer.'] : ['ok', 'Inside the likely band ' + ef.p10 + '–' + ef.p90 + ' h. ' + (v >= ef.p50 ? 'Covers the plan.' : 'Leaner than the plan — keep scope tight.')];
+      noteEl.className = 'note ' + k[0]; noteEl.textContent = k[1] + ' Plan stays on record: ' + ef.p50 + ' h.'; persist(); }
+    num.addEventListener('input', () => setQ(num.value)); rng.addEventListener('input', () => setQ(rng.value));
+    const right = el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Effort band · quote more or less than the plan' }),
+      el('p', { class: 'dim', text: 'Heuristic, not a promise: ' + ef.basis + '. Every unclear or missing decision widens the band.' }), band,
+      el('div', { class: 'qty' }, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Less', text: '−', onclick: () => setQ(cur.quote - 1) }), num, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'More', text: '+', onclick: () => setQ(cur.quote + 1) }), el('span', { class: 'mono dim', text: 'hours' })), rng,
+      el('div', { class: 'chiprow' }, [['Lean · P10', ef.p10], ['Plan · P50', ef.p50], ['Safe · P90', ef.p90], ["Today's rule", rule]].map(([l, v]) => el('button', { class: 'chip', type: 'button', text: l + ' · ' + v + 'h', title: l === "Today's rule" ? 'plan + 5% per missing decision (' + r.counts.missing + ')' : '', onclick: () => setQ(v) }))), noteEl);
+    setQ(q);
+    // budget with live FX
+    const bItem = r.items.find(i => i.slot === 'budget' && i.amount);
+    const fxBox = el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Budget · live exchange rates' }));
+    if (!bItem) fxBox.appendChild(el('p', { class: 'note warn', text: 'No amount is stated, so there is nothing to convert. Budget stays To be confirmed.' }));
+    else { fxBox.appendChild(el('p', { text: 'Stated: ' + bItem.value + ' (“' + bItem.quote.text + '”)' })); const fb = el('div', { class: 'dim', text: 'Fetching rates…' }); fxBox.appendChild(fb);
+      fx().then(rates => { fb.textContent = ''; const a = bItem.amount; if (!rates) { fb.append(el('p', { class: 'note warn', text: 'Live rates unavailable ' + (online ? '(feed unreachable)' : '(offline mode)') + '. Implied rate in ' + a.currency + ': ' + Math.round(a.value / (cur.quote || ef.p50)) + '/h.' })); return; }
+        const usd = a.value / (rates.rates[a.currency] || 1); fb.append(el('table', { class: 'bt' }, el('tbody', null, ['INR', 'USD', 'EUR', 'GBP', 'AED'].map(c => el('tr', null, el('th', { text: c }), el('td', { text: Math.round(usd * rates.rates[c]).toLocaleString() }), el('td', { class: 'cite', text: Math.round(usd * rates.rates[c] / (cur.quote || ef.p50)).toLocaleString() + ' /h at ' + (cur.quote || ef.p50) + ' h' }))))), el('p', { class: 'mono dim', text: 'source: ' + rates.source + ' · ' + rates.date })); }); }
+    p.append(el('div', { class: 'grid2' }, left, right), el('div', { style: 'margin-top:14px' }, fxBox));
+  }
+  const fired = new Set(); function notifyOnce(k, a, b) { if (fired.has(k)) return; fired.add(k); notify(a, b, 'warn'); if (online) api('alert', { title: a, body: b }).catch(() => {}); }
+
+  // ---------------- progress + documents (shared by ticks, sidebar, PDFs) ----------------
+  function progress(r) { r = r || res; if (!r || !cur) return { done: 0, total: 0, pct: 0 }; const items = r.checklist.filter(c => !c.tbc); const done = items.filter(c => cur.checks[c.text]).length; return { done, total: items.length, pct: items.length ? Math.round(done / items.length * 100) : 0 }; }
+  function propCalc() {
+    const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', name: sess.name || '' }, cur.proposal || {});
+    const hours = cur.quote || res.effort.p50, sub = hours * pr.rate * (1 - pr.discount / 100), tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0, total = sub + tax;
+    const ms = milestones(); const paid = cur.paid || {}; const received = ms.reduce((a, m) => a + (paid[m[0]] ? total * m[1] : 0), 0);
+    return { pr, hours, sub, tax, total, ms, paid, received };
+  }
+  async function docData() {
+    const c = propCalc(); const allQ = res.questions.concat((cur.extraQs || []).map(q => ({ q, pri: 2 })));
+    let fpQR = '', upiQR = '';
+    try { const qrcode = await loadQR(); if (cur.signed) { const q = qrcode(0, 'M'); q.addData('BriefReady sign-off · ' + cur.title + ' · sha256:' + cur.signed.fp); q.make(); fpQR = q.createSvgTag({ cellSize: 3, margin: 1, scalable: true }); }
+      if (c.pr.upi && c.pr.currency === 'INR') { const q2 = qrcode(0, 'M'); q2.addData(upiURL(c.pr, c.total * c.ms[0][1])); q2.make(); upiQR = q2.createSvgTag({ cellSize: 3, margin: 1, scalable: true }); } } catch (e) {}
+    let chain = 'no entries'; if (cur.ledger.length) { const v = await verifyChain(); chain = v.ok ? 'intact (' + cur.ledger.length + ' entries)' : 'BROKEN at entry ' + v.at; }
+    const pl = placeOf(cur.client.place);
+    return { title: cur.title, client: cur.client.name, place: pl.name + ', ' + pl.cc, by: sess.name || sess.email, lang: I.lang, res, edits: cur.edits, checks: cur.checks, progress: progress(), questions: allQ, answered: cur.answered || {},
+      prop: { from: c.pr.name || sess.name, hours: c.hours, rate: money(c.pr.rate, c.pr.currency) + '/h', sub: money(c.sub, c.pr.currency), tax: c.tax ? money(c.tax, c.pr.currency) : '', total: money(c.total, c.pr.currency), discount: c.pr.discount, upi: c.pr.currency === 'INR' ? c.pr.upi : '', qr: upiQR,
+        milestones: c.ms.map(m => ({ name: m[0], pct: Math.round(m[1] * 100), amount: money(c.total * m[1], c.pr.currency), due: E.ymd(m[2]), paid: c.paid[m[0]] || '' })) },
+      ledger: cur.ledger, chain, signed: cur.signed, fpQR, flags: E.redFlags(res.original), hidden: E.hiddenReqs(res, pl.cc), handled: cur.handled || {}, versionsList: cur.versions, versions: cur.versions.length };
+  }
+  async function makeDoc(kind, how) {
+    if (!res) return toast('Analyze a request first', 'warn'); const d = await docData(); if (kind === 'signoff' && !cur.signed) return toast('Sign the brief first (tab 8)', 'warn');
+    const html = DOCS.DOC[kind](d); const name = cur.title + ' — ' + ({ brief: 'Brief', proposal: 'Proposal', ledger: 'Ledger', signoff: 'Sign-off certificate' })[kind];
+    if (how === 'html') { try { DOCS.saveHTML(name, html); toast('Saved ' + name + '.html', 'ok'); } catch (e) { toast('Download blocked here', 'warn'); } }
+    else if (how === 'view') { if (!DOCS.preview(html)) toast('Allow pop-ups to preview', 'warn'); }
+    else { DOCS.printDoc(html); toast('Choose "Save as PDF" as the printer', 'ok'); }
+  }
+  const docButtons = kind => el('div', { class: 'row docrow' }, el('button', { class: 'btn pri', type: 'button', text: '⬇ PDF', onclick: () => makeDoc(kind, 'pdf') }), el('button', { class: 'btn', type: 'button', text: '⬇ Designed HTML', onclick: () => makeDoc(kind, 'html') }), el('button', { class: 'btn ghost', type: 'button', text: 'Preview', onclick: () => makeDoc(kind, 'view') }));
+  function upiURL(pr, amt) { return 'upi://pay?pa=' + encodeURIComponent(pr.upi) + '&pn=' + encodeURIComponent(pr.name || 'Freelancer') + '&am=' + Math.round(amt) + '&cu=INR&tn=' + encodeURIComponent(cur.title.slice(0, 40)); }
+  // inline prompt (no browser dialogs)
+  function ask(anchor, label, placeholder, onSave) {
+    const box = el('div', { class: 'askbox' }); const inp = el('input', { class: 'inp', placeholder: placeholder || '', 'aria-label': label });
+    const save = () => { const v = inp.value.trim(); if (!v) return; box.remove(); onSave(v); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') box.remove(); });
+    box.append(el('span', { class: 'mono dim', text: label }), el('div', { class: 'row' }, inp, el('button', { class: 'btn sm', type: 'button', text: 'Save', onclick: save }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Cancel', onclick: () => box.remove() })));
+    anchor.after(box); inp.focus();
+  }
+  function confirmFromTick(label, value, how, slot) {
+    const line = label + ': ' + value.replace(/\s+$/, '') + (/[.!?]$/.test(value.trim()) ? '' : '.');
+    cur.answers = (cur.answers ? cur.answers + '\n' : '') + line;
+    const sl = slot || (E.SLOTS.find(x => x.label === label) || {}).id; if (sl) cur.manual = (cur.manual || []).concat([{ slot: sl, value: value.trim(), quote: line }]);
+    analyze({ version: how });
+  }
+  function celebrate() { const pg = progress(); if (pg.total && pg.pct === 100 && !cur.allDone) { cur.allDone = Date.now(); const body = cur.title + ' — ' + pg.total + ' of ' + pg.total + ' delivered'; if (online) api('alert', { title: 'All deliverables done', body }).catch(() => notify('All deliverables done', body)); else notify('All deliverables done', body); } if (pg.pct < 100) cur.allDone = 0; }
+
+  // ---------------- proposal & invoice: rate, GST, milestones, UPI, calendar ----------------
+  const CUR = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED ' };
+  function money(v, c) { return (CUR[c] || c + ' ') + Math.round(v).toLocaleString(c === 'INR' ? 'en-IN' : 'en-US'); }
+  function ics(events) { const z = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BriefReady//EN', ...events.flatMap(e => ['BEGIN:VEVENT', 'UID:' + uid() + '@briefready', 'DTSTAMP:' + z(new Date()), e.allDay ? 'DTSTART;VALUE=DATE:' + E.ymd(e.start).replace(/-/g, '') : 'DTSTART:' + z(e.start), e.allDay ? 'DTEND;VALUE=DATE:' + E.ymd(new Date(+e.start + 864e5)).replace(/-/g, '') : 'DTEND:' + z(e.end), 'SUMMARY:' + e.title.replace(/[,;]/g, ' '), 'DESCRIPTION:' + (e.desc || '').replace(/\n/g, '\\n').replace(/[,;]/g, ' '), 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n'); }
+  function gcal(e) { const z = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + (e.allDay ? E.ymd(e.start).replace(/-/g, '') + '/' + E.ymd(new Date(+e.start + 864e5)).replace(/-/g, '') : z(e.start) + '/' + z(e.end)) + '&details=' + encodeURIComponent(e.desc || ''); }
+  function milestones() { const r = res, start = new Date(); const end = r.timing && !r.timing.past ? new Date(r.timing.date + 'T00:00:00') : new Date(+start + Math.ceil((cur.quote || r.effort.p50) / 6 * 7 / 5) * 864e5);
+    const span = Math.max(3, (end - start) / 864e5); const at = f => new Date(+start + Math.round(span * f) * 864e5);
+    return [['Advance — brief signed', .30, start], ['Design approved', .40, at(.45)], ['Launch & handover', .30, end]]; }
+  function paneProposal(p) {
+    if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
+    const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = cur.proposal = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', name: sess.name || '' }, cur.proposal || {});
+    const hours = cur.quote || res.effort.p50; const sub = hours * pr.rate * (1 - pr.discount / 100); const tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0; const total = sub + tax;
+    const ms = milestones(); const bItem = res.items.find(i => i.slot === 'budget' && i.amount);
+    const inp = (k, attrs, lab) => { const i = el('input', Object.assign({ class: 'inp', value: pr[k], 'aria-label': lab }, attrs)); i.addEventListener('change', () => { pr[k] = attrs.type === 'number' ? +i.value : i.value; persist(); render(); }); return el('label', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'mono dim', text: lab }), i); };
+    const curSel = el('select', { class: 'lang', 'aria-label': 'Currency' }); Object.keys(CUR).forEach(c => curSel.appendChild(el('option', { value: c, text: c }))); curSel.value = pr.currency; curSel.addEventListener('change', () => { pr.currency = curSel.value; persist(); render(); });
+    const gst = el('input', { type: 'checkbox', id: 'gstCk' }); gst.checked = pr.gst; gst.addEventListener('change', () => { pr.gst = gst.checked; persist(); render(); });
+    const upiLink = amt => 'upi://pay?pa=' + encodeURIComponent(pr.upi) + '&pn=' + encodeURIComponent(pr.name || 'Freelancer') + '&am=' + Math.round(amt) + '&cu=INR&tn=' + encodeURIComponent(cur.title.slice(0, 40));
+    const qrBox = el('div', { class: 'qr' });
+    if (pr.upi && pr.currency === 'INR') loadQR().then(qrcode => { try { const q = qrcode(0, 'M'); q.addData(upiLink(total * ms[0][1])); q.make(); qrBox.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) {} }).catch(() => { qrBox.textContent = 'QR library unavailable offline — the UPI link still works.'; });
+    const doc = () => ['PROPOSAL — ' + cur.title, 'For: ' + (cur.client.name || 'Client') + ' · From: ' + (pr.name || sess.name), '', 'Agreed scope (confirmed in the brief):', ...res.brief.filter(f => f.confirmed).map(f => '• ' + f.label + ': ' + f.value), '', 'Not included until confirmed:', ...res.brief.filter(f => !f.confirmed).map(f => '• ' + f.label), '', 'Effort: ' + hours + ' h × ' + money(pr.rate, pr.currency) + '/h' + (pr.discount ? ' − ' + pr.discount + '%' : '') + ' = ' + money(sub, pr.currency), tax ? 'GST 18%: ' + money(tax, pr.currency) : '', 'TOTAL: ' + money(total, pr.currency), '', 'Payment milestones:', ...ms.map(m => '• ' + m[0] + ' — ' + Math.round(m[1] * 100) + '% = ' + money(total * m[1], pr.currency) + ' · due ' + E.ymd(m[2])), pr.upi ? '\nPay by UPI: ' + pr.upi : ''].filter(x => x !== '').join('\n');
+    const events = ms.map(m => ({ title: cur.title + ' — ' + m[0], start: m[2], allDay: true, desc: Math.round(m[1] * 100) + '% payment · ' + money(total * m[1], pr.currency) }));
+    p.append(el('div', { class: 'grid2' },
+      el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Price it · from the effort band you chose' }),
+        el('div', { class: 'grid3' }, inp('rate', { type: 'number', min: 1 }, 'Hourly rate'), el('label', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'mono dim', text: 'Currency' }), curSel), inp('discount', { type: 'number', min: 0, max: 50 }, 'Discount %')),
+        el('label', { for: 'gstCk', class: 'mono' }, gst, ' add GST 18% (India, registered businesses)'),
+        el('div', { class: 'grid3' }, inp('name', { type: 'text' }, 'Your name / business'), inp('upi', { type: 'text', placeholder: 'name@okbank' }, 'Your UPI ID (optional)')),
+        el('div', { class: 'gauges' }, gauge('hours', Math.min(100, Math.round(hours / res.effort.p90 * 100)), false, '%'), el('div', { class: 'g money' }, el('b', { text: money(sub, pr.currency) }), el('span', { text: 'subtotal' })), el('div', { class: 'g money' }, el('b', { text: money(tax, pr.currency) }), el('span', { text: 'GST' })), el('div', { class: 'g money' }, el('b', { text: money(total, pr.currency) }), el('span', { text: 'total' }))),
+        bItem ? el('p', { class: 'note ' + (bItem.amount.currency === pr.currency && total > bItem.amount.value ? 'warn' : 'ok'), text: 'Client budget stated: ' + bItem.value + (bItem.amount.currency === pr.currency ? (total > bItem.amount.value ? ' — your total is ' + money(total - bItem.amount.value, pr.currency) + ' above it. Trim scope or explain the gap.' : ' — your total fits inside it.') : ' (different currency — see Timeline for live rates).') }) : el('p', { class: 'note warn', text: 'The client has not stated a budget — send the proposal as a range or ask first.' })),
+      el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Milestones & payments' }),
+        el('table', { class: 'bt' }, el('tbody', null, ms.map(m => { const paid = (cur.paid || {})[m[0]]; const cb = el('input', { type: 'checkbox', 'aria-label': 'Paid: ' + m[0] }); cb.checked = !!paid;
+          cb.addEventListener('change', () => { cur.paid = Object.assign(cur.paid || {}, { [m[0]]: cb.checked ? E.ymd(new Date()) : '' }); if (!cb.checked) delete cur.paid[m[0]]; persist(); if (cb.checked) { const body = cur.title + ' · ' + m[0] + ' · ' + money(total * m[1], pr.currency); if (online) api('alert', { title: 'Payment received', body }).catch(() => notify('Payment received', body)); else notify('Payment received', body); SFX.chord([0, 2, 4]); } render(); });
+          return el('tr', { class: paid ? 'paidrow' : '' }, el('td', null, cb), el('th', { text: m[0] }), el('td', { text: Math.round(m[1] * 100) + '%' }), el('td', { text: money(total * m[1], pr.currency) }), el('td', { text: paid ? TX.str('paid') + ' ' + paid : E.ymd(m[2]) }), el('td', null, el('a', { class: 'chip', href: gcal({ title: cur.title + ' — ' + m[0], start: m[2], allDay: true }), target: '_blank', rel: 'noopener', text: '+ Google Calendar' }))); }))),
+        (() => { const c = propCalc(); return el('div', { class: 'progress' }, el('div', { class: 'pbar' }, el('i', { style: 'width:' + Math.round(c.received / Math.max(1, c.total) * 100) + '%' })), el('span', { class: 'mono', text: TX.str('received') + ' ' + money(c.received, pr.currency) + ' / ' + money(c.total, pr.currency) })); })(),
+        pr.upi && pr.currency === 'INR' ? el('div', { class: 'row' }, qrBox, el('div', { class: 'stack' }, el('span', { class: 'mono dim', text: 'Scan to pay the advance by UPI' }), el('a', { class: 'btn sm', href: upiLink(total * ms[0][1]), text: 'Open UPI link' }))) : el('p', { class: 'dim', text: 'Add your UPI ID (and INR) to get a scan-to-pay QR for the advance.' }),
+        docButtons('proposal'),
+        el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Copy proposal', onclick: () => copy(doc()) }), el('button', { class: 'btn ghost', type: 'button', text: 'Download calendar (.ics)', onclick: () => download(cur.title + '-milestones.ics', ics(events), 'text/calendar') }), ),
+        el('pre', { class: 'msgp', text: doc() }))));
+  }
+  let qrP = null; function loadQR() { if (window.qrcode) return Promise.resolve(window.qrcode); return qrP = qrP || new Promise((ok, no) => { const sc = el('script', { src: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js' }); sc.onload = () => window.qrcode ? ok(window.qrcode) : no(); sc.onerror = no; document.head.appendChild(sc); }); }
+
+  // ---------------- real world map (Equal Earth projection, Natural Earth land polygons) ----------------
+  let mapCont = 'All', land = null, landState = 'loading', zoom = { k: 1, x: 0, y: 0 };
+  const EE = (lon, lat) => { const A1 = 1.340264, A2 = -0.081106, A3 = 0.000893, A4 = 0.003796, M = Math.sqrt(3) / 2; const l = lon * Math.PI / 180, th = Math.asin(M * Math.sin(lat * Math.PI / 180)), t2 = th * th, t6 = t2 * t2 * t2;
+    const x = 2 * Math.sqrt(3) * l * Math.cos(th) / (3 * (A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2))), y = th * (A1 + A2 * t2 + t6 * (A3 + A4 * t2)); return [500 + x * 182, 250 - y * 182]; };
+  function topoRings(topo) { // decode TopoJSON land (delta-encoded, quantized arcs) into lon/lat rings
+    const T = topo.transform, arcs = topo.arcs.map(a => { let x = 0, y = 0; return a.map(p => { x += p[0]; y += p[1]; return T ? [x * T.scale[0] + T.translate[0], y * T.scale[1] + T.translate[1]] : p; }); });
+    const arc = i => i >= 0 ? arcs[i] : arcs[~i].slice().reverse(); const ring = idx => { const out = []; idx.forEach((i, k) => { const a = arc(i); out.push(...(k ? a.slice(1) : a)); }); return out; };
+    const g = topo.objects.land; const geoms = g.type === 'GeometryCollection' ? g.geometries : [g]; const rings = [];
+    geoms.forEach(gm => (gm.type === 'Polygon' ? [gm.arcs] : gm.arcs).forEach(poly => poly.forEach(r => rings.push(ring(r))))); return rings;
+  }
+  async function loadLand() {
+    if (land || landState === 'none') return;
+    for (const url of ['assets/geo/land-110m.json', 'api/geo/land', 'https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json']) { try { const r = await fetch(url); if (!r.ok) continue; const j = await r.json(); land = topoRings(j); landState = 'ok'; if (tab === 5) render(); return; } catch (e) {} }
+    landState = 'none'; if (tab === 5) render();
+  }
+  function scoreFor(pl, d) {
+    const me = offsetMin(myTz, d), them = offsetMin(pl.tz, d); const A = [9 * 60 - me, 19 * 60 - me], B = [9 * 60 - them, 18 * 60 - them];
+    let ov = 0; for (const sh of [-1440, 0, 1440]) ov = Math.max(ov, Math.min(A[1], B[1] + sh) - Math.max(A[0], B[0] + sh));
+    const lp = localParts(pl.tz, d); const weekend = lp.weekday === 'Sat' || lp.weekday === 'Sun';
+    const ymd = lp.year + '-' + lp.month + '-' + lp.day; const hol = (live.hol[pl.cc + lp.year] || { map: {} }).map[ymd];
+    let s = Math.round(Math.max(0, ov) / 540 * 100); if (weekend || hol) s = Math.round(s * .25);
+    const h = +lp.hour; return { s, ov: Math.max(0, ov) / 60, weekend, hol, open: !weekend && !hol && h >= 9 && h < 18, local: lp.hour + ':' + lp.minute + ' ' + lp.weekday };
+  }
+  function nightPath(d) {
+    const N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); const dec = 23.44 * Math.sin(2 * Math.PI * (284 + N) / 365) * Math.PI / 180;
+    const lonS = -15 * (d.getUTCHours() + d.getUTCMinutes() / 60 - 12); const pts = [];
+    for (let lon = -180; lon <= 180; lon += 3) pts.push([lon, Math.atan(-Math.cos((lon - lonS) * Math.PI / 180) / Math.tan(dec)) * 180 / Math.PI]);
+    const pole = dec > 0 ? -90 : 90; const a0 = pts[pts.length - 1][1], b0 = pts[0][1];
+    for (let k = 1; k <= 30; k++) pts.push([180, a0 + (pole - a0) * k / 30]);
+    for (let lon = 174; lon >= -180; lon -= 6) pts.push([lon, pole]);
+    for (let k = 1; k <= 30; k++) pts.push([-180, pole + (b0 - pole) * k / 30]);
+    return 'M' + pts.map(p => EE(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z';
+  }
+  function meetingSlots(pl) { // next 3 one-hour slots inside both working days (you 9–19, them 9–18, weekdays)
+    const out = []; const t0 = new Date(); t0.setMinutes(0, 0, 0);
+    for (let h = 1; h < 24 * 8 && out.length < 3; h++) { const d = new Date(+t0 + h * 36e5); const me = localParts(myTz, d), th = localParts(pl.tz, d);
+      const ok = (p, a, b) => !['Sat', 'Sun'].includes(p.weekday) && +p.hour >= a && +p.hour < b; if (ok(me, 9, 19) && ok(th, 9, 18)) out.push({ d, me: me.weekday + ' ' + me.hour + ':00', them: th.weekday + ' ' + th.hour + ':00' }); }
+    return out;
+  }
+  function paneMap(p) {
+    loadLand();
+    const now = new Date(), yest = new Date(now - 864e5); const ps = allPlaces();
+    ps.forEach(pl => { if (!live.hol[pl.cc + now.getFullYear()] && online) holidays(pl.cc, now.getFullYear()); });
+    const rows = ps.map(pl => Object.assign({ pl }, scoreFor(pl, now), { y: scoreFor(pl, yest).s }));
+    const NS = 'http://www.w3.org/2000/svg'; const sv = document.createElementNS(NS, 'svg'); const vb = () => sv.setAttribute('viewBox', (zoom.x) + ' ' + (zoom.y) + ' ' + (1000 / zoom.k) + ' ' + (500 / zoom.k)); vb();
+    const add = (tag, a, parent) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); (parent || sv).appendChild(n); return n; };
+    const outline = []; for (let lat = -90; lat <= 90; lat += 5) outline.push(EE(-180, lat)); for (let lat = 90; lat >= -90; lat -= 5) outline.push(EE(180, lat));
+    add('path', { d: 'M' + outline.map(q => q.join(',')).join('L') + 'Z', fill: '#0b0820', stroke: '#2a1f4d', 'stroke-width': 1 });
+    for (let lon = -150; lon <= 150; lon += 30) { const g = []; for (let lat = -90; lat <= 90; lat += 5) g.push(EE(lon, lat)); add('path', { d: 'M' + g.map(q => q.join(',')).join('L'), fill: 'none', stroke: '#1d1540', 'stroke-width': .6 }); }
+    for (let lat = -60; lat <= 60; lat += 30) { const g = []; for (let lon = -180; lon <= 180; lon += 5) g.push(EE(lon, lat)); add('path', { d: 'M' + g.map(q => q.join(',')).join('L'), fill: 'none', stroke: '#1d1540', 'stroke-width': .6 }); }
+    if (land) add('path', { d: land.map(r => 'M' + r.map(q => EE(q[0], q[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z').join(''), fill: '#2a1a5e', stroke: '#6a4cff', 'stroke-width': .5, 'fill-rule': 'evenodd' });
+    add('path', { d: nightPath(now), fill: '#000', opacity: .38 });
+    const mapBox = el('div', { class: 'map' }); const tip = el('div', { class: 'tip hidden' });
+    const cp = placeOf(cur.client.place); const me = window.SS_CITIES.find(c => c[5] === myTz) || ['You', 'IN', 'Asia', 28.46, 77.03, myTz];
+    const [ax, ay] = EE(me[4], me[3]), [bx, by] = EE(cp.lon, cp.lat); add('path', { d: 'M' + ax + ',' + ay + ' Q' + (ax + bx) / 2 + ',' + (Math.min(ay, by) - 60) + ' ' + bx + ',' + by, fill: 'none', stroke: '#22e5ff', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', class: 'arcline' });
+    rows.filter(r => mapCont === 'All' || r.pl.cont === mapCont).forEach(r => {
+      const [x, y] = EE(r.pl.lon, r.pl.lat);
+      const c = add('circle', { cx: x, cy: y, r: 2.5 + r.s / 25, fill: r.open ? '#2bff9a' : r.s > 30 ? '#22e5ff' : '#c084ff', opacity: .9, tabindex: 0, stroke: '#05030c', 'stroke-width': .6 });
+      if (r.pl.added) add('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: '#ffc23d', 'stroke-dasharray': '2 2', 'stroke-width': 1 });
+      if (r.pl.name === cur.client.place) { add('circle', { cx: x, cy: y, r: 12, fill: 'none', stroke: '#e6fdff', 'stroke-width': 1.2, class: 'pulse' }); }
+      const show = () => { tip.classList.remove('hidden'); tip.textContent = r.pl.name + ' · ' + r.local + ' · ' + TX.str('overlap') + ' ' + r.ov.toFixed(1) + 'h · ' + TX.str('score') + ' ' + r.s + (r.weekend ? ' · ' + TX.str('weekend') : '') + (r.hol ? ' · ' + r.hol : ''); const b = mapBox.getBoundingClientRect(), cb = c.getBoundingClientRect(); tip.style.left = (cb.left - b.left + cb.width / 2) + 'px'; tip.style.top = (cb.top - b.top) + 'px'; };
+      c.addEventListener('pointerenter', show); c.addEventListener('focus', show); c.addEventListener('pointerleave', () => tip.classList.add('hidden'));
+      c.addEventListener('click', () => { cur.client.place = r.pl.name; persist(); toast(TX.str('Client location set to') + ' ' + r.pl.name, 'ok'); render(); });
+    });
+    // zoom + pan
+    sv.addEventListener('wheel', e => { e.preventDefault(); const b = sv.getBoundingClientRect(); const fx = (e.clientX - b.left) / b.width, fy = (e.clientY - b.top) / b.height; const k2 = Math.max(1, Math.min(8, zoom.k * (e.deltaY < 0 ? 1.25 : .8))); const w1 = 1000 / zoom.k, w2 = 1000 / k2; zoom.x = Math.max(0, Math.min(1000 - w2, zoom.x + fx * (w1 - w2))); zoom.y = Math.max(0, Math.min(500 - w2 / 2, zoom.y + fy * (w1 - w2) / 2)); zoom.k = k2; vb(); }, { passive: false });
+    let drag = null; sv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, zoom.x, zoom.y]; }); addEventListener('pointerup', () => drag = null);
+    sv.addEventListener('pointermove', e => { if (!drag) return; const b = sv.getBoundingClientRect(); const w = 1000 / zoom.k; zoom.x = Math.max(0, Math.min(1000 - w, drag[2] - (e.clientX - drag[0]) / b.width * w)); zoom.y = Math.max(0, Math.min(500 - w / 2, drag[3] - (e.clientY - drag[1]) / b.height * w / 2)); vb(); });
+    mapBox.append(sv, tip, el('div', { class: 'mapzoom' }, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Zoom in', text: '+', onclick: () => { zoom.k = Math.min(8, zoom.k * 1.5); vb(); } }), el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Zoom out', text: '−', onclick: () => { zoom = { k: 1, x: 0, y: 0 }; vb(); } })));
+    const conts = ['All', 'Asia', 'Europe', 'Africa', 'North America', 'South America', 'Oceania'];
+    const chips = el('div', { class: 'chiprow' }, conts.map(c => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(c === mapCont), text: c + (c === 'All' ? '' : ' · ' + ps.filter(x => x.cont === c).length), onclick: () => { mapCont = c; render(); } })));
+    const movers = rows.slice().sort((a, b) => (b.s - b.y) - (a.s - a.y) || b.s - a.s).slice(0, 8);
+    const best = rows.filter(r => r.open).sort((a, b) => b.s - a.s).slice(0, 6);
+    const slots = meetingSlots(cp);
+    const search = el('input', { class: 'inp', placeholder: 'Add any place (city name)…', 'aria-label': 'Add a place' });
+    const sres = el('div', { class: 'chiprow' });
+    search.addEventListener('keydown', async e => { if (e.key !== 'Enter') return; const q = search.value.trim(); if (!q) return; sres.textContent = '…';
+      let found = []; if (online) { try { found = (await api('live/geocode?q=' + encodeURIComponent(q))).results; } catch (x) {} }
+      if (!found.length) { const tzs = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []).filter(z => z.toLowerCase().includes(q.toLowerCase().replace(/ /g, '_'))); found = tzs.slice(0, 5).map(z => ({ name: z.split('/').pop().replace(/_/g, ' '), cc: '—', lat: 0, lon: offsetMin(z, now) / 4, tz: z, cont: z.split('/')[0], approx: true })); }
+      sres.textContent = ''; if (!found.length) sres.textContent = TX.str('No match.');
+      found.forEach(f => sres.appendChild(el('button', { class: 'chip', type: 'button', text: f.name + ' · ' + f.cc + (f.approx ? ' (approx. position)' : ''), onclick: () => { live.places = live.places.filter(x => x.name !== f.name).concat([f]); store.set('places', live.places); if (online) api('places', f).catch(() => {}); cur.client.place = f.name; persist(); notify('Place added', f.name + ' joined the map and every place picker'); render(); } }))); });
+    const ev = s0 => ({ title: 'Clarification call — ' + cur.title, start: s0.d, end: new Date(+s0.d + 18e5), desc: 'Go through the open questions from BriefReady.' });
+    p.append(el('div', { class: 'card stack' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Client time zones · ' + ps.length + ' places · re-scored ' + now.toDateString() }), chips), mapBox,
+      el('p', { class: 'mono dim', text: (landState === 'ok' ? 'Natural Earth land (public domain), Equal Earth projection. ' : landState === 'none' ? 'Coastlines unavailable offline — run python dev_server.py once online to download them. ' : 'Loading coastlines… ') + 'Score = today\'s overlap of your working day (' + myTz + ', 9–19) with theirs (9–18), ×0.25 on their weekend or public holiday. Green = open now. Shaded = night (live). Scroll to zoom, drag to pan, click a dot to set the client.' }),
+      el('div', { class: 'grid3' },
+        el('div', null, el('p', { class: 'kicker', text: 'Best times to call ' + cp.name }), slots.length ? el('ul', { class: 'chk' }, slots.map(s0 => el('li', null, el('span', null, el('b', { text: s0.me }), ' ' + TX.str('you') + ' · ' + s0.them + ' ' + TX.str('them') + ' ', el('a', { class: 'chip', href: gcal(ev(s0)), target: '_blank', rel: 'noopener', text: '+ Calendar' }), el('button', { class: 'chip', type: 'button', text: '.ics', onclick: () => download('clarification-call.ics', ics([ev(s0)]), 'text/calendar') }))))) : el('p', { class: 'dim', text: 'No shared working hour in the next week.' })),
+        el('div', null, el('p', { class: 'kicker', text: 'Open now — best overlap' }), el('div', { class: 'movers' }, best.length ? best.map(r => el('div', { class: 'card' }, el('b', { text: r.s }), el('div', { text: r.pl.name }), el('small', { class: 'dim', text: r.local + ' · ' + r.ov.toFixed(1) + 'h' }))) : el('p', { class: 'dim', text: 'Nobody is in working hours right now.' }))),
+        el('div', null, el('p', { class: 'kicker', text: 'Movers vs yesterday' }), el('div', { class: 'movers' }, movers.map(r => el('div', { class: 'card' }, el('b', { text: (r.s - r.y >= 0 ? '+' : '') + (r.s - r.y) }), el('div', { text: r.pl.name }), el('small', { class: 'dim', text: r.s + ' / ' + r.y })))))),
+      search, sres));
+  }
+
+  // ---------------- double-entry, hash-chained scope ledger ----------------
+  async function post(memo, hours, debit, credit) {
+    const prev = cur.ledger.length ? cur.ledger[cur.ledger.length - 1].hash : 'GENESIS'; const e = { seq: cur.ledger.length + 1, at: new Date().toISOString(), memo, hours: Math.round(hours * 100) / 100, debit, credit, prev };
+    e.hash = await FX.sha256(JSON.stringify([e.seq, e.at, e.memo, e.hours, e.debit, e.credit, e.prev])); cur.ledger.push(e); persist();
+  }
+  async function verifyChain() { let prev = 'GENESIS'; for (const e of cur.ledger) { const h = await FX.sha256(JSON.stringify([e.seq, e.at, e.memo, e.hours, e.debit, e.credit, prev])); if (e.prev !== prev || h !== e.hash) return { ok: false, at: e.seq }; prev = e.hash; } return { ok: true }; }
+  function paneLedger(p) {
+    const bal = {}; cur.ledger.forEach(e => { bal[e.debit] = (bal[e.debit] || 0) + e.hours; bal[e.credit] = (bal[e.credit] || 0) - e.hours; });
+    const dr = cur.ledger.reduce((a, e) => a + e.hours, 0);
+    const tbl = el('table', { class: 'bt ledger' }, el('thead', null, el('tr', null, ['#', 'When', 'Memo', 'Debit', 'Credit', 'Hours', 'Hash'].map(h => el('th', { text: h })))), el('tbody', null, cur.ledger.map(e => el('tr', null, el('td', { text: e.seq }), el('td', { text: e.at.slice(0, 16).replace('T', ' ') }), el('td', { text: e.memo }), el('td', { text: e.debit }), el('td', { text: e.credit }), el('td', { text: e.hours }), el('td', null, el('code', { text: e.hash.slice(0, 12) + '…' }))))));
+    const memo = el('input', { class: 'inp', placeholder: 'Change request, e.g. "Add a blog section"', 'aria-label': 'Change request memo' }); const hrs = el('input', { class: 'inp', type: 'number', min: 0.5, step: 0.5, value: 4, style: 'max-width:110px', 'aria-label': 'Hours' });
+    const appr = el('input', { type: 'checkbox', id: 'apprCk' });
+    const csv = () => 'seq,at,memo,debit,credit,hours,prev,hash\n' + cur.ledger.map(e => [e.seq, e.at, '"' + e.memo.replace(/"/g, '""').replace(/^[=+\-@]/, "'$&") + '"', e.debit, e.credit, e.hours, e.prev, e.hash].join(',')).join('\n');
+    const vres = el('span', { class: 'mono' });
+    const creepIn = el('textarea', { placeholder: 'Paste a new message from the client after sign-off, e.g. "Can you also add a blog and login?"', 'aria-label': 'New client message', style: 'min-height:80px' });
+    const creepOut = el('div', { class: 'stack' });
+    const creepCard = el('div', { class: 'card stack', style: 'margin-bottom:14px' }, el('p', { class: 'kicker', text: 'Scope-creep check · is this new request inside the agreed brief?' }), creepIn,
+      el('button', { class: 'btn', type: 'button', text: 'Check against the signed brief', onclick: () => { creepOut.textContent = ''; if (!creepIn.value.trim()) return; const added = E.scopeCreep(res, creepIn.value);
+        if (!added.length) return creepOut.appendChild(el('p', { class: 'note ok', text: 'Nothing new — this message stays inside the agreed scope.' }));
+        creepOut.appendChild(el('p', { class: 'note warn', text: added.length + ' item(s) are NOT in the agreed brief. Quote them as change requests:' }));
+        added.forEach(a => creepOut.appendChild(el('div', { class: 'row' }, el('span', null, el('b', { text: a.value }), ' ', el('q', { class: 'notranslate', text: '“' + a.quote + '”' }), el('small', { class: 'dim', text: ' · ~' + a.hrs + ' h' })), el('button', { class: 'chip', type: 'button', text: '+ post change request', onclick: async () => { await post('[pending] ' + a.value + ' — from client message', a.hrs, 'Scope:Change requests', 'Client:Pending'); notify('Scope change logged', a.value + ' · ' + a.hrs + ' h'); render(); } })))); } }), creepOut);
+    p.appendChild(creepCard);
+    p.append(el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Scope ledger · double-entry hours, each entry chained to the previous hash' }),
+      cur.ledger.length ? tbl : el('p', { class: 'dim', text: 'Empty. Signing the brief posts the baseline; change requests post here afterwards.' }),
+      el('div', { class: 'grid3' }, ['Scope:Baseline', 'Scope:Change requests', 'Client:Approved hours'].map(a => el('div', { class: 'g' }, el('b', { text: Math.abs(bal[a] || 0) }), el('span', { text: a + (a.startsWith('Client') ? ' (credit)' : ' (debit)') })))),
+      el('p', { class: 'mono dim', text: 'Σ debits ' + dr + ' h = Σ credits ' + dr + ' h · balanced' }),
+      el('div', { class: 'row' }, memo, hrs, el('label', { for: 'apprCk', class: 'mono' }, appr, ' client approved'), el('button', { class: 'btn', type: 'button', text: 'Post change request', onclick: async () => { if (!memo.value.trim()) return toast('Describe the change first', 'warn'); await post((appr.checked ? '' : '[pending] ') + memo.value.trim(), +hrs.value || 0, 'Scope:Change requests', appr.checked ? 'Client:Approved hours' : 'Client:Pending'); notify('Scope change logged', memo.value.trim() + ' · ' + hrs.value + ' h'); render(); } })),
+      el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Verify chain', onclick: async () => { const v = await verifyChain(); vres.textContent = v.ok ? '✓ chain intact (' + cur.ledger.length + ' entries)' : '✗ broken at entry ' + v.at; vres.style.color = v.ok ? 'var(--ok)' : 'var(--bad)'; } }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy CSV', onclick: () => copy(csv()) }), el('button', { class: 'btn ghost', type: 'button', text: 'Download CSV', onclick: () => download(cur.title + '-ledger.csv', csv(), 'text/csv') }), vres), docButtons('ledger')));
+  }
+
+  // ---------------- sign-off ----------------
+  function canonical() { return JSON.stringify({ title: cur.title, original: cur.original, answers: cur.answers, brief: res.brief.map(f => [f.slot, cur.edits[f.slot] != null ? cur.edits[f.slot] : f.value]), quote: cur.quote || res.effort.p50 }); }
+  function paneSign(p) {
+    if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
+    const open = res.questions.filter(q => q.pri === 1).length, tbc = res.brief.filter(f => !f.confirmed && cur.edits[f.slot] == null).length;
+    const who = el('input', { class: 'inp', placeholder: 'Signed by (name)', value: sess.name || '', 'aria-label': 'Signer name' });
+    const btn = el('button', { class: 'btn pri hold', type: 'button', text: 'Hold to approve (A)', 'aria-label': 'Hold to approve the brief' });
+    const fpBox = el('div', { class: 'stack' });
+    FX.holdToConfirm(btn, async () => {
+      const fp = await FX.sha256(canonical()); cur.signed = { at: new Date().toISOString(), by: who.value || sess.email, fp, clarity: res.scores.clarity, openP1: open };
+      if (!cur.ledger.some(e => e.debit === 'Scope:Baseline')) await post('Baseline scope at sign-off', cur.quote || res.effort.p50, 'Scope:Baseline', 'Client:Approved hours');
+      persist(); SFX.chord([0, 2, 4, 5]); pulse(12); if (!online) notify('Brief signed', cur.title + ' · fingerprint ' + fp.slice(0, 12) + '…');
+      if (online) api('alert', { title: 'Brief signed', body: cur.title + ' signed by ' + cur.signed.by + ' · clarity ' + res.scores.clarity + ' · ' + fp.slice(0, 16) }).catch(() => {});
+      render();
+    }, 1200);
+    if (cur.signed) { const s = cur.signed; fpBox.append(el('p', { class: 'note ok', text: 'Signed by ' + s.by + ' on ' + new Date(s.at).toLocaleString() + ' at clarity ' + s.clarity + (s.openP1 ? ' with ' + s.openP1 + ' P1 decisions still To be confirmed.' : '.') }), el('p', { class: 'fp', text: 'SHA-256 ' + s.fp }));
+      const vr = el('span', { class: 'mono' }); fpBox.append(el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Verify fingerprint', onclick: async () => { const now = await FX.sha256(canonical()); vr.textContent = now === s.fp ? '✓ unchanged since signing' : '✗ the brief changed after signing — re-sign to agree the new version'; vr.style.color = now === s.fp ? 'var(--ok)' : 'var(--bad)'; } }), el('button', { class: 'btn pri', type: 'button', text: '⬇ Sign-off certificate (PDF)', onclick: () => makeDoc('signoff', 'pdf') }), el('button', { class: 'btn', type: 'button', text: '⬇ Designed HTML', onclick: () => makeDoc('signoff', 'html') }), el('button', { class: 'btn ghost', type: 'button', text: 'Preview', onclick: () => makeDoc('signoff', 'view') }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy sign-off text', onclick: () => copy('Brief "' + cur.title + '" agreed by ' + s.by + ' on ' + s.at + '.\nFingerprint (SHA-256): ' + s.fp + '\nAnything marked "To be confirmed" is not part of the agreed scope.') }), vr)); }
+    p.append(el('div', { class: 'grid2' }, el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Sign-off' }),
+      el('div', { class: 'gauges' }, gauge(t('cc_clarity'), res.scores.clarity), gauge('open P1 questions', Math.min(100, open * 10), true, ''), gauge('fields TBC', Math.min(100, tbc * 7), true, ''), gauge('quoted hours', Math.min(100, Math.round((cur.quote || res.effort.p50) / res.effort.p90 * 100)), false, '%')),
+      open ? el('p', { class: 'note warn', text: open + ' priority-1 question(s) are still open. You can sign, but they stay "To be confirmed" in the signed brief and are excluded from agreed scope.' }) : el('p', { class: 'note ok', text: 'All priority-1 decisions are settled.' }),
+      who, btn), el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Proof of agreement' }), cur.signed ? fpBox : el('p', { class: 'dim', text: 'Not signed yet. Hold the button for 1.2 s — releasing early cancels, so nothing is approved by accident.' }))));
+  }
+
+  // ---------------- lab ----------------
+  function paneLab(p) {
+    const b = E.benchmark();
+    const tbl = el('table', { class: 'bt lab' }, el('thead', null, el('tr', null, ['Test brief', 'Clarity', 'Vague found/expected', 'Missing hit/expected'].map(h => el('th', { text: h })))), el('tbody', null, b.rows.map(r => el('tr', null, el('td', { text: r.text }), el('td', { text: r.clarity }), el('td', { text: r.vagueFound + ' / ' + r.vagueExpected }), el('td', { text: r.missingHit + ' / ' + r.missingExpected })))));
+    const fw = res && res.firewall.length ? el('ul', { class: 'chk' }, res.firewall.map(f => el('li', null, el('span', { text: '[BLOCK] ' + f.slot + ' · "' + f.value + '" — ' + f.why })))) : el('p', { class: 'dim', text: 'No blocked proposals for this brief.' });
+    const trap = el('input', { class: 'inp', value: 'Client wants 10 pages', 'aria-label': 'Assumption to inject' });
+    p.append(el('div', { class: 'gauges' }, gauge('vague precision', b.vaguePrecision, false, '%'), gauge('vague recall', b.vagueRecall, false, '%'), gauge('missing recall', b.missingRecall, false, '%'), gauge('ms for ' + b.n + ' briefs', Math.min(100, b.ms), true, '')),
+      el('div', { class: 'grid2', style: 'margin-top:14px' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Ambiguity Stress Lab · ' + b.n + ' labelled briefs, run live' }), tbl),
+        el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Assumption Firewall log' }), fw, el('p', { class: 'kicker', text: 'Try to inject an assumption' }), el('div', { class: 'row' }, trap, el('button', { class: 'btn', type: 'button', text: 'Inject', onclick: () => { if (!res) return; res = E.mergeProposals(res, [{ slot: 'scope', value: trap.value, status: 'confirmed', quote: trap.value }]); const blocked = res.firewall.length && res.firewall[res.firewall.length - 1].value === trap.value; toast(blocked ? 'Blocked: not in the request' : 'Accepted: quote exists verbatim', blocked ? 'bad' : 'ok'); render(); } })),
+          el('p', { class: 'mono dim', text: 'Honest limits: detection is rule-based English + common Hinglish; Indian-language requests get the structure checks but fewer vague-term hits. Scores are transparent rules, not probabilities.' }))));
+  }
+
+  // ---------------- helpers ----------------
+  async function copy(s) { try { await navigator.clipboard.writeText(s); toast('Copied', 'ok'); SFX.tone(4, .12); } catch (e) { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = s; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied', 'ok'); } catch (x) { toast('Copy blocked — select and copy manually', 'warn'); } ta.remove(); } }
+  function download(name, text, type) { try { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name.replace(/[^\w .-]/g, '_') }); document.body.appendChild(a); a.click(); a.remove(); } catch (e) { toast('Download blocked here — use Copy', 'warn'); } }
+
+  // ---------------- left panel: workspace insights ----------------
+  const TEMPLATES = { 'Restaurant website': 'We run a restaurant and need a website with our menu, photo gallery, table booking and Google Maps. Should work on mobile.', 'Clinic booking site': 'Our clinic needs a website where patients can book appointments, see doctors and timings, and get SMS reminders.', 'Online store': 'We want an online store for handmade products with cart, Razorpay payments, order tracking and an admin panel to add products.', 'Portfolio': 'I need a portfolio website to show my design work, an about page and a contact form.', 'Mobile app': 'We need a mobile app for Android and iOS where members can log in, book classes and get notifications.' };
+  let sideT = 0;
+  function renderSide() { clearTimeout(sideT); sideT = setTimeout(drawSide, 60); }
+  function drawSide() {
+    const box = $('sideInsights'); if (!box) return; box.textContent = '';
+    const all = briefs.map(b => ({ b, r: b.original && b.original.trim() ? (b === cur && res ? res : E.analyze(b.original + (b.answers ? '\n' + b.answers : ''))) : null })).filter(x => x.r);
+    const avg = all.length ? Math.round(all.reduce((a, x) => a + x.r.scores.clarity, 0) / all.length) : 0;
+    const openP1 = all.reduce((a, x) => a + x.r.questions.filter(q => q.pri === 1).length, 0);
+    box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Workspace' }), el('div', { class: 'sgrid' },
+      [[briefs.length, 'briefs'], [avg, 'avg clarity'], [briefs.filter(b => b.signed).length, 'signed'], [openP1, 'open P1 Qs']].map(([n, l]) => el('div', null, el('b', { text: n }), el('span', { text: l }))))));
+    // what clients usually forget
+    const miss = {}; all.forEach(x => E.SLOTS.forEach(sl => { if (x.r.slotStatus[sl.id] === 'missing') miss[sl.label] = (miss[sl.label] || 0) + 1; }));
+    const top = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    if (top.length) box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Your clients usually forget' }), top.map(([k, v]) => el('div', { class: 'sbar' }, el('span', { text: k }), el('i', { style: 'width:' + Math.round(v / all.length * 100) + '%' }), el('em', { text: Math.round(v / all.length * 100) + '%' })))));
+    // deadlines
+    const dl = all.filter(x => x.r.timing).map(x => ({ t: x.b.title, d: x.r.timing.date, days: Math.ceil((new Date(x.r.timing.date) - new Date()) / 864e5), b: x.b })).sort((a, b) => a.days - b.days).slice(0, 4);
+    box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Upcoming deadlines' }), dl.length ? dl.map(d => el('button', { class: 'srow', type: 'button', onclick: () => open(d.b) }, el('span', { text: d.t }), el('b', { class: d.days < 7 ? 'bad' : '', text: d.days < 0 ? TX.str('past') : d.days + 'd' }))) : el('small', { class: 'dim', text: 'No exact deadlines yet.' })));
+    if (cur && res) { const pg = progress(), c = propCalc(), handledN = Object.keys(cur.handled || {}).length, ansN = Object.keys(cur.answered || {}).length;
+      box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'This brief' }),
+        el('div', { class: 'srow' }, el('span', { text: TX.str('Delivered') }), el('b', { text: pg.done + '/' + pg.total })), el('div', { class: 'pbar' }, el('i', { style: 'width:' + pg.pct + '%' })),
+        el('div', { class: 'srow' }, el('span', { text: TX.str('Paid') }), el('b', { text: money(c.received, c.pr.currency) })), el('div', { class: 'pbar' }, el('i', { style: 'width:' + Math.round(c.received / Math.max(1, c.total) * 100) + '%' })),
+        el('div', { class: 'srow' }, el('span', { text: TX.str('Questions answered') }), el('b', { text: ansN })), el('div', { class: 'srow' }, el('span', { text: TX.str('Risks & requirements handled') }), el('b', { text: handledN })),
+        el('div', { class: 'srow' }, el('span', { text: TX.str('Signed') }), el('b', { class: cur.signed ? 'ok' : 'dim', text: cur.signed ? '✓' : '—' })))); }
+    // contact window for the current client
+    if (cur) { const pl = placeOf(cur.client.place), sc = scoreFor(pl, new Date()); box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Client window now' }), el('div', { class: 'srow' }, el('span', { text: pl.name + ' · ' + sc.local }), el('b', { class: sc.open ? 'ok' : 'dim', text: sc.open ? TX.str('open') : TX.str('closed') })), el('small', { class: 'dim', text: sc.ov.toFixed(1) + ' h ' + TX.str('shared working hours today') }))); }
+    // quick actions
+    box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Quick actions' }),
+      el('button', { class: 'srow', type: 'button', onclick: pickFile }, el('span', { text: '⇪ Import chat / email file' })),
+      el('button', { class: 'srow', type: 'button', onclick: () => go(2) }, el('span', { text: '↗ Share questions with client' })),
+      el('button', { class: 'srow', type: 'button', onclick: () => go(4) }, el('span', { text: '₹ Proposal & UPI invoice' })),
+      el('details', null, el('summary', { class: 'srow' }, el('span', { text: '✦ Start from a template' })), Object.keys(TEMPLATES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => { const b = newBrief(TEMPLATES[k]); b.title = k; briefs.unshift(b); open(b); } })))));
+    // activity
+    const act = notes.slice(0, 3).map(n => [n.at, n.title]).concat((cur && cur.versions || []).slice(-3).reverse().map(v => [new Date(v.at), v.label + ' · ' + v.clarity + '/100']));
+    if (act.length) box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Activity' }), act.slice(0, 5).map(a => el('div', { class: 'srow' }, el('span', { text: a[1] }), el('small', { class: 'dim', text: a[0].toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })))));
+  }
+
+  // ---------------- brief list ----------------
+  function renderList() { renderSide(); const ul = $('briefList'); ul.textContent = ''; const q = $('briefSearch').value.toLowerCase(); briefs.filter(b => !q || (b.title + b.original).toLowerCase().includes(q)).forEach(b => {
+      const items = b === cur && res ? progress() : null;
+      ul.appendChild(el('li', { class: 'bitem' }, el('button', { type: 'button', class: cur && b.id === cur.id ? 'on' : '', onclick: () => open(b) }, el('b', { text: b.title }), el('span', { text: new Date(b.updated).toLocaleDateString() + (b.signed ? ' · ' + TX.str('signed') : '') + (b.versions && b.versions.length ? ' · ' + b.versions[b.versions.length - 1].clarity + '/100' : '') }), items && items.total ? el('i', { class: 'minibar', style: '--w:' + items.pct + '%' }) : null),
+        el('button', { class: 'del', type: 'button', 'aria-label': 'Delete brief ' + b.title, title: 'Delete brief', text: '🗑', onclick: e => { e.stopPropagation(); delBrief(b); } }))); }); }
+  function delBrief(b) {
+    const m = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Delete brief' }), el('h3', { text: '“' + b.title + '”' }),
+      el('p', { text: 'This removes the brief, its answers, ledger and sign-off' + (online ? ' from your account' : ' from this browser') + '. It cannot be undone.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: () => m.remove() }), el('button', { class: 'btn danger', type: 'button', text: 'Delete permanently', onclick: async () => { m.remove(); await DB.del(b.id); briefs = briefs.filter(x => x.id !== b.id); if (!briefs.length) briefs.push(newBrief('')); if (!cur || cur.id === b.id) open(briefs[0]); else renderList(); toast(TX.str('Deleted') + ' “' + b.title + '”', 'ok'); } }))));
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
+  }
+  $('briefSearch').addEventListener('input', renderList);
+  function open(b) { if (dirty.size) flush(); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); if (cur.portal) setTimeout(() => pullPortal(true), 800); }
+  $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
+
+  // ---------------- command palette ----------------
+  function palette() {
+    if (document.querySelector('.palette')) return;
+    const acts = [...TABS.map((x, i) => ['Go to ' + (x[0] ? t(x[0]) : x[1]), String(i + 1), () => go(i)]), ...Object.keys(E.SAMPLES).map(k => ['Load sample: ' + k, '', () => loadSample(k)]),
+      ['Copy client questions', '', () => copy(E.questionsMessage(res, cur.tone, cur.client.name))], ['New brief', '', () => $('newBrief').click()], ['Delete this brief', '', () => delBrief(cur)], ['Download brief PDF', '', () => makeDoc('brief', 'pdf')], ['Download proposal PDF', '', () => makeDoc('proposal', 'pdf')], ['Download sign-off certificate', '', () => makeDoc('signoff', 'pdf')], ['Replay the tour', '', () => tour(true)], ['Toggle sound', '', () => sb.click()], ['Ask CLARA', '/', () => volt.toggle(true)],
+      ...I.LANGS.map(l => ['Language: ' + l[1], '', () => I.set(l[0])]), ...briefs.map(b => ['Open brief: ' + b.title, '', () => open(b)])];
+    const inp = el('input', { placeholder: 'Type a command, or paste a client request to analyse it', 'aria-label': 'Command palette' }); const ul = el('ul', { role: 'listbox' }); let on = 0, shown = [];
+    const fz = (q, s) => { q = q.toLowerCase(); s = s.toLowerCase(); let i = 0, sc = 0; for (const c of s) { if (c === q[i]) { i++; sc++; } } return i === q.length ? sc - s.length * .01 : -1; };
+    function draw() { const q = inp.value.trim(); ul.textContent = ''; shown = q.length > 40 ? [['Analyse this pasted request (' + q.length + ' chars)', 'enter', () => { const b = newBrief(q); briefs.unshift(b); open(b); }]] : acts.map(a => [a, q ? fz(q, a[0]) : 0]).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 12); on = Math.min(on, shown.length - 1); shown.forEach((a, i) => ul.appendChild(el('li', { class: i === on ? 'on' : '', role: 'option', onclick: () => run(i) }, a[0], el('span', { text: a[1] })))); }
+    function run(i) { const a = shown[i]; m.remove(); if (a) a[2](); }
+    inp.addEventListener('input', () => { on = 0; draw(); }); inp.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { on = Math.min(shown.length - 1, on + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { on = Math.max(0, on - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') run(on); else if (e.key === 'Escape') m.remove(); });
+    const m = el('div', { class: 'palette', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card' }, inp, ul)); document.body.appendChild(m); draw(); inp.focus();
+  }
+  $('palBtn').addEventListener('click', palette);
+
+  // ---------------- keyboard ----------------
+  addEventListener('keydown', e => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); return; }
+    if (e.key === 'Escape') { $('drawer').classList.add('hidden'); document.querySelectorAll('.modal').forEach(m => m.remove()); return; }
+    if (typing) return;
+    if (/^[1-9]$/.test(e.key)) go(+e.key - 1);
+    else if (e.key === '/') { e.preventDefault(); cIn.focus(); }
+    else if (e.key === '?') shortcuts();
+    else if ((e.key === 'j' || e.key === 'k') && tab === 0) { const its = [...document.querySelectorAll('.it')]; if (!its.length) return; selIdx = Math.max(0, Math.min(its.length - 1, selIdx + (e.key === 'j' ? 1 : -1))); its.forEach((x, i) => x.classList.toggle('sel', i === selIdx)); its[selIdx].focus(); }
+    else if (e.key.toLowerCase() === 'a' && tab === 7) { const b = document.querySelector('.hold'); if (b) { b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); const up = () => { b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' })); removeEventListener('keyup', up); }; addEventListener('keyup', up); } }
+  });
+  function shortcuts() { const m = el('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Keyboard' }), el('table', { class: 'bt' }, el('tbody', null, [['1–9', 'switch tabs'], ['Ctrl/⌘ K', 'command palette (paste a request to analyse it)'], ['/', 'ask CLARA'], ['j / k', 'move through findings'], ['Enter', 'open evidence'], ['A (hold)', 'approve on the Sign-off tab'], ['Esc', 'close'], ['?', 'this list']].map(r => el('tr', null, el('th', { text: r[0] }), el('td', { text: r[1] }))))))); document.body.appendChild(m); }
+
+  // ---------------- first-run tour (new accounts only, once) ----------------
+  function tour(force) {
+    const key = 'tour_seen_' + sess.email; if (!force && (store.get(key, false) || !(sess.isNew || location.hash === '#welcome'))) return;
+    let i = 0; const steps = [['Welcome to the command centre', 'tour_1'], ['Three labels, one rule', 'tour_2'], ['Brief → questions → sign-off', 'tour_3'], ['Price it, share it, get paid', 'tour_5'], ['Ask CLARA anytime', 'tour_4']];
+    const dots = el('div', { class: 'dots' }); const h = el('h2'); const pTxt = el('p'); const next = el('button', { class: 'btn pri', type: 'button', 'data-i18n': 'tour_next' }); const skip = el('button', { class: 'btn ghost', type: 'button', 'data-i18n': 'tour_skip' });
+    const vbig = el('div', { class: 'vbig', 'aria-hidden': 'true' }); vbig.innerHTML = document.querySelector('.volt').innerHTML; const bd = vbig.querySelector('.badge'); if (bd) bd.remove();
+    const m = el('div', { class: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Getting started' }, el('div', { class: 'card' }, vbig, el('p', { class: 'kicker', text: 'CLARA · quick tour' }), h, pTxt, dots, el('div', { class: 'row' }, skip, next)));
+    const end = () => { store.set(key, true); m.remove(); if (location.hash === '#welcome') history.replaceState(null, '', 'console.html'); if (!cur.original) loadSample('vague'); threadMsg(t('robot_hi'), 'bot', 'CLARA'); cIn.focus(); };
+    function draw() { h.textContent = steps[i][0]; pTxt.textContent = t(steps[i][1]); dots.textContent = ''; steps.forEach((s, k) => dots.appendChild(el('i', { class: k <= i ? 'on' : '' }))); next.textContent = i === steps.length - 1 ? 'Start' : t('tour_next'); SFX.tone(i + 1, .2); }
+    next.addEventListener('click', () => { if (++i >= steps.length) end(); else draw(); }); skip.addEventListener('click', end); m.addEventListener('keydown', e => { if (e.key === 'Escape') end(); });
+    document.body.appendChild(m); I.apply(m); draw(); next.focus();
+  }
+
+  // ---------------- boot ----------------
+  I.onChange(() => render());
+  (async () => {
+    sys('ok', '  OK  ', 'engine ready · ' + E.SLOTS.length + ' decision slots · ' + E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' vague terms · ' + E.HEDGES.length + ' hedges');
+    sys('ok', '  OK  ', 'assumption firewall armed (verbatim-quote gate)');
+    online = await ping();
+    if (online) { try { cfg = await api('config'); } catch (e) {} try { await api('auth/me'); } catch (e) { if (e.status === 401 && sess.mode === 'server') { store.set('session', null); location.replace('signin.html'); return; } } }
+    $('liveDot').textContent = online ? '● live' : '● offline'; $('liveDot').classList.toggle('on', online);
+    sys(online ? 'info' : 'na', online ? ' INFO ' : ' N/A  ', online ? 'server online · briefs stored in your account' : 'no server · briefs stay in this browser');
+    sys(online && cfg.llm ? 'ok' : 'na', online && cfg.llm ? '  OK  ' : ' N/A  ', online && cfg.llm ? 'LLM gateway: ' + cfg.llm + ' (proposals pass the firewall)' : 'LLM gateway: off — rules engine only');
+    sys(online ? 'ok' : 'na', online ? '  OK  ' : ' N/A  ', online ? 'live feeds: FX rates · public holidays · geocoding' : 'live feeds unavailable offline (bundled India holidays used)');
+    sys(cfg.push ? 'ok' : 'na', cfg.push ? '  OK  ' : ' N/A  ', 'alerts: in-app' + (online ? ' + SSE' : '') + (cfg.push ? ' + web push' : '') + (cfg.email ? ' + email' : '') + (cfg.webhook ? ' + signed webhook' : ''));
+    $('storeNote').textContent = online ? 'Stored on the server under ' + sess.email : 'Stored in this browser only. Run the server to sync across devices.';
+    if (online) { try { const pl = await api('places'); live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); } catch (e) {}
+      try { const es = new EventSource('api/events?token=' + encodeURIComponent(sess.token)); es.onmessage = ev => { try { const d = JSON.parse(ev.data); if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) pullPortal(true); } catch (x) {} }; } catch (e) {} }
+    briefs = await DB.list();
+    if (!briefs.length) { const b = newBrief(''); briefs.push(b); }
+    renderList(); open(briefs[0]); tour(false);
+    if (location.hash === '#welcome' && store.get('tour_seen_' + sess.email, false)) history.replaceState(null, '', 'console.html');
+  })();
+})();

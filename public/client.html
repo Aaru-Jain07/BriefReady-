@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady · Your project questions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=9">
+<style>
+body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#1d0f45 0%,#05030c 60%)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,14px)}
+.top b{font:700 20px var(--disp)}
+main{max-width:760px;margin:0 auto;padding:10px 16px 60px}
+h1{font:700 clamp(28px,5vw,44px)/1.1 var(--disp);margin:.2em 0}
+.q{margin:14px 0}.q label{display:block;font-weight:600;margin-bottom:6px}
+.q textarea{width:100%;min-height:80px;background:#05030c;border:1px solid var(--line2);padding:10px 12px;font-size:16px}
+.q .n{font:11px var(--mono);color:var(--c)}
+.done{text-align:center;padding:40px 10px}
+</style>
+</head>
+<body>
+<div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
+<main id="app"><p class="dim">Loading your questions…</p></main>
+<script src="assets/js/i18n.js?v=9"></script>
+<script src="assets/js/tx.js?v=9"></script>
+<script src="assets/js/fx.js?v=9"></script>
+<script>
+{
+  const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));
+  const app = document.getElementById('app'); const tok = new URLSearchParams(location.search).get('t') || '';
+  const fail = m => { app.textContent = ''; app.appendChild(el('p', { class: 'note bad', text: m })); };
+  fetch('api/portal/' + encodeURIComponent(tok)).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+    if (j.lang && j.lang !== I18N.lang && !localStorage.getItem('br_lang')) I18N.set(j.lang);
+    app.textContent = '';
+    const form = el('form', { class: 'card' });
+    form.append(el('p', { class: 'kicker', text: 'A few questions before work starts' }), el('h1', { text: j.title }),
+      el('p', { class: 'dim', text: (j.client ? 'Hi ' + j.client + '! ' : '') + 'Your answers make sure we both expect the same result. Nothing gets built on a guess. Answer what you can — "not sure yet" is a fine answer.' }));
+    j.questions.forEach((q, i) => { const id = 'a' + i; form.appendChild(el('div', { class: 'q' }, el('span', { class: 'n', text: 'Q' + (i + 1) }), el('label', { for: id, text: q }), el('textarea', { id, name: id }))); });
+    const err = el('p', { class: 'err', role: 'alert' });
+    form.append(err, el('button', { class: 'btn pri', type: 'submit', text: 'Send my answers' }));
+    form.addEventListener('submit', async e => { e.preventDefault(); const answers = j.questions.map((q, i) => ({ q, a: form.elements['a' + i].value.trim() })).filter(x => x.a);
+      if (!answers.length) return (err.textContent = 'Please answer at least one question.');
+      try { const r = await fetch('api/portal/' + encodeURIComponent(tok) + '/answers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answers }) }); if (!r.ok) throw new Error((await r.json()).error || r.status);
+        app.textContent = ''; app.appendChild(el('div', { class: 'card done' }, el('h1', { text: 'Thank you!' }), el('p', { text: 'Your answers were sent. You will receive a confirmed brief shortly.' }))); } catch (x) { err.textContent = 'Could not send: ' + x.message; } });
+    app.appendChild(form);
+  }).catch(() => fail('This link is invalid or has expired. Please ask for a new one.'));
+}
+</script>
+</body>
+</html>
