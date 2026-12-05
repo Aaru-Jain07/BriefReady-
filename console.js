@@ -675,8 +675,8 @@
   }
 
   // ---------------- demo briefs: three filled-in examples that exercise every tool (added once per browser/account) ----------------
-  async function seedDemos() {
-    const key = 'demos_v2_' + sess.email; if (store.get(key, false)) return []; store.set(key, true);
+  async function seedDemos(existing) {
+    if ((existing || []).some(b => b.demo)) return [];   // the 3 guided demos are already in this account/browser
     const keepCur = cur, keepRes = res, out = [], t0 = Date.now();
     const mk = async (d, k) => {
       cur = Object.assign(newBrief(d.original), { title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true;
@@ -727,12 +727,10 @@
     if (acct) { try { const pl = await api('places'); live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); } catch (e) {}
       try { const es = new EventSource('api/events?token=' + encodeURIComponent(sess.token)); es.onmessage = ev => { try { const d = JSON.parse(ev.data); if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) pullPortal(true); } catch (x) {} }; } catch (e) {} }
     briefs = await DB.list();
-    // One demo set only: never seed after a failed server read (on Vercel a fresh instance can miss the session and look 'empty'),
-    // and never add browser demos next to the server's demo briefs.
-    const SERVER_DEMOS = ['Priya · bakery website', 'Cafe Pune · 5 pages', 'Campus canteen app', 'Gym · Hinglish request', 'Oak & Co · London'];
-    const hasServerDemos = briefs.some(b => SERVER_DEMOS.includes(b.title));
-    if (hasServerDemos && briefs.some(b => b.demo)) briefs = briefs.filter(b => !SERVER_DEMOS.includes(b.title));   // clean up an existing double set
-    if (!DB.listFailed && !hasServerDemos && (GUEST || !briefs.length)) try { const added = await seedDemos(); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
+    // The 3 guided demos (Demo 1-3) are always present; re-added if a fresh server copy lost them.
+    // Never seed after a failed server read, and hide the server's older duplicate of the bakery sample.
+    if (!DB.listFailed) try { const added = await seedDemos(briefs); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
+    if (briefs.some(b => b.demo)) briefs = briefs.filter(b => b.title !== 'Priya · bakery website');
     briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0));
     // always open a fresh, empty "Untitled brief" first (reuse an empty one if there is one); the demos sit right below it
     let blank = briefs.find(b => !b.original.trim() && !b.demo); if (!blank) { blank = newBrief(''); } briefs = [blank].concat(briefs.filter(b => b !== blank)); blank.updated = Date.now();
