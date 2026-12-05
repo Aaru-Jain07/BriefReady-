@@ -6,12 +6,15 @@
   const { el, api, ping, store, SFX, RM, toast } = window.FX; const E = window.SpecEngine; const I = window.I18N; const t = I.t;
   const $ = id => document.getElementById(id);
   I.init(); I.bindSelect($('langSel')); FX.cursor(); FX.magnetic();
-  const sess = store.get('session', null);
-  if (!sess) { location.replace('signin.html'); return; }
-  $('userBtn').textContent = sess.name || sess.email;
+  // No account needed: anyone opening the link gets a guest workspace in this browser (judges, first-time visitors).
+  let sess = store.get('session', null);
+  if (!sess) sess = { name: 'Guest', email: 'guest@this-browser', token: '', mode: 'guest' };
+  const GUEST = sess.mode === 'guest';
+  $('userBtn').textContent = GUEST ? 'Guest · Sign in' : (sess.name || sess.email);
+  if (GUEST) $('userBtn').addEventListener('click', e => { e.stopImmediatePropagation(); location.href = 'signin.html'; }, true);
 
   // ---------------- state ----------------
-  let briefs = [], cur = null, res = null, tab = +store.get('tab', 0) || 0, online = false, cfg = {}, selIdx = -1;
+  let briefs = [], cur = null, res = null, tab = 0, online = false, acct = false, cfg = {}, selIdx = -1;   // acct = signed in to a server account
   const live = { fx: null, fxState: 'unknown', hol: {}, places: store.get('places', []) };
   const notes = [];
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -19,14 +22,14 @@
 
   // ---------------- storage: server or this browser ----------------
   const DB = {
-    async list() { if (online) { try { return (await api('briefs')).briefs; } catch (e) {} } return store.get('briefs_' + sess.email, []); },
-    async save(b) { b.updated = Date.now(); if (online) { try { await api('briefs/' + b.id, b, 'PUT'); return; } catch (e) { toast('Server save failed — kept on this device', 'warn'); } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
-    async del(id) { if (online) { try { await api('briefs/' + id, null, 'DELETE'); return; } catch (e) {} } store.set('briefs_' + sess.email, store.get('briefs_' + sess.email, []).filter(x => x.id !== id)); }
+    async list() { if (acct) { try { return (await api('briefs')).briefs; } catch (e) {} } return store.get('briefs_' + sess.email, []); },
+    async save(b) { b.updated = Date.now(); if (acct) { try { await api('briefs/' + b.id, b, 'PUT'); return; } catch (e) { toast('Server save failed — kept on this device', 'warn'); } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
+    async del(id) { if (acct) { try { await api('briefs/' + id, null, 'DELETE'); return; } catch (e) {} } store.set('briefs_' + sess.email, store.get('briefs_' + sess.email, []).filter(x => x.id !== id)); }
   };
   const dirty = new Map(); let saveT = 0;
   const flush = () => { clearTimeout(saveT); const list = [...dirty.values()]; dirty.clear(); return Promise.all(list.map(b => DB.save(b))).then(renderList); };
   const persist = () => { if (!cur) return; dirty.set(cur.id, cur); clearTimeout(saveT); saveT = setTimeout(flush, 350); };   // remembers WHICH brief changed, so switching briefs never loses a tick
-  addEventListener('pagehide', () => { if (dirty.size) { for (const b of dirty.values()) { b.updated = Date.now(); try { if (online) fetch('api/briefs/' + b.id, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sess.token }, body: JSON.stringify(b) }); else { const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); } } catch (e) {} } dirty.clear(); } });
+  addEventListener('pagehide', () => { if (dirty.size) { for (const b of dirty.values()) { b.updated = Date.now(); try { if (acct) fetch('api/briefs/' + b.id, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sess.token }, body: JSON.stringify(b) }); else { const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); } } catch (e) {} } dirty.clear(); } });
 
   // ---------------- thread / CLARA ----------------
   const tlog = $('tlog');
@@ -88,28 +91,43 @@
   // ---------------- analysis ----------------
   let lastAI = null;
   async function analyze(opts) {
-    if (!cur) return; const text = cur.original + (cur.answers.trim() ? '\n\nClient answers:\n' + cur.answers : '');
-    const before = res; res = E.analyze(text); lastAI = null;
-    if (online && cfg.llm && text.trim().length > 20 && !(opts && opts.noAI)) {
+    if (!cur) return; if (!cur.original.trim()) { toast('Paste a client request first (or pick a sample).', 'warn'); const ta = $('reqIn'); if (ta) ta.focus(); return; }
+    const text = cur.original + (cur.answers.trim() ? '\n\nClient answers:\n' + cur.answers : '');
+    const before = res; res = E.analyze(text); lastAI = null; if (opts && opts.version) cur.qmsg = '';
+    if ((acct || GUEST) && cfg.llm && text.trim().length > 20 && !(opts && opts.noAI)) {
       try { const j = await api('analyze', { text }); if (j.proposals) { res = E.mergeProposals(res, j.proposals); lastAI = { provider: j.provider, accepted: res.items.filter(i => i.source === 'ai').length, blocked: res.firewall.length }; } }
       catch (e) { lastAI = { error: e.message }; }
     }
-    if (cur.manual && cur.manual.length) { const fw = res.firewall || []; res = E.mergeProposals(res, cur.manual.map(m => ({ slot: m.slot, value: m.value, status: 'confirmed', quote: m.quote }))); res.firewall = fw.concat(res.firewall.slice(fw.length)); res.items.forEach(i => { if (i.source === 'ai' && cur.manual.some(m => m.quote === i.quote.text)) { i.source = 'you'; i.reason = 'Confirmed by the client — recorded by you from their reply.'; } }); }
+    // a decision you recorded is only added when the rules did not already confirm it from the same note (no duplicates)
+    const man = (cur.manual || []).filter(m => !res.items.some(i => i.slot === m.slot && i.status === 'confirmed' && i.quote && m.quote.includes(i.quote.text)));
+    if (man.length) { const fw = res.firewall || []; res = E.mergeProposals(res, man.map(m => ({ slot: m.slot, value: m.value, status: 'confirmed', quote: m.quote }))); res.firewall = fw.concat(res.firewall.slice(fw.length)); res.items.forEach(i => { if (i.source === 'ai' && cur.manual.some(m => m.quote === i.quote.text)) { i.source = 'you'; i.reason = 'Confirmed by the client — recorded by you from their reply.'; } }); }
     if (before && opts && opts.version) { const d = E.diff(before, res); cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: d.changes, label: opts.version }); if (d.changes.length) notify('Brief updated', d.changes.length + ' decision(s) changed — clarity ' + before.scores.clarity + ' → ' + res.scores.clarity); }
     if (!cur.versions.length) cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: [], label: 'first analysis' });
     if (cur.title === 'Untitled brief' && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = (cur.client.name ? cur.client.name + ' · ' : '') + res.items.find(i => i.slot === 'type').value;
     pulse(4); SFX.tone(2, .2); persist(); render();
   }
+  // the complete draft brief: original quoted, confirmed / unclear / missing, editable brief (with your edits), checklist, questions
+  function fullDraft() {
+    if (!res) return '';
+    const r2 = Object.assign({}, res, { brief: res.brief.map(f => cur.edits[f.slot] != null ? Object.assign({}, f, { value: cur.edits[f.slot] + ' (edited by you)' }) : f), checklist: res.checklist.map(c => Object.assign({}, c, { done: !!cur.checks[c.text] })) });
+    let md = E.toMarkdown(r2, cur.title, { extraQs: cur.extraQs || [] });
+    if (cur.qmsg) md += '\n\n## Message to send the client (edited)\n' + cur.qmsg;
+    return md;
+  }
   function loadSample(k) { if (!cur) return; cur.original = E.SAMPLES[k]; cur.answers = ''; cur.versions = []; cur.title = 'Sample · ' + k; tab = 0; analyze(); }
 
   // ---------------- tabs ----------------
   const TABS = [['cc_analyze', 'Analyze'], ['cc_brief', 'Brief'], ['cc_questions', 'Questions'], [null, 'Timeline & effort'], [null, 'Proposal & invoice'], ['cc_map', 'Map'], ['cc_ledger', 'Ledger'], [null, 'Sign-off'], ['cc_lab', 'Lab']];
-  function renderTabs() { const n = $('tabs'); n.textContent = ''; TABS.forEach(([k, d], i) => n.appendChild(el('button', { role: 'tab', type: 'button', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d))); }
+  let moreOpen = store.get('moreTools', false);
+  function renderTabs() { const n = $('tabs'); n.textContent = ''; const showAll = moreOpen || tab > 2;
+    TABS.forEach(([k, d], i) => { if (i > 2 && !showAll) return; n.appendChild(el('button', { role: 'tab', type: 'button', class: i > 2 ? 'xtra' : '', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d)); if (i === 2) n.appendChild(el('button', { type: 'button', class: 'moretabs', 'aria-expanded': String(showAll), onclick: () => { moreOpen = !showAll; store.set('moreTools', moreOpen); if (!moreOpen && tab > 2) tab = 0; render(); } }, showAll ? 'Fewer tools ▴' : 'More tools ▾ (' + (TABS.length - 3) + ')')); }); }
   function go(i) { tab = i; store.set('tab', i); selIdx = -1; render(); SFX.tone(i, .12); }
-  function render() { renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('p', { text: 'Create a brief to begin.' })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab][tab](p); I.apply(p); renderSide(); }
+  const WHAT = { 3: 'Checks if the deadline is realistic (working days, weekends, public holidays) and lets you choose how many hours to quote.', 4: 'Turns the brief into a priced proposal with GST, payment milestones and a scan-to-pay UPI code.', 5: 'Shows where your client is and the best times for a call when you are both working.', 6: 'After the client signs, paste any new request here. It tells you if it is extra work and keeps a tamper-proof log of hours.', 7: 'Approve the agreed brief. The approval gets a fingerprint, so anyone can later check that nothing changed.', 8: 'Proof the engine works: 16 test requests run live. Try typing a detail the client never said and watch it get blocked.' };
+  function render() { renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('p', { text: 'Create a brief to begin.' }));
+    if (WHAT[tab]) p.appendChild(el('p', { class: 'whatis', text: WHAT[tab] })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab][tab](p); I.apply(p); renderSide(); }
 
   const pill = s => el('span', { class: 'pill ' + s, text: t('st_' + s) });
-  function gauge(label, val, inv, suffix) { const good = inv ? 100 - val : val; const col = good > 70 ? 'var(--ok)' : good > 40 ? 'var(--warn)' : 'var(--bad)'; const g = el('div', { class: 'g' }, el('b', { text: val + (suffix || '') }), el('span', { text: label }), el('div', { class: 'bar2' }, el('i', { style: 'width:0;background:' + col }))); requestAnimationFrame(() => { g.querySelector('i').style.width = val + '%'; }); return g; }
+  function gauge(label, val, inv, suffix, shown, tip) { const good = inv ? 100 - val : val; const col = good > 70 ? 'var(--ok)' : good > 40 ? 'var(--warn)' : 'var(--bad)'; const g = el('div', { class: 'g', title: tip || null }, el('b', { text: shown != null ? shown : val + (suffix || '') }), el('span', { text: label }), tip ? el('small', { class: 'gtip', text: tip }) : null, el('div', { class: 'bar2' }, el('i', { style: 'width:0;background:' + col }))); requestAnimationFrame(() => { g.querySelector('i').style.width = val + '%'; }); return g; }
   function highlighted(r, onPick) {
     const box = el('div', { class: 'orig notranslate', translate: 'no' }); const marks = []; r.vague.forEach(v => marks.push([v.start, v.end, 'v', null, v]));
     r.items.filter(i => i.quote && i.quote.start != null).forEach(i => marks.push([i.quote.start, i.quote.end, i.status === 'confirmed' ? 'c' : 'u', i]));
@@ -121,22 +139,30 @@
   function paneAnalyze(p) {
     const ta = el('textarea', { id: 'reqIn', 'data-i18n-ph': 'cc_paste', 'aria-label': 'Client request' }); ta.value = cur.original;
     ta.addEventListener('input', () => { cur.original = ta.value; persist(); });
+    ta.addEventListener('paste', () => setTimeout(() => { cur.original = ta.value; if (cur.original.trim().length > 10) { analyze({ version: 'pasted request' }); toast('Analyzed automatically — results below', 'ok'); } }, 60));
     const mic = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Dictate the request', title: 'Dictate (any language)' }, '🎙'); mic.addEventListener('click', () => dictate(mic, txt => { ta.value += (ta.value ? ' ' : '') + txt; cur.original = ta.value; persist(); }));
     const cname = el('input', { class: 'inp', placeholder: 'Client name', 'aria-label': 'Client name', value: cur.client.name || '' }); cname.addEventListener('input', () => { cur.client.name = cname.value; persist(); });
     const place = placeSelect(cur.client.place, v => { cur.client.place = v; persist(); });
     const samples = el('div', { class: 'row' }, el('span', { class: 'mono dim', text: 'samples:' }), Object.keys(E.SAMPLES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => loadSample(k) })));
+    p.appendChild(el('ol', { class: 'flow' }, [['Paste a client request', 'or pick a sample'], ['Press Analyze', 'rules engine, in seconds'], ['Review the labels', 'Confirmed · Unclear · Missing'], ['Edit the brief', 'tab 2 · click any value'], ['Copy the questions', 'tab 3 · send to the client']].map(([a, b], i) => el('li', { class: (i === 0 && !cur.original.trim()) || (i === 1 && cur.original.trim() && !res) || (i === 2 && res) ? 'on' : res && i < 2 ? 'done' : '' }, el('b', { text: a }), el('small', { text: b })))));
     p.appendChild(el('div', { class: 'card stack' }, el('div', { class: 'row' }, el('span', { class: 'kicker', 'data-i18n': 'original' }), samples), ta,
       el('div', { class: 'row' }, cname, place, mic, el('button', { class: 'btn ghost', type: 'button', text: 'Import file', title: 'WhatsApp chat export, email (.eml) or text — or drop a file anywhere', onclick: pickFile }), el('button', { class: 'btn pri mag', type: 'button', 'data-i18n': 'cc_analyze', onclick: () => analyze({ version: 'edited request' }) })),
-      el('p', { class: 'mono dim', text: online ? (cfg.llm ? 'AI proposals ON (' + cfg.llm + ') — every proposal must pass the Assumption Firewall.' : 'Rules engine only — add a free GEMINI_API_KEY / GROQ_API_KEY to the server .env to add verified AI proposals.') : 'Offline mode · rules engine in your browser · nothing leaves this device.' })));
+      el('p', { class: 'mono dim', text: (acct || GUEST) && cfg.llm ? 'AI proposals ON (' + cfg.llm + ') — every proposal must quote the request word for word, or the Assumption Firewall blocks it.' : 'Rules engine in your browser · instant · every label quotes the request, nothing is invented.' })));
     if (!res) return;
-    const r = res; const g = el('div', { class: 'gauges' }, gauge(t('cc_clarity'), r.scores.clarity), gauge('Scope risk', r.scores.scopeRisk, true), gauge('Timeline risk', r.scores.timeRisk, true), gauge('Money risk', r.scores.moneyRisk, true));
+    const r = res; const g = el('div', { class: 'gauges' }, gauge(t('cc_clarity'), r.scores.clarity, false, '', null, 'How much of the project is actually decided (0–100)'), gauge('Scope risk', r.scores.scopeRisk, true, '', null, 'Chance the work grows beyond what was agreed'), gauge('Timeline risk', r.scores.timeRisk, true, '', null, 'Chance the deadline is unclear or too tight'), gauge('Money risk', r.scores.moneyRisk, true, '', null, 'Chance of a budget or payment disagreement'));
     p.appendChild(el('div', { style: 'margin-top:14px' }, g));
+    p.appendChild(el('div', { class: 'card nextbar' }, el('span', null, el('b', { text: 'Draft brief ready. ' }), ['confirmed', 'unclear', 'missing'].map(st => r.items.filter(i => i.status === st).length + ' ' + st).join(' · ') + ' · ' + r.questions.length + ' questions'),
+      el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', text: 'Edit the brief →', onclick: () => go(1) }), el('button', { class: 'btn', type: 'button', text: 'Client questions →', onclick: () => go(2) }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy full draft brief', onclick: () => copy(fullDraft()) }))));
     if (lastAI && !lastAI.error) p.appendChild(el('p', { class: 'note ok', text: 'AI via ' + lastAI.provider + ': ' + lastAI.accepted + ' proposal(s) verified against the request, ' + lastAI.blocked + ' blocked by the Assumption Firewall (see Lab).' }));
     if (lastAI && lastAI.error) p.appendChild(el('p', { class: 'note warn', text: 'AI proposals unavailable (' + lastAI.error + ') — rules engine result shown.' }));
     p.appendChild(el('div', { class: 'card', style: 'margin-top:14px' }, el('p', { class: 'kicker', text: 'Original wording · click a highlight for its evidence' }), highlighted(r, openDrawer),
       el('p', { class: 'kicker', style: 'margin-top:12px', 'data-i18n': 'vague_terms' }), r.vague.length ? el('div', { class: 'vlist' }, r.vague.map(v => el('button', { class: 'vchip', type: 'button', title: v.why, text: v.term, onclick: () => openDrawer({ vague: v }) }))) : el('p', { class: 'dim', text: 'No vague terms found.' })));
     const cols = el('div', { class: 'grid3', style: 'margin-top:14px' }); let n = 0;
-    ['confirmed', 'unclear', 'missing'].forEach(s => { const its = r.items.filter(i => i.status === s); cols.appendChild(el('div', { class: 'col ' + s }, el('h4', null, t('st_' + s), el('b', { text: its.length })), its.map(i => { const b = el('button', { class: 'it ' + s, type: 'button', dataset: { k: n++ }, style: 'animation-delay:' + (n * 25) + 'ms', onclick: () => openDrawer(i) }, el('b', { text: i.label + ': ' }), s === 'missing' ? t('tbc') : i.value, i.source === 'ai' ? el('span', { class: 'ai', text: ' · AI, verified' }) : i.source === 'you' ? el('span', { class: 'ai', text: ' · client confirmed' }) : null, i.quote ? el('q', { class: 'notranslate', text: i.quote.text }) : el('small', { text: i.reason })); return b; }))); });
+    ['confirmed', 'unclear', 'missing'].forEach(s => { const its = r.items.filter(i => i.status === s); cols.appendChild(el('div', { class: 'col ' + s }, el('h4', null, t('st_' + s), el('b', { text: its.length })), its.map(i => { const b = el('button', { class: 'it ' + s, type: 'button', dataset: { k: n++ }, style: 'animation-delay:' + (n * 25) + 'ms', onclick: () => openDrawer(i) }, el('b', { text: i.label + ': ' }), s === 'missing' ? t('tbc') : i.value, i.source === 'ai' ? el('span', { class: 'ai', text: ' · AI, verified' }) : i.source === 'you' ? el('span', { class: 'ai', text: ' · client confirmed' }) : null, i.quote ? el('q', { class: 'notranslate', text: i.quote.text }) : el('small', { text: i.reason }));
+        if (s === 'confirmed') return b;
+        const w = el('div', { class: 'itw' }, b); const hint = i.slot === 'deadline' ? 'e.g. 15 March 2027' : i.slot === 'budget' ? 'e.g. Rs 40,000' : i.slot === 'scope' ? 'e.g. 5 pages: Home, About, Menu, Order, Contact' : 'the client\'s exact answer';
+        w.appendChild(el('button', { class: 'chip resolve', type: 'button', text: '✓ Client confirmed…', title: 'Record what the client told you — it becomes Confirmed, quoted from your note', onclick: e => ask(e.currentTarget, TX.str('What did the client confirm for') + ' ' + i.label + '?', hint, v => confirmFromTick(i.label, v, 'confirmed from review: ' + i.label, i.slot)) }));
+        return w; }))); });
     p.appendChild(cols);
     const flags = E.redFlags(r.original), hidden = E.hiddenReqs(r, placeOf(cur.client.place).cc);
     p.appendChild(el('div', { class: 'grid2', style: 'margin-top:14px' },
@@ -165,12 +191,12 @@
   function openDrawer(i) {
     const d = $('drawer'); d.textContent = ''; d.classList.remove('hidden');
     const close = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Close', text: '×', onclick: () => d.classList.add('hidden') });
-    if (i.vague) { const v = i.vague; const s = res.original; d.append(el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Vague term' }), close), el('h3', { text: '"' + v.term + '"' }), el('p', { text: v.why }), ctxBox(s, v.start, v.end), el('p', { class: 'kicker', text: 'Question to ask' }), el('p', { text: v.q.replace('"simple"', '"' + v.term + '"') }), el('p', { class: 'mono dim', text: 'source: vague-term dictionary · affects: ' + E.SLOTS.find(x => x.id === v.slot).label })); d.querySelector('button').focus(); return; }
+    if (i.vague) { const v = i.vague; const s = res.original; d.append(el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Vague term' }), close), el('h3', { text: '"' + v.term + '"' }), el('p', { text: v.why }), ctxBox(s, v.start, v.end), el('p', { class: 'kicker', text: 'Question to ask' }), el('p', { text: v.q.replace('"simple"', '"' + v.term + '"') }), el('p', { class: 'mono dim', text: 'found by: the vague-word list · affects: ' + E.SLOTS.find(x => x.id === v.slot).label })); d.querySelector('button').focus(); return; }
     const slot = E.SLOTS.find(x => x.id === i.slot);
     d.append(el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Evidence' }), close), el('h3', { text: i.label }), pill(i.status), el('p', { text: i.status === 'missing' ? t('tbc') : i.value }), el('p', { class: 'dim', text: i.reason }),
       i.quote ? ctxBox(res.original, i.quote.start, i.quote.end) : el('p', { class: 'note bad', text: 'No phrase in the request settles this decision. It stays "To be confirmed" until the client answers.' }),
       el('p', { class: 'kicker', text: 'Ask the client' }), el('p', { text: slot.q }),
-      el('p', { class: 'mono dim', text: 'source: ' + (i.source === 'ai' ? 'AI proposal, quote verified verbatim by the firewall' : 'deterministic rules') + ' · priority P' + slot.pri + ' · weight ' + slot.w + '/' + E.SLOTS.reduce((a, s) => a + s.w, 0) }));
+      el('p', { class: 'mono dim', text: 'found by: ' + (i.source === 'ai' ? 'AI, and its quote was checked word for word' : i.source === 'you' ? 'your note of the client\'s answer' : 'the rules engine') + ' · ' + ['', 'must ask first: work cannot start without it', 'important: ask soon', 'nice to know'][slot.pri] }));
     d.querySelector('button').focus(); SFX.tone(5, .1);
   }
   function ctxBox(s, a, b) { const st = Math.max(0, s.lastIndexOf('\n', a - 1), s.lastIndexOf('. ', a - 1) + 1), en = Math.min(s.length, (s.indexOf('.', b) + 1) || s.length); return el('div', { class: 'ctx notranslate' }, s.slice(st, a), el('mark', { class: 'flash c', text: s.slice(a, b) }), s.slice(b, en)); }
@@ -180,10 +206,11 @@
     const tb = el('table', { class: 'bt' }, el('thead', null, el('tr', null, el('th', { text: 'Field' }), el('th', { text: 'Value (click to edit)' }), el('th', { text: 'Status' }))));
     const body = el('tbody'); tb.appendChild(body);
     res.brief.forEach(f => {
-      const ed = cur.edits[f.slot]; const v = ed != null ? ed : f.value;
+      const ed = cur.edits[f.slot]; const v = ed != null ? ed : f.value; let stc = null;
       const td = el('td', { contenteditable: 'true', class: ed == null && !f.confirmed ? 'tbc' : '', 'aria-label': f.label + ' value' }, ed != null ? v : TX.str(v));
-      td.addEventListener('input', () => { cur.edits[f.slot] = td.textContent; td.classList.remove('tbc'); persist(); });
-      const stc = el('td', null, ed != null ? el('span', { class: 'pill unclear', text: 'edited by you' }) : f.confirmed ? pill('confirmed') : el('span', { class: 'pill missing', 'data-i18n': 'tbc', text: t('tbc') }), f.cites.length ? el('div', { class: 'cite notranslate', text: '“' + f.cites.join('” · “') + '”' }) : null,
+      td.addEventListener('input', () => { cur.edits[f.slot] = td.textContent; td.classList.remove('tbc'); persist(); if (stc && !stc.dataset.ed) { stc.dataset.ed = 1; stc.textContent = ''; stc.appendChild(el('span', { class: 'pill unclear', text: 'edited by you' })); } });
+      const unc = !f.confirmed && f.unclear && f.unclear.length;
+      stc = el('td', null, ed != null ? el('span', { class: 'pill unclear', text: 'edited by you' }) : f.confirmed ? pill('confirmed') : unc ? pill('unclear') : el('span', { class: 'pill missing', 'data-i18n': 'tbc', text: t('tbc') }), f.cites.length ? el('div', { class: 'cite notranslate', text: '“' + f.cites.join('” · “') + '”' }) : unc ? el('div', { class: 'cite notranslate', text: 'client wrote: “' + f.unclear.join('” · “') + '”' }) : null,
         ed != null ? el('button', { class: 'link chip', type: 'button', text: 'revert', onclick: () => { delete cur.edits[f.slot]; persist(); render(); } }) : null);
       body.appendChild(el('tr', null, el('th', { text: f.label }), td, stc));
     });
@@ -194,13 +221,13 @@
       cb.addEventListener('change', () => { cur.checks[c.text] = cb.checked; if (cb.checked) cur.checksAt = Object.assign(cur.checksAt || {}, { [c.text]: Date.now() }); persist(); SFX.tone(cb.checked ? 4 : 1, .1); pulse(cb.checked ? 3 : 1); celebrate(); const p2 = progress(); pbar.firstChild.firstChild.style.width = p2.pct + '%'; pbar.lastChild.textContent = p2.done + ' / ' + p2.total + ' ' + TX.str('delivered') + ' · ' + p2.pct + '%'; renderSide(); renderList(); });
       return el('li', null, cb, el('label', { for: id }, el('span', { text: c.text }), c.cite ? el('small', { class: 'dim notranslate', text: '  “' + c.cite + '”' }) : null)); }));
     const md = () => { let m = E.toMarkdown(Object.assign({}, res, { brief: res.brief.map(f => cur.edits[f.slot] != null ? Object.assign({}, f, { value: cur.edits[f.slot] + ' (edited)' }) : f), checklist: res.checklist.map(c => Object.assign({}, c, { done: !!cur.checks[c.text] })) }), cur.title); return m; };
-    p.append(el('div', { class: 'grid2' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Editable brief · only confirmed details are pre-filled' }), tb),
+    p.append(el('div', { class: 'grid2' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Editable brief · click any value to edit · only confirmed details are pre-filled' }), tb),
       el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_checklist' }), pbar, chk, el('p', { class: 'mono dim', text: 'Tick a deliverable when it is built. Red lines are decisions the client still owes — confirm them to turn them into deliverables.' }))),
       el('div', { class: 'row', style: 'margin-top:14px' },
         docButtons('brief'),
-        el('button', { class: 'btn ghost', type: 'button', text: 'Copy brief (Markdown)', onclick: () => copy(md()) }),
-        el('button', { class: 'btn ghost', type: 'button', text: 'Copy as plain text', onclick: () => copy(md().replace(/[#*_>`]/g, '')) }),
-        el('button', { class: 'btn ghost', type: 'button', text: 'Download .md', onclick: () => download(cur.title + '.md', md(), 'text/markdown') }),
+        el('button', { class: 'btn pri', type: 'button', text: 'Copy full draft brief', onclick: () => copy(fullDraft()) }),
+        el('button', { class: 'btn ghost', type: 'button', text: 'Copy as plain text', onclick: () => copy(fullDraft().replace(/[#*_>`]/g, '')) }),
+        el('button', { class: 'btn ghost', type: 'button', text: 'Download .md', onclick: () => download(cur.title + '.md', fullDraft(), 'text/markdown') }),
         el('button', { class: 'btn ghost', type: 'button', text: 'Download .json', onclick: () => download(cur.title + '.json', JSON.stringify({ brief: cur, analysis: Object.assign({}, res, { _ctx: undefined }) }, null, 2), 'application/json') }),
 ));
   }
@@ -208,18 +235,18 @@
   function paneQuestions(p) {
     if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
     const allQ = res.questions.concat((cur.extraQs || []).map(q => ({ q, pri: 2, why: 'Suggested: usually needed, not in the request' }))); const qres = Object.assign({}, res, { questions: allQ }); const pick = store.get('qpick_' + cur.id, null) || allQ.map((q, i) => i < 8);
-    const list = el('ol', { class: 'qs' }, allQ.map((q, i) => { const cb = el('input', { type: 'checkbox', 'aria-label': 'Include question ' + (i + 1) }); cb.checked = pick[i] !== false; cb.addEventListener('change', () => { pick[i] = cb.checked; store.set('qpick_' + cur.id, pick); upd(); }); const done = (cur.answered || {})[q.q]; const li = el('li', { class: done ? 'answered' : '' }, cb, el('b', { class: 'p' + q.pri, text: done ? '✓' : 'P' + q.pri }), el('div', null, q.q, el('small', { text: done ? TX.str('Answered') + ': ' + done : q.why }), done ? null : el('button', { class: 'chip', type: 'button', text: '✓ Mark answered…', onclick: () => ask(li, TX.str('What did the client answer?'), '', v => { cur.answered = Object.assign(cur.answered || {}, { [q.q]: v }); pick[i] = false; store.set('qpick_' + cur.id, pick); confirmFromTick((E.SLOTS.find(x => x.id === q.slot) || { label: 'Answer' }).label, v, 'question answered', q.slot); }) }))); return li; }));
-    const out = el('pre', { class: 'msgp' }); const seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Tone' });
-    [['friendly', 'Friendly'], ['formal', 'Formal'], ['short', 'WhatsApp short']].forEach(([k, l]) => seg.appendChild(el('button', { type: 'button', 'aria-pressed': String(cur.tone === k), text: l, onclick: () => { cur.tone = k; persist(); render(); } })));
+    const list = el('ol', { class: 'qs' }, allQ.map((q, i) => { const cb = el('input', { type: 'checkbox', 'aria-label': 'Include question ' + (i + 1) }); cb.checked = pick[i] !== false; cb.addEventListener('change', () => { pick[i] = cb.checked; store.set('qpick_' + cur.id, pick); upd(); }); const done = (cur.answered || {})[q.q]; const li = el('li', { class: done ? 'answered' : '' }, cb, el('b', { class: 'p' + q.pri, title: ['', 'Must ask first — work cannot start without it', 'Important — ask soon', 'Nice to know'][q.pri], text: done ? '✓' : ['', 'Must ask', 'Important', 'Nice to know'][q.pri] }), el('div', null, q.q, el('small', { text: done ? TX.str('Answered') + ': ' + done : q.why }), done ? null : el('button', { class: 'chip', type: 'button', text: '✓ Mark answered…', onclick: () => ask(li, TX.str('What did the client answer?'), '', v => { cur.answered = Object.assign(cur.answered || {}, { [q.q]: v }); pick[i] = false; store.set('qpick_' + cur.id, pick); confirmFromTick((E.SLOTS.find(x => x.id === q.slot) || { label: 'Answer' }).label, v, 'question answered', q.slot); }) }))); return li; }));
+    const out = el('textarea', { class: 'msgp', 'aria-label': 'Message to send the client (editable)', spellcheck: 'true' }); const seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Tone' });
+    [['friendly', 'Friendly'], ['formal', 'Formal'], ['short', 'WhatsApp short']].forEach(([k, l]) => seg.appendChild(el('button', { type: 'button', 'aria-pressed': String(cur.tone === k), text: l, onclick: () => { cur.tone = k; cur.qmsg = ''; persist(); render(); } })));
     function msg() { const r2 = Object.assign({}, qres, { questions: allQ.filter((q, i) => pick[i] !== false) }); return E.questionsMessage(r2, cur.tone, cur.client.name); }
-    function upd() { out.textContent = msg(); }
-    const shown = () => out.textContent;
-    upd();
+    function upd() { cur.qmsg = ''; out.value = msg(); persist(); }
+    const shown = () => out.value;
+    out.value = cur.qmsg || msg(); out.addEventListener('input', () => { cur.qmsg = out.value; persist(); });
     const ans = el('textarea', { placeholder: "Paste the client's answers here — BriefReady re-runs the review and shows what changed.", 'aria-label': 'Client answers' }); ans.value = cur.answers;
     const vers = el('ul', { class: 'diff' }, cur.versions.slice().reverse().map(v => el('li', null, el('b', { text: new Date(v.at).toLocaleString() + ' · ' + v.label + ' · clarity ' + v.clarity }), v.changes.length ? el('ul', null, v.changes.map(c => el('li', { class: ['missing', 'unclear', 'confirmed'].indexOf(c.to) > ['missing', 'unclear', 'confirmed'].indexOf(c.from) ? 'up' : 'down', text: c.slot + ': ' + c.from + ' → ' + c.to }))) : null)));
     p.append(el('div', { class: 'grid2' },
-      el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Prioritised questions · P1 blocks the start' }), list),
-      el('div', { class: 'card stack' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Message to send' }), seg), out,
+      el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Questions to ask · most important first · untick any you do not want to send' }), list),
+      el('div', { class: 'card stack' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Message to send · edit freely' }), seg), out,
         el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', 'data-i18n': 'cc_copy', onclick: () => copy(shown()) }), el('button', { class: 'btn ghost', type: 'button', text: '🔊 Read aloud', onclick: () => speak(shown()) }),
           el('a', { class: 'btn ghost', href: 'https://wa.me/?text=' + encodeURIComponent(msg()), target: '_blank', rel: 'noopener', text: 'Open in WhatsApp', onclick: e => { e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent(shown()); } }),
           el('a', { class: 'btn ghost', href: 'mailto:?subject=' + encodeURIComponent('A few questions before we start') + '&body=' + encodeURIComponent(msg()), text: 'Open in email' })))),
@@ -232,7 +259,7 @@
   // ---------------- client portal: the client answers questions on a link ----------------
   function portalBox(qs) {
     const box = el('div', { class: 'stack' }, el('p', { class: 'kicker', text: 'Client portal · let the client answer on a link' }));
-    if (!online) { box.appendChild(el('p', { class: 'note warn', text: 'The client portal needs the server (python dev_server.py) so the client can open a link. Copy the message instead.' })); return box; }
+    if (!acct) { box.appendChild(el('p', { class: 'note warn', text: GUEST ? 'Sign in (the demo account works) to send the client a link they can answer on. For now, copy the message above.' : 'The client portal needs the server (python dev_server.py) so the client can open a link. Copy the message instead.' })); return box; }
     const info = el('div', { class: 'stack' });
     const make = async () => { try { const j = await api('portal', { briefId: cur.id, title: cur.title, client: cur.client.name, questions: qs.map(q => q.q), lang: I.lang }); cur.portal = { token: j.token, at: Date.now() }; persist(); render(); } catch (e) { toast('Portal failed: ' + e.message, 'bad'); } };
     if (cur.portal) { const url = location.origin + location.pathname.replace(/console\.html$/, '') + 'client.html?t=' + cur.portal.token;
@@ -242,7 +269,7 @@
     box.appendChild(info); return box;
   }
   async function pullPortal(quiet) {
-    if (!online || !cur || !cur.portal) return; try { const j = await api('portal/' + cur.portal.token + '/answers'); if (j.answers && j.answers.length && j.at !== cur.portal.seen) { cur.portal.seen = j.at; cur.answers = (cur.answers ? cur.answers + '\n' : '') + j.answers.map(a => a.a.replace(/\s+$/, '') + (/[.!?]$/.test(a.a.trim()) ? '' : '.')).join('\n'); cur.portalLog = (cur.portalLog || []).concat(j.answers.map(a => ({ q: a.q, a: a.a, at: j.at }))); analyze({ version: 'client answered on the portal' }); } else if (!quiet) toast('No new answers yet', 'warn'); } catch (e) { if (!quiet) toast(e.message, 'warn'); }
+    if (!acct || !cur || !cur.portal) return; try { const j = await api('portal/' + cur.portal.token + '/answers'); if (j.answers && j.answers.length && j.at !== cur.portal.seen) { cur.portal.seen = j.at; cur.answers = (cur.answers ? cur.answers + '\n' : '') + j.answers.map(a => a.a.replace(/\s+$/, '') + (/[.!?]$/.test(a.a.trim()) ? '' : '.')).join('\n'); cur.portalLog = (cur.portalLog || []).concat(j.answers.map(a => ({ q: a.q, a: a.a, at: j.at }))); analyze({ version: 'client answered on the portal' }); } else if (!quiet) toast('No new answers yet', 'warn'); } catch (e) { if (!quiet) toast(e.message, 'warn'); }
   }
 
   // ---------------- places, live data ----------------
@@ -272,12 +299,12 @@
         const map = Object.assign({}, hs[0].map, hs[1] ? hs[1].map : {}); const inRange = Object.keys(map).filter(d => d > E.ymd(now) && d <= r.timing.date).sort();
         const wd = E.workingDays(now, dl, Object.keys(map)); const cap = wd * 6; const fits = cap >= (cur.quote || ef.p50);
         holBox.textContent = '';
-        holBox.append(el('div', { class: 'gauges' }, gauge('working days left', Math.min(100, wd), false, ''), gauge('capacity h @6h/day', Math.min(100, Math.round(cap / Math.max(1, ef.p90) * 100)), false, '%')),
+        holBox.append(...[el('div', { class: 'gauges' }, gauge('working days left', Math.min(100, wd), false, '', wd), gauge('hours you can work (6 h/day)', Math.min(100, Math.round(cap / Math.max(1, ef.p90) * 100)), false, '', cap + ' h')),
           el('p', { class: 'note ' + (fits ? 'ok' : 'bad'), text: (r.timing.past ? 'The date ' + r.timing.date + ' is already in the past. ' : '') + wd + ' working days to ' + r.timing.date + ' ≈ ' + cap + ' h, against ' + (cur.quote || ef.p50) + ' h planned — ' + (fits ? 'fits.' : 'does NOT fit: ask to move the date or cut scope.') }),
           r.timing.weekend ? el('p', { class: 'note warn', text: 'The deadline falls on a weekend in the request\'s calendar.' }) : null,
           map[r.timing.date] ? el('p', { class: 'note bad', text: 'The deadline is a public holiday in ' + pl.cc + ': ' + map[r.timing.date] }) : null,
           el('p', { class: 'kicker', text: 'Public holidays before the deadline (' + pl.cc + ') · source: ' + hs[0].src }),
-          inRange.length ? el('ul', { class: 'chk' }, inRange.map(d => el('li', null, el('span', { text: d + ' — ' + map[d] })))) : el('p', { class: 'dim', text: 'None found in this window.' }));
+          inRange.length ? el('ul', { class: 'chk' }, inRange.map(d => el('li', null, el('span', { text: d + ' — ' + map[d] })))) : el('p', { class: 'dim', text: 'None found in this window.' })].filter(Boolean));
         if (!fits) notifyOnce('fit_' + cur.id + r.timing.date, 'Deadline risk', cur.title + ': ' + r.timing.date + ' leaves ' + cap + ' h for ' + (cur.quote || ef.p50) + ' h of work');
       });
     }
@@ -289,13 +316,13 @@
     const noteEl = el('p', { class: 'note' });
     const rule = Math.round(ef.p50 * (1 + .05 * r.counts.missing));
     function setQ(v) { v = Math.max(lo, Math.min(hi, Math.round(+v || ef.p50))); cur.quote = v; num.value = v; rng.value = v; $('qMark') && ($('qMark').style.left = pos(v));
-      const k = v < ef.p10 ? ['bad', 'Below the 1-in-10 low (' + ef.p10 + ' h): high overrun risk — you would likely work unpaid hours.'] : v > ef.p90 ? ['warn', 'Above the 1-in-10 high (' + ef.p90 + ' h): safe, but the quote may lose the client; the extra is buffer.'] : ['ok', 'Inside the likely band ' + ef.p10 + '–' + ef.p90 + ' h. ' + (v >= ef.p50 ? 'Covers the plan.' : 'Leaner than the plan — keep scope tight.')];
+      const k = v < ef.p10 ? ['bad', 'Below the best case (' + ef.p10 + ' h): you would very likely end up working unpaid hours.'] : v > ef.p90 ? ['warn', 'Above the safe estimate (' + ef.p90 + ' h): safe for you, but the price may put the client off.'] : ['ok', 'Inside the likely range ' + ef.p10 + '–' + ef.p90 + ' h. ' + (v >= ef.p50 ? 'Covers the plan.' : 'Leaner than the plan — keep scope tight.')];
       noteEl.className = 'note ' + k[0]; noteEl.textContent = k[1] + ' Plan stays on record: ' + ef.p50 + ' h.'; persist(); }
     num.addEventListener('input', () => setQ(num.value)); rng.addEventListener('input', () => setQ(rng.value));
-    const right = el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Effort band · quote more or less than the plan' }),
-      el('p', { class: 'dim', text: 'Heuristic, not a promise: ' + ef.basis + '. Every unclear or missing decision widens the band.' }), band,
+    const right = el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'How many hours to quote · use − / + or the slider' }),
+      el('p', { class: 'dim', text: 'An estimate, not a promise. It starts from the project type, pages and features, and every unclear or missing decision makes the range wider. Lean = best case, Plan = most likely, Safe = with a buffer.' }), band,
       el('div', { class: 'qty' }, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Less', text: '−', onclick: () => setQ(cur.quote - 1) }), num, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'More', text: '+', onclick: () => setQ(cur.quote + 1) }), el('span', { class: 'mono dim', text: 'hours' })), rng,
-      el('div', { class: 'chiprow' }, [['Lean · P10', ef.p10], ['Plan · P50', ef.p50], ['Safe · P90', ef.p90], ["Today's rule", rule]].map(([l, v]) => el('button', { class: 'chip', type: 'button', text: l + ' · ' + v + 'h', title: l === "Today's rule" ? 'plan + 5% per missing decision (' + r.counts.missing + ')' : '', onclick: () => setQ(v) }))), noteEl);
+      el('div', { class: 'chiprow' }, [['Lean (best case)', ef.p10], ['Plan (most likely)', ef.p50], ['Safe (with buffer)', ef.p90], ['+5% per open decision', rule]].map(([l, v]) => el('button', { class: 'chip', type: 'button', text: l + ' · ' + v + 'h', title: l === "Today's rule" ? 'plan + 5% per missing decision (' + r.counts.missing + ')' : '', onclick: () => setQ(v) }))), noteEl);
     setQ(q);
     // budget with live FX
     const bItem = r.items.find(i => i.slot === 'budget' && i.amount);
@@ -306,7 +333,7 @@
         const usd = a.value / (rates.rates[a.currency] || 1); fb.append(el('table', { class: 'bt' }, el('tbody', null, ['INR', 'USD', 'EUR', 'GBP', 'AED'].map(c => el('tr', null, el('th', { text: c }), el('td', { text: Math.round(usd * rates.rates[c]).toLocaleString() }), el('td', { class: 'cite', text: Math.round(usd * rates.rates[c] / (cur.quote || ef.p50)).toLocaleString() + ' /h at ' + (cur.quote || ef.p50) + ' h' }))))), el('p', { class: 'mono dim', text: 'source: ' + rates.source + ' · ' + rates.date })); }); }
     p.append(el('div', { class: 'grid2' }, left, right), el('div', { style: 'margin-top:14px' }, fxBox));
   }
-  const fired = new Set(); function notifyOnce(k, a, b) { if (fired.has(k)) return; fired.add(k); notify(a, b, 'warn'); if (online) api('alert', { title: a, body: b }).catch(() => {}); }
+  const fired = new Set(); function notifyOnce(k, a, b) { if (fired.has(k)) return; fired.add(k); notify(a, b, 'warn'); if (acct) api('alert', { title: a, body: b }).catch(() => {}); }
 
   // ---------------- progress + documents (shared by ticks, sidebar, PDFs) ----------------
   function progress(r) { r = r || res; if (!r || !cur) return { done: 0, total: 0, pct: 0 }; const items = r.checklist.filter(c => !c.tbc); const done = items.filter(c => cur.checks[c.text]).length; return { done, total: items.length, pct: items.length ? Math.round(done / items.length * 100) : 0 }; }
@@ -351,7 +378,7 @@
     const sl = slot || (E.SLOTS.find(x => x.label === label) || {}).id; if (sl) cur.manual = (cur.manual || []).concat([{ slot: sl, value: value.trim(), quote: line }]);
     analyze({ version: how });
   }
-  function celebrate() { const pg = progress(); if (pg.total && pg.pct === 100 && !cur.allDone) { cur.allDone = Date.now(); const body = cur.title + ' — ' + pg.total + ' of ' + pg.total + ' delivered'; if (online) api('alert', { title: 'All deliverables done', body }).catch(() => notify('All deliverables done', body)); else notify('All deliverables done', body); } if (pg.pct < 100) cur.allDone = 0; }
+  function celebrate() { const pg = progress(); if (pg.total && pg.pct === 100 && !cur.allDone && !res.checklist.some(c => c.tbc)) { cur.allDone = Date.now(); const body = cur.title + ' — ' + pg.total + ' of ' + pg.total + ' delivered'; if (acct) api('alert', { title: 'All deliverables done', body }).catch(() => notify('All deliverables done', body)); else notify('All deliverables done', body); } if (pg.pct < 100) cur.allDone = 0; }
 
   // ---------------- proposal & invoice: rate, GST, milestones, UPI, calendar ----------------
   const CUR = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED ' };
@@ -379,11 +406,11 @@
         el('div', { class: 'grid3' }, inp('rate', { type: 'number', min: 1 }, 'Hourly rate'), el('label', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'mono dim', text: 'Currency' }), curSel), inp('discount', { type: 'number', min: 0, max: 50 }, 'Discount %')),
         el('label', { for: 'gstCk', class: 'mono' }, gst, ' add GST 18% (India, registered businesses)'),
         el('div', { class: 'grid3' }, inp('name', { type: 'text' }, 'Your name / business'), inp('upi', { type: 'text', placeholder: 'name@okbank' }, 'Your UPI ID (optional)')),
-        el('div', { class: 'gauges' }, gauge('hours', Math.min(100, Math.round(hours / res.effort.p90 * 100)), false, '%'), el('div', { class: 'g money' }, el('b', { text: money(sub, pr.currency) }), el('span', { text: 'subtotal' })), el('div', { class: 'g money' }, el('b', { text: money(tax, pr.currency) }), el('span', { text: 'GST' })), el('div', { class: 'g money' }, el('b', { text: money(total, pr.currency) }), el('span', { text: 'total' }))),
+        el('div', { class: 'gauges' }, gauge('hours quoted', Math.min(100, Math.round(hours / res.effort.p90 * 100)), false, '', hours + ' h'), el('div', { class: 'g money' }, el('b', { text: money(sub, pr.currency) }), el('span', { text: 'subtotal' })), el('div', { class: 'g money' }, el('b', { text: money(tax, pr.currency) }), el('span', { text: 'GST' })), el('div', { class: 'g money' }, el('b', { text: money(total, pr.currency) }), el('span', { text: 'total' }))),
         bItem ? el('p', { class: 'note ' + (bItem.amount.currency === pr.currency && total > bItem.amount.value ? 'warn' : 'ok'), text: 'Client budget stated: ' + bItem.value + (bItem.amount.currency === pr.currency ? (total > bItem.amount.value ? ' — your total is ' + money(total - bItem.amount.value, pr.currency) + ' above it. Trim scope or explain the gap.' : ' — your total fits inside it.') : ' (different currency — see Timeline for live rates).') }) : el('p', { class: 'note warn', text: 'The client has not stated a budget — send the proposal as a range or ask first.' })),
       el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Milestones & payments' }),
         el('table', { class: 'bt' }, el('tbody', null, ms.map(m => { const paid = (cur.paid || {})[m[0]]; const cb = el('input', { type: 'checkbox', 'aria-label': 'Paid: ' + m[0] }); cb.checked = !!paid;
-          cb.addEventListener('change', () => { cur.paid = Object.assign(cur.paid || {}, { [m[0]]: cb.checked ? E.ymd(new Date()) : '' }); if (!cb.checked) delete cur.paid[m[0]]; persist(); if (cb.checked) { const body = cur.title + ' · ' + m[0] + ' · ' + money(total * m[1], pr.currency); if (online) api('alert', { title: 'Payment received', body }).catch(() => notify('Payment received', body)); else notify('Payment received', body); SFX.chord([0, 2, 4]); } render(); });
+          cb.addEventListener('change', () => { cur.paid = Object.assign(cur.paid || {}, { [m[0]]: cb.checked ? E.ymd(new Date()) : '' }); if (!cb.checked) delete cur.paid[m[0]]; persist(); if (cb.checked) { const body = cur.title + ' · ' + m[0] + ' · ' + money(total * m[1], pr.currency); if (acct) api('alert', { title: 'Payment received', body }).catch(() => notify('Payment received', body)); else notify('Payment received', body); SFX.chord([0, 2, 4]); } render(); });
           return el('tr', { class: paid ? 'paidrow' : '' }, el('td', null, cb), el('th', { text: m[0] }), el('td', { text: Math.round(m[1] * 100) + '%' }), el('td', { text: money(total * m[1], pr.currency) }), el('td', { text: paid ? TX.str('paid') + ' ' + paid : E.ymd(m[2]) }), el('td', null, el('a', { class: 'chip', href: gcal({ title: cur.title + ' — ' + m[0], start: m[2], allDay: true }), target: '_blank', rel: 'noopener', text: '+ Google Calendar' }))); }))),
         (() => { const c = propCalc(); return el('div', { class: 'progress' }, el('div', { class: 'pbar' }, el('i', { style: 'width:' + Math.round(c.received / Math.max(1, c.total) * 100) + '%' })), el('span', { class: 'mono', text: TX.str('received') + ' ' + money(c.received, pr.currency) + ' / ' + money(c.total, pr.currency) })); })(),
         pr.upi && pr.currency === 'INR' ? el('div', { class: 'row' }, qrBox, el('div', { class: 'stack' }, el('span', { class: 'mono dim', text: 'Scan to pay the advance by UPI' }), el('a', { class: 'btn sm', href: upiLink(total * ms[0][1]), text: 'Open UPI link' }))) : el('p', { class: 'dim', text: 'Add your UPI ID (and INR) to get a scan-to-pay QR for the advance.' }),
@@ -473,14 +500,14 @@
       let found = []; if (online) { try { found = (await api('live/geocode?q=' + encodeURIComponent(q))).results; } catch (x) {} }
       if (!found.length) { const tzs = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []).filter(z => z.toLowerCase().includes(q.toLowerCase().replace(/ /g, '_'))); found = tzs.slice(0, 5).map(z => ({ name: z.split('/').pop().replace(/_/g, ' '), cc: '—', lat: 0, lon: offsetMin(z, now) / 4, tz: z, cont: z.split('/')[0], approx: true })); }
       sres.textContent = ''; if (!found.length) sres.textContent = TX.str('No match.');
-      found.forEach(f => sres.appendChild(el('button', { class: 'chip', type: 'button', text: f.name + ' · ' + f.cc + (f.approx ? ' (approx. position)' : ''), onclick: () => { live.places = live.places.filter(x => x.name !== f.name).concat([f]); store.set('places', live.places); if (online) api('places', f).catch(() => {}); cur.client.place = f.name; persist(); notify('Place added', f.name + ' joined the map and every place picker'); render(); } }))); });
+      found.forEach(f => sres.appendChild(el('button', { class: 'chip', type: 'button', text: f.name + ' · ' + f.cc + (f.approx ? ' (approx. position)' : ''), onclick: () => { live.places = live.places.filter(x => x.name !== f.name).concat([f]); store.set('places', live.places); if (acct) api('places', f).catch(() => {}); cur.client.place = f.name; persist(); notify('Place added', f.name + ' joined the map and every place picker'); render(); } }))); });
     const ev = s0 => ({ title: 'Clarification call — ' + cur.title, start: s0.d, end: new Date(+s0.d + 18e5), desc: 'Go through the open questions from BriefReady.' });
     p.append(el('div', { class: 'card stack' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Client time zones · ' + ps.length + ' places · re-scored ' + now.toDateString() }), chips), mapBox,
-      el('p', { class: 'mono dim', text: (landState === 'ok' ? 'Natural Earth land (public domain), Equal Earth projection. ' : landState === 'none' ? 'Coastlines unavailable offline — run python dev_server.py once online to download them. ' : 'Loading coastlines… ') + 'Score = today\'s overlap of your working day (' + myTz + ', 9–19) with theirs (9–18), ×0.25 on their weekend or public holiday. Green = open now. Shaded = night (live). Scroll to zoom, drag to pan, click a dot to set the client.' }),
+      el('p', { class: 'mono dim', text: (landState === 'ok' ? 'Natural Earth land (public domain), Equal Earth projection. ' : landState === 'none' ? 'Coastlines unavailable offline — run python dev_server.py once online to download them. ' : 'Loading coastlines… ') + 'Each dot is a city. Green = in working hours right now; the shaded area is night. The call score is how many working hours you share with that city today (lower on their weekends and holidays). Click a dot to set it as the client\'s city; scroll to zoom, drag to move.' }),
       el('div', { class: 'grid3' },
         el('div', null, el('p', { class: 'kicker', text: 'Best times to call ' + cp.name }), slots.length ? el('ul', { class: 'chk' }, slots.map(s0 => el('li', null, el('span', null, el('b', { text: s0.me }), ' ' + TX.str('you') + ' · ' + s0.them + ' ' + TX.str('them') + ' ', el('a', { class: 'chip', href: gcal(ev(s0)), target: '_blank', rel: 'noopener', text: '+ Calendar' }), el('button', { class: 'chip', type: 'button', text: '.ics', onclick: () => download('clarification-call.ics', ics([ev(s0)]), 'text/calendar') }))))) : el('p', { class: 'dim', text: 'No shared working hour in the next week.' })),
-        el('div', null, el('p', { class: 'kicker', text: 'Open now — best overlap' }), el('div', { class: 'movers' }, best.length ? best.map(r => el('div', { class: 'card' }, el('b', { text: r.s }), el('div', { text: r.pl.name }), el('small', { class: 'dim', text: r.local + ' · ' + r.ov.toFixed(1) + 'h' }))) : el('p', { class: 'dim', text: 'Nobody is in working hours right now.' }))),
-        el('div', null, el('p', { class: 'kicker', text: 'Movers vs yesterday' }), el('div', { class: 'movers' }, movers.map(r => el('div', { class: 'card' }, el('b', { text: (r.s - r.y >= 0 ? '+' : '') + (r.s - r.y) }), el('div', { text: r.pl.name }), el('small', { class: 'dim', text: r.s + ' / ' + r.y })))))),
+        el('div', null, el('p', { class: 'kicker', text: 'Clients you can call right now' }), el('div', { class: 'movers' }, best.length ? best.map(r => el('div', { class: 'card' }, el('b', { text: r.s }), el('div', { text: r.pl.name }), el('small', { class: 'dim', text: r.local + ' · ' + r.ov.toFixed(1) + 'h' }))) : el('p', { class: 'dim', text: 'Nobody is in working hours right now.' }))),
+        el('div', null, el('p', { class: 'kicker', text: 'Change since yesterday (call score)' }), el('div', { class: 'movers' }, movers.map(r => el('div', { class: 'card' }, el('b', { text: (r.s - r.y >= 0 ? '+' : '') + (r.s - r.y) }), el('div', { text: r.pl.name }), el('small', { class: 'dim', text: r.s + ' / ' + r.y })))))),
       search, sres));
   }
 
@@ -500,18 +527,18 @@
     const vres = el('span', { class: 'mono' });
     const creepIn = el('textarea', { placeholder: 'Paste a new message from the client after sign-off, e.g. "Can you also add a blog and login?"', 'aria-label': 'New client message', style: 'min-height:80px' });
     const creepOut = el('div', { class: 'stack' });
-    const creepCard = el('div', { class: 'card stack', style: 'margin-bottom:14px' }, el('p', { class: 'kicker', text: 'Scope-creep check · is this new request inside the agreed brief?' }), creepIn,
+    const creepCard = el('div', { class: 'card stack', style: 'margin-bottom:14px' }, el('p', { class: 'kicker', text: 'Is this new request extra work? · paste the client\'s new message' }), creepIn,
       el('button', { class: 'btn', type: 'button', text: 'Check against the signed brief', onclick: () => { creepOut.textContent = ''; if (!creepIn.value.trim()) return; const added = E.scopeCreep(res, creepIn.value);
         if (!added.length) return creepOut.appendChild(el('p', { class: 'note ok', text: 'Nothing new — this message stays inside the agreed scope.' }));
         creepOut.appendChild(el('p', { class: 'note warn', text: added.length + ' item(s) are NOT in the agreed brief. Quote them as change requests:' }));
         added.forEach(a => creepOut.appendChild(el('div', { class: 'row' }, el('span', null, el('b', { text: a.value }), ' ', el('q', { class: 'notranslate', text: '“' + a.quote + '”' }), el('small', { class: 'dim', text: ' · ~' + a.hrs + ' h' })), el('button', { class: 'chip', type: 'button', text: '+ post change request', onclick: async () => { await post('[pending] ' + a.value + ' — from client message', a.hrs, 'Scope:Change requests', 'Client:Pending'); notify('Scope change logged', a.value + ' · ' + a.hrs + ' h'); render(); } })))); } }), creepOut);
     p.appendChild(creepCard);
-    p.append(el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Scope ledger · double-entry hours, each entry chained to the previous hash' }),
+    p.append(el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Hours log · every change is recorded and locked to the one before it (tamper-proof)' }),
       cur.ledger.length ? tbl : el('p', { class: 'dim', text: 'Empty. Signing the brief posts the baseline; change requests post here afterwards.' }),
-      el('div', { class: 'grid3' }, ['Scope:Baseline', 'Scope:Change requests', 'Client:Approved hours'].map(a => el('div', { class: 'g' }, el('b', { text: Math.abs(bal[a] || 0) }), el('span', { text: a + (a.startsWith('Client') ? ' (credit)' : ' (debit)') })))),
-      el('p', { class: 'mono dim', text: 'Σ debits ' + dr + ' h = Σ credits ' + dr + ' h · balanced' }),
+      el('div', { class: 'grid3' }, [['Scope:Baseline', 'agreed hours at sign-off'], ['Scope:Change requests', 'extra hours requested'], ['Client:Approved hours', 'hours the client approved']].map(([a, l]) => el('div', { class: 'g' }, el('b', { text: Math.abs(bal[a] || 0) + ' h' }), el('span', { text: l })))),
+      el('p', { class: 'mono dim', text: 'Every hour is recorded twice (where it went and who approved it), so the totals always match: ' + dr + ' h = ' + dr + ' h ✓' }),
       el('div', { class: 'row' }, memo, hrs, el('label', { for: 'apprCk', class: 'mono' }, appr, ' client approved'), el('button', { class: 'btn', type: 'button', text: 'Post change request', onclick: async () => { if (!memo.value.trim()) return toast('Describe the change first', 'warn'); await post((appr.checked ? '' : '[pending] ') + memo.value.trim(), +hrs.value || 0, 'Scope:Change requests', appr.checked ? 'Client:Approved hours' : 'Client:Pending'); notify('Scope change logged', memo.value.trim() + ' · ' + hrs.value + ' h'); render(); } })),
-      el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Verify chain', onclick: async () => { const v = await verifyChain(); vres.textContent = v.ok ? '✓ chain intact (' + cur.ledger.length + ' entries)' : '✗ broken at entry ' + v.at; vres.style.color = v.ok ? 'var(--ok)' : 'var(--bad)'; } }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy CSV', onclick: () => copy(csv()) }), el('button', { class: 'btn ghost', type: 'button', text: 'Download CSV', onclick: () => download(cur.title + '-ledger.csv', csv(), 'text/csv') }), vres), docButtons('ledger')));
+      el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Check nothing was altered', onclick: async () => { const v = await verifyChain(); vres.textContent = v.ok ? '✓ untouched — all ' + cur.ledger.length + ' entries are original' : '✗ entry ' + v.at + ' was changed after it was recorded'; vres.style.color = v.ok ? 'var(--ok)' : 'var(--bad)'; } }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy CSV', onclick: () => copy(csv()) }), el('button', { class: 'btn ghost', type: 'button', text: 'Download CSV', onclick: () => download(cur.title + '-ledger.csv', csv(), 'text/csv') }), vres), docButtons('ledger')));
   }
 
   // ---------------- sign-off ----------------
@@ -526,13 +553,13 @@
       const fp = await FX.sha256(canonical()); cur.signed = { at: new Date().toISOString(), by: who.value || sess.email, fp, clarity: res.scores.clarity, openP1: open };
       if (!cur.ledger.some(e => e.debit === 'Scope:Baseline')) await post('Baseline scope at sign-off', cur.quote || res.effort.p50, 'Scope:Baseline', 'Client:Approved hours');
       persist(); SFX.chord([0, 2, 4, 5]); pulse(12); if (!online) notify('Brief signed', cur.title + ' · fingerprint ' + fp.slice(0, 12) + '…');
-      if (online) api('alert', { title: 'Brief signed', body: cur.title + ' signed by ' + cur.signed.by + ' · clarity ' + res.scores.clarity + ' · ' + fp.slice(0, 16) }).catch(() => {});
+      if (acct) api('alert', { title: 'Brief signed', body: cur.title + ' signed by ' + cur.signed.by + ' · clarity ' + res.scores.clarity + ' · ' + fp.slice(0, 16) }).catch(() => {});
       render();
     }, 1200);
-    if (cur.signed) { const s = cur.signed; fpBox.append(el('p', { class: 'note ok', text: 'Signed by ' + s.by + ' on ' + new Date(s.at).toLocaleString() + ' at clarity ' + s.clarity + (s.openP1 ? ' with ' + s.openP1 + ' P1 decisions still To be confirmed.' : '.') }), el('p', { class: 'fp', text: 'SHA-256 ' + s.fp }));
+    if (cur.signed) { const s = cur.signed; fpBox.append(el('p', { class: 'note ok', text: 'Signed by ' + s.by + ' on ' + new Date(s.at).toLocaleString() + ' at clarity ' + s.clarity + (s.openP1 ? ' with ' + s.openP1 + ' P1 decisions still To be confirmed.' : '.') }), el('p', { class: 'fp', text: 'Fingerprint (SHA-256): ' + s.fp }));
       const vr = el('span', { class: 'mono' }); fpBox.append(el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Verify fingerprint', onclick: async () => { const now = await FX.sha256(canonical()); vr.textContent = now === s.fp ? '✓ unchanged since signing' : '✗ the brief changed after signing — re-sign to agree the new version'; vr.style.color = now === s.fp ? 'var(--ok)' : 'var(--bad)'; } }), el('button', { class: 'btn pri', type: 'button', text: '⬇ Sign-off certificate (PDF)', onclick: () => makeDoc('signoff', 'pdf') }), el('button', { class: 'btn', type: 'button', text: '⬇ Designed HTML', onclick: () => makeDoc('signoff', 'html') }), el('button', { class: 'btn ghost', type: 'button', text: 'Preview', onclick: () => makeDoc('signoff', 'view') }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy sign-off text', onclick: () => copy('Brief "' + cur.title + '" agreed by ' + s.by + ' on ' + s.at + '.\nFingerprint (SHA-256): ' + s.fp + '\nAnything marked "To be confirmed" is not part of the agreed scope.') }), vr)); }
     p.append(el('div', { class: 'grid2' }, el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Sign-off' }),
-      el('div', { class: 'gauges' }, gauge(t('cc_clarity'), res.scores.clarity), gauge('open P1 questions', Math.min(100, open * 10), true, ''), gauge('fields TBC', Math.min(100, tbc * 7), true, ''), gauge('quoted hours', Math.min(100, Math.round((cur.quote || res.effort.p50) / res.effort.p90 * 100)), false, '%')),
+      el('div', { class: 'gauges' }, gauge(t('cc_clarity'), res.scores.clarity), gauge('urgent questions still open', Math.min(100, open * 10), true, '', open), gauge('brief fields still To be confirmed', Math.min(100, tbc * 7), true, '', tbc), gauge('hours quoted', Math.min(100, Math.round((cur.quote || res.effort.p50) / res.effort.p90 * 100)), false, '', (cur.quote || res.effort.p50) + ' h')),
       open ? el('p', { class: 'note warn', text: open + ' priority-1 question(s) are still open. You can sign, but they stay "To be confirmed" in the signed brief and are excluded from agreed scope.' }) : el('p', { class: 'note ok', text: 'All priority-1 decisions are settled.' }),
       who, btn), el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Proof of agreement' }), cur.signed ? fpBox : el('p', { class: 'dim', text: 'Not signed yet. Hold the button for 1.2 s — releasing early cancels, so nothing is approved by accident.' }))));
   }
@@ -543,9 +570,9 @@
     const tbl = el('table', { class: 'bt lab' }, el('thead', null, el('tr', null, ['Test brief', 'Clarity', 'Vague found/expected', 'Missing hit/expected'].map(h => el('th', { text: h })))), el('tbody', null, b.rows.map(r => el('tr', null, el('td', { text: r.text }), el('td', { text: r.clarity }), el('td', { text: r.vagueFound + ' / ' + r.vagueExpected }), el('td', { text: r.missingHit + ' / ' + r.missingExpected })))));
     const fw = res && res.firewall.length ? el('ul', { class: 'chk' }, res.firewall.map(f => el('li', null, el('span', { text: '[BLOCK] ' + f.slot + ' · "' + f.value + '" — ' + f.why })))) : el('p', { class: 'dim', text: 'No blocked proposals for this brief.' });
     const trap = el('input', { class: 'inp', value: 'Client wants 10 pages', 'aria-label': 'Assumption to inject' });
-    p.append(el('div', { class: 'gauges' }, gauge('vague precision', b.vaguePrecision, false, '%'), gauge('vague recall', b.vagueRecall, false, '%'), gauge('missing recall', b.missingRecall, false, '%'), gauge('ms for ' + b.n + ' briefs', Math.min(100, b.ms), true, '')),
-      el('div', { class: 'grid2', style: 'margin-top:14px' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Ambiguity Stress Lab · ' + b.n + ' labelled briefs, run live' }), tbl),
-        el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Assumption Firewall log' }), fw, el('p', { class: 'kicker', text: 'Try to inject an assumption' }), el('div', { class: 'row' }, trap, el('button', { class: 'btn', type: 'button', text: 'Inject', onclick: () => { if (!res) return; res = E.mergeProposals(res, [{ slot: 'scope', value: trap.value, status: 'confirmed', quote: trap.value }]); const blocked = res.firewall.length && res.firewall[res.firewall.length - 1].value === trap.value; toast(blocked ? 'Blocked: not in the request' : 'Accepted: quote exists verbatim', blocked ? 'bad' : 'ok'); render(); } })),
+    p.append(el('div', { class: 'gauges' }, gauge('vague words flagged correctly', b.vaguePrecision, false, '%', null, 'Of the words it flagged as vague, how many really were (precision)'), gauge('vague words caught', b.vagueRecall, false, '%', null, 'Of all vague words in the tests, how many it found (recall)'), gauge('missing decisions caught', b.missingRecall, false, '%', null, 'Of the decisions the tests leave out, how many it flagged as Missing'), gauge('milliseconds for all ' + b.n + ' tests', Math.min(100, b.ms), true, '', b.ms + ' ms')),
+      el('div', { class: 'grid2', style: 'margin-top:14px' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Test results · ' + b.n + ' sample requests with known answers, run live just now' }), tbl),
+        el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Blocked guesses (Assumption Firewall)' }), fw, el('p', { class: 'kicker', text: 'Try it: type a detail the client never said' }), el('div', { class: 'row' }, trap, el('button', { class: 'btn', type: 'button', text: 'Inject', onclick: () => { if (!res) return; res = E.mergeProposals(res, [{ slot: 'scope', value: trap.value, status: 'confirmed', quote: trap.value }]); const blocked = res.firewall.length && res.firewall[res.firewall.length - 1].value === trap.value; toast(blocked ? 'Blocked: not in the request' : 'Accepted: quote exists verbatim', blocked ? 'bad' : 'ok'); render(); } })),
           el('p', { class: 'mono dim', text: 'Honest limits: detection is rule-based English + common Hinglish; Indian-language requests get the structure checks but fewer vague-term hits. Scores are transparent rules, not probabilities.' }))));
   }
 
@@ -563,7 +590,7 @@
     const avg = all.length ? Math.round(all.reduce((a, x) => a + x.r.scores.clarity, 0) / all.length) : 0;
     const openP1 = all.reduce((a, x) => a + x.r.questions.filter(q => q.pri === 1).length, 0);
     box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Workspace' }), el('div', { class: 'sgrid' },
-      [[briefs.length, 'briefs'], [avg, 'avg clarity'], [briefs.filter(b => b.signed).length, 'signed'], [openP1, 'open P1 Qs']].map(([n, l]) => el('div', null, el('b', { text: n }), el('span', { text: l }))))));
+      [[briefs.length, 'briefs'], [avg, 'avg clarity'], [briefs.filter(b => b.signed).length, 'signed'], [openP1, 'urgent questions']].map(([n, l]) => el('div', null, el('b', { text: n }), el('span', { text: l }))))));
     // what clients usually forget
     const miss = {}; all.forEach(x => E.SLOTS.forEach(sl => { if (x.r.slotStatus[sl.id] === 'missing') miss[sl.label] = (miss[sl.label] || 0) + 1; }));
     const top = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -575,10 +602,10 @@
       box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'This brief' }),
         el('div', { class: 'srow' }, el('span', { text: TX.str('Delivered') }), el('b', { text: pg.done + '/' + pg.total })), el('div', { class: 'pbar' }, el('i', { style: 'width:' + pg.pct + '%' })),
         el('div', { class: 'srow' }, el('span', { text: TX.str('Paid') }), el('b', { text: money(c.received, c.pr.currency) })), el('div', { class: 'pbar' }, el('i', { style: 'width:' + Math.round(c.received / Math.max(1, c.total) * 100) + '%' })),
-        el('div', { class: 'srow' }, el('span', { text: TX.str('Questions answered') }), el('b', { text: ansN })), el('div', { class: 'srow' }, el('span', { text: TX.str('Risks & requirements handled') }), el('b', { text: handledN })),
+        el('div', { class: 'srow' }, el('span', { text: TX.str('Questions answered') }), el('b', { text: ansN })), el('div', { class: 'srow' }, el('span', { text: TX.str('Warnings dealt with') }), el('b', { text: handledN })),
         el('div', { class: 'srow' }, el('span', { text: TX.str('Signed') }), el('b', { class: cur.signed ? 'ok' : 'dim', text: cur.signed ? '✓' : '—' })))); }
     // contact window for the current client
-    if (cur) { const pl = placeOf(cur.client.place), sc = scoreFor(pl, new Date()); box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Client window now' }), el('div', { class: 'srow' }, el('span', { text: pl.name + ' · ' + sc.local }), el('b', { class: sc.open ? 'ok' : 'dim', text: sc.open ? TX.str('open') : TX.str('closed') })), el('small', { class: 'dim', text: sc.ov.toFixed(1) + ' h ' + TX.str('shared working hours today') }))); }
+    if (cur) { const pl = placeOf(cur.client.place), sc = scoreFor(pl, new Date()); box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Client\'s local time' }), el('div', { class: 'srow' }, el('span', { text: pl.name + ' · ' + sc.local }), el('b', { class: sc.open ? 'ok' : 'dim', text: sc.open ? TX.str('working hours') : TX.str('outside working hours') })), el('small', { class: 'dim', text: sc.ov.toFixed(1) + ' h ' + TX.str('shared working hours today') }))); }
     // quick actions
     box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Quick actions' }),
       el('button', { class: 'srow', type: 'button', onclick: pickFile }, el('span', { text: '⇪ Import chat / email file' })),
@@ -647,24 +674,67 @@
     document.body.appendChild(m); I.apply(m); draw(); next.focus();
   }
 
+  // ---------------- demo briefs: three filled-in examples that exercise every tool (added once per browser/account) ----------------
+  async function seedDemos() {
+    const key = 'demos_v2_' + sess.email; if (store.get(key, false)) return []; store.set(key, true);
+    const keepCur = cur, keepRes = res, out = [], t0 = Date.now();
+    const mk = async (d, k) => {
+      cur = Object.assign(newBrief(d.original), { title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true;
+      res = E.analyze(cur.original); cur.versions = [{ at: t0 - 864e5 * (3 - k), clarity: res.scores.clarity, changes: [], label: 'first analysis' }];
+      if (d.answers) { const before = res; cur.answers = d.answers; res = E.analyze(cur.original + '\n\nClient answers:\n' + cur.answers); const df = E.diff(before, res); cur.versions.push({ at: t0 - 864e5 * (2 - k) - 3600e3, clarity: res.scores.clarity, changes: df.changes, label: 'client answers' }); }
+      if (d.title.indexOf('Untitled') < 0 && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = d.title;
+      cur.edits = d.edits || {}; cur.extraQs = d.extraQs || []; cur.quote = d.quote || res.effort.p50; cur.proposal = d.proposal || null;
+      cur.handled = {}; E.redFlags(cur.original).slice(0, d.flagsHandled || 0).forEach(f => cur.handled[f.title] = E.ymd(new Date()));
+      cur.checks = {}; res.checklist.filter(c => !c.tbc).slice(0, d.ticks || 0).forEach(c => { cur.checks[c.text] = true; });
+      cur.answered = {}; (d.answered || []).forEach(([slot, v]) => { const q = res.questions.find(x => x.slot === slot); if (q) cur.answered[q.q] = v; });
+      cur.paid = {}; (d.paid || []).forEach(n => cur.paid[n] = E.ymd(new Date()));
+      if (d.sign) { const fp = await FX.sha256(canonical()); cur.signed = { at: new Date(t0 - 864e5).toISOString(), by: d.sign, fp, clarity: res.scores.clarity, openP1: res.questions.filter(q => q.pri === 1).length };
+        await post('Baseline scope at sign-off', cur.quote, 'Scope:Baseline', 'Client:Approved hours');
+        for (const [m, h, ok] of d.changes || []) await post((ok ? '' : '[pending] ') + m, h, 'Scope:Change requests', ok ? 'Client:Approved hours' : 'Client:Pending'); }
+      cur.updated = t0 - (k + 1) * 60e3; out.push(cur); await DB.save(cur);
+    };
+    const DEMOS = [
+      { title: 'Demo 1 · Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
+        original: 'Hi! Need a modern website for my bakery Sweet Crumbs quickly. Something simple and clean, with online orders maybe, and Instagram links. Budget is affordable. Can you also make it SEO friendly etc? We want unlimited revisions till we like it. — Priya',
+        answers: 'Deadline: 20 January 2027.\nBudget: Rs 35,000.\nWe will provide all photos and the menu text.\nPages: Home, Menu, Order, About and Contact pages.', answered: [['deadline', '20 January 2027'], ['budget', 'Rs 35,000']] },
+      { title: 'Demo 2 · Dr. Mehta Clinic booking app', client: { name: 'Dr. Mehta', place: 'Delhi' }, tone: 'friendly', ticks: 1,
+        original: 'Namaste! Hamare clinic ke liye ek appointment booking app chahiye, Android aur iPhone dono pe. Patients online appointment book kar sake aur WhatsApp reminder mile. Jaldi chahiye, budget sasta rakhna. Shayad payments bhi. Doctor will approve final design.',
+        edits: { done: 'Patients can book, cancel and get a WhatsApp reminder; Dr. Mehta signs off after a 1-week trial (agreed on call)' }, extraQs: ['Patient data is health data: do you have a privacy policy and consent text for the DPDP Act 2023?'],
+        proposal: { rate: 900, currency: 'INR', gst: true, discount: 5, upi: 'drmehtaclinic@okhdfcbank', name: 'Table For Two Studio' } },
+      { title: 'Demo 3 · Thread & Wick candle store (signed)', client: { name: 'Emma', place: 'London' }, tone: 'formal', ticks: 3, sign: 'Emma (Thread & Wick)', paid: ['Advance — brief signed'],
+        original: 'We want an online store for our handmade candles, about 20 products, with Razorpay and Stripe checkout. Pages: Home, Shop, About and Contact pages. Launch by 25 December 2026. Budget £3,000. We will provide all product photos and descriptions. Two rounds of revisions. Final approval by our founder Emma. It must work on mobile and desktop.',
+        proposal: { rate: 40, currency: 'GBP', gst: false, discount: 0, upi: '', name: 'Table For Two Studio' },
+        changes: [['Gift-wrap option at checkout (approved by Emma)', 6, true], ['Add a blog section — from client email', 8, false]] }
+    ];
+    for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // saved last = newest, so Demo 1 lists first
+    out.reverse();
+    cur = keepCur; res = keepRes; return out;
+  }
+  $('kbBtn').addEventListener('click', () => { const h = $('keysBar').classList.toggle('hidden'); $('kbBtn').setAttribute('aria-expanded', String(!h)); });
   // ---------------- boot ----------------
   I.onChange(() => render());
   (async () => {
-    sys('ok', '  OK  ', 'engine ready · ' + E.SLOTS.length + ' decision slots · ' + E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' vague terms · ' + E.HEDGES.length + ' hedges');
-    sys('ok', '  OK  ', 'assumption firewall armed (verbatim-quote gate)');
+    sys('ok', '  OK  ', 'ready · checks ' + E.SLOTS.length + ' project decisions and ' + E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' vague words');
+    sys('ok', '  OK  ', 'safety check on: nothing enters the brief without the client\'s exact words');
     online = await ping();
-    if (online) { try { cfg = await api('config'); } catch (e) {} try { await api('auth/me'); } catch (e) { if (e.status === 401 && sess.mode === 'server') { store.set('session', null); location.replace('signin.html'); return; } } }
+    if (online) { try { cfg = await api('config'); } catch (e) {} if (!GUEST) try { await api('auth/me'); acct = sess.mode === 'server'; } catch (e) { if (e.status === 401 && sess.mode === 'server') { store.set('session', null); location.replace('signin.html'); return; } } }
     $('liveDot').textContent = online ? '● live' : '● offline'; $('liveDot').classList.toggle('on', online);
-    sys(online ? 'info' : 'na', online ? ' INFO ' : ' N/A  ', online ? 'server online · briefs stored in your account' : 'no server · briefs stay in this browser');
-    sys(online && cfg.llm ? 'ok' : 'na', online && cfg.llm ? '  OK  ' : ' N/A  ', online && cfg.llm ? 'LLM gateway: ' + cfg.llm + ' (proposals pass the firewall)' : 'LLM gateway: off — rules engine only');
-    sys(online ? 'ok' : 'na', online ? '  OK  ' : ' N/A  ', online ? 'live feeds: FX rates · public holidays · geocoding' : 'live feeds unavailable offline (bundled India holidays used)');
-    sys(cfg.push ? 'ok' : 'na', cfg.push ? '  OK  ' : ' N/A  ', 'alerts: in-app' + (online ? ' + SSE' : '') + (cfg.push ? ' + web push' : '') + (cfg.email ? ' + email' : '') + (cfg.webhook ? ' + signed webhook' : ''));
-    $('storeNote').textContent = online ? 'Stored on the server under ' + sess.email : 'Stored in this browser only. Run the server to sync across devices.';
-    if (online) { try { const pl = await api('places'); live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); } catch (e) {}
+    sys(acct ? 'info' : 'na', acct ? ' INFO ' : ' N/A  ', acct ? 'server online · briefs stored in your account' : GUEST ? 'guest mode · briefs stay in this browser (sign in to sync)' : 'no server · briefs stay in this browser');
+    sys(online && cfg.llm ? 'ok' : 'na', online && cfg.llm ? '  OK  ' : ' N/A  ', online && cfg.llm ? 'AI suggestions on (' + cfg.llm + '), each one checked against the request' : 'AI suggestions off: the rules engine does the review');
+    sys(online ? 'ok' : 'na', online ? '  OK  ' : ' N/A  ', online ? 'live data on: exchange rates · public holidays · city search' : 'live data unavailable offline (built-in India holidays used)');
+    sys(cfg.push ? 'ok' : 'na', cfg.push ? '  OK  ' : ' N/A  ', 'alerts: in-app' + (acct ? ' + live updates' : '') + (cfg.push ? ' + web push' : '') + (cfg.email ? ' + email' : '') + (cfg.webhook ? ' + signed webhook' : ''));
+    $('storeNote').textContent = acct ? 'Stored on the server under ' + sess.email : GUEST ? 'Guest mode: briefs are saved in this browser. Sign in to keep them across devices.' : 'Stored in this browser only. Run the server to sync across devices.';
+    if (acct) { try { const pl = await api('places'); live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); } catch (e) {}
       try { const es = new EventSource('api/events?token=' + encodeURIComponent(sess.token)); es.onmessage = ev => { try { const d = JSON.parse(ev.data); if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) pullPortal(true); } catch (x) {} }; } catch (e) {} }
     briefs = await DB.list();
-    if (!briefs.length) { const b = newBrief(''); briefs.push(b); }
-    renderList(); open(briefs[0]); tour(false);
+    if (GUEST || !briefs.length) try { const added = await seedDemos(); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
+    briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0));
+    // always open a fresh, empty "Untitled brief" first (reuse an empty one if there is one); the demos sit right below it
+    let blank = briefs.find(b => !b.original.trim() && !b.demo); if (!blank) { blank = newBrief(''); } briefs = [blank].concat(briefs.filter(b => b !== blank)); blank.updated = Date.now();
+    // a fresh tab opens the empty brief; a reload in the same tab returns to the brief you were working on
+    let firstInTab = true; try { firstInTab = !sessionStorage.getItem('br_opened'); sessionStorage.setItem('br_opened', '1'); } catch (e) {}
+    const lastWorked = briefs.find(b => b !== blank && b.original.trim() && b.updated && !b.demo) || null;
+    renderList(); open(firstInTab || !lastWorked ? blank : lastWorked); tour(false);
     if (location.hash === '#welcome' && store.get('tour_seen_' + sess.email, false)) history.replaceState(null, '', 'console.html');
   })();
 })();

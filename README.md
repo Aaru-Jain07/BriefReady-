@@ -19,6 +19,19 @@
 
 ---
 
+
+## ▶ Try it (no sign-up)
+
+**Live:** https://briefready-two.vercel.app — press **Try it now**, or go straight to https://briefready-two.vercel.app/console.html
+
+1. Paste a vague client request (or click a sample: `vague`, `clear`, `app`, `hinglish`) and press **Analyze request**.
+2. Review the three columns: **Confirmed** · **Unclear** · **Missing**, with the original request quoted and every vague word highlighted. Click any highlight to see its evidence.
+3. **Edit the brief** (tab 2): click any value to edit it, tick deliverables on the checklist. Edits save automatically.
+4. **Client questions** (tab 3): prioritised P1 → P3, a ready message you can edit, then **Copy** (or open in WhatsApp / email).
+5. **Copy full draft brief** copies everything: the quoted request, confirmed / unclear / missing, the edited brief, the checklist and the questions.
+
+Guests work entirely in the browser. Optional: sign in with the demo account `demo@briefready.app` / `BriefReady@2026` to sync briefs and use the client answer link.
+
 ## The problem, in one line
 
 > _"Build a modern website quickly."_ — how many pages? which features? who writes the content? what does **quickly** mean?

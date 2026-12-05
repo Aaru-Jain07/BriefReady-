@@ -135,10 +135,15 @@ textarea{width:100%;background:#05030c;border:1px solid var(--line2);padding:12p
 body.ad-done #gl{opacity:1}
 main{position:relative;z-index:1}
 /* God's-eye mosaic: cards in 3D */
-.wall{position:absolute;inset:0;display:none;perspective:1100px;perspective-origin:50% 50%;background:radial-gradient(circle at 50% 50%,#160a3a,#05030c 70%);overflow:hidden}
+.wall{position:absolute;inset:0;display:none;perspective:1100px;perspective-origin:50% 50%;background:#05030c;overflow:hidden}
+.wall .wbg{position:absolute;inset:0;background-repeat:no-repeat;opacity:0}
+.wall .wshade{position:absolute;inset:0;background:#05030c;opacity:0}
 .plane{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 50%;will-change:transform}
 .tile{position:absolute;transform-style:preserve-3d;will-change:transform}
-.tile .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-repeat:no-repeat;background-color:#0b0524;box-shadow:inset 0 0 0 1px rgba(52,209,238,.28)}
+.tile .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-repeat:no-repeat;background-color:#05030c;box-shadow:inset 0 0 0 1px rgba(52,209,238,.28)}
 .tile .face.back{transform:rotateY(180deg);box-shadow:inset 0 0 0 1px rgba(166,107,255,.5)}
 .tile.tgt .face.back{box-shadow:0 0 34px rgba(52,209,238,.65)}
 .herobg .stage .wall{opacity:.55}
+.nosignup{font-size:12px;letter-spacing:.04em;color:var(--dim,#a9a2c8);margin-top:10px}.nosignup a{color:var(--c2,#22e5ff)}
+.fgrid .card.more{display:none}.fgrid.all .card.more{display:block}
+.fmore{display:block;margin:18px auto 0}

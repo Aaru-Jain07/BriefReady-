@@ -145,7 +145,9 @@
     // ---------- God's-eye mosaic: the photo splits into cards, the cards flip to other photos,
     // then the camera dives in 3D into one card, which becomes the next full-screen photo ----------
     const COLS = 5, ROWS = 5, PERSP = 1100;
-    const wall = el('div', { class: 'wall', 'aria-hidden': 'true' }), plane = el('div', { class: 'plane' }); wall.appendChild(plane);
+    const wall = el('div', { class: 'wall', 'aria-hidden': 'true' }), plane = el('div', { class: 'plane' });
+    // behind the cards: the real photos (current, then the next one), never an empty purple backdrop
+    const wbgA = el('div', { class: 'wbg' }), wbgB = el('div', { class: 'wbg' }), wshade = el('div', { class: 'wshade' }); wall.append(wbgA, wbgB, wshade, plane);
     const tiles = []; for (let k = 0; k < COLS * ROWS; k++) { const te = el('div', { class: 'tile' }), f = el('div', { class: 'face front' }), b = el('div', { class: 'face back' }); te.append(f, b); plane.appendChild(te); tiles.push({ el: te, f, b }); }
     stage.appendChild(wall);
     const srcOf = sh => { if (!sh._url) { const n = sh.node; sh._url = n.tagName === 'CANVAS' ? n.toDataURL('image/jpeg', .82) : (n.currentSrc || n.src); sh._iw = n.naturalWidth || n.width || 1920; sh._ih = n.naturalHeight || n.height || 1080; } return sh._url; };
@@ -166,12 +168,15 @@
         tl.rz = -(60 + r() * 260); tl.rx = (r() - .5) * 18; tl.ry = (r() - .5) * 18; tl.delay = Math.hypot(c - tc, rw - tr) / 4.25 * .2;
         tl.el.classList.toggle('tgt', tl.isT);
       });
+      const setBg = (n, u, r0) => { n.style.backgroundImage = 'url("' + u + '")'; n.style.backgroundSize = r0.w + 'px ' + r0.h + 'px'; n.style.backgroundPosition = r0.l + 'px ' + r0.t + 'px'; };
+      setBg(wbgA, curU, a); setBg(wbgB, srcOf(shots[nextIdx]), b);
       MO = { key, W, H, g, gy, a, tw, th, target, tc, tr };
       const sc = W / tw; MO.z = PERSP * (1 - 1 / sc); wall.style.display = 'block';
     }
     function drawMosaic(q) {
       const { W, H, g, gy, a, tw, th, tc, tr } = MO;
       const s1 = E(q / .22), d = EIO((q - .58) / .42);
+      wbgA.style.opacity = String(1 - d); wbgB.style.opacity = String(d); wshade.style.opacity = String(.62 * s1 * (1 - d));
       // cards separate: the gap opens from 0 to its full width
       const gg = g * s1, ggy = gy * s1, cw = (W - gg * (COLS + 1)) / COLS, ch = (H - ggy * (ROWS + 1)) / ROWS;
       const tx = gg + tc * (cw + gg), ty = ggy + tr * (ch + ggy);
@@ -243,7 +248,8 @@
     const onSkip = () => { if (mode === 'ad') finish(); };
     skip.addEventListener('click', e => { e.stopPropagation(); finish(); });
     langSel.addEventListener('click', e => e.stopPropagation()); langSel.addEventListener('pointerdown', e => e.stopPropagation());
-    reel.addEventListener('click', e => { if (e.target === langSel) return; enableSound(); });
+    // any click on the ad skips it (judges reach the product fast); only the 'Tap for sound' chip turns sound on
+    reel.addEventListener('click', e => { if (e.target === langSel) return; if (sound.contains(e.target)) { enableSound(); return; } finish(); });
 
     // freeze the loop while scrolling / when the hero is off screen
     let st2 = 0; addEventListener('scroll', () => { if (mode !== 'loop') return; frozen = true; clearTimeout(st2); st2 = setTimeout(() => { if (scrollY < innerHeight * 1.1) { frozen = false; t0 += 0; requestAnimationFrame(frame); } }, 300); }, { passive: true });

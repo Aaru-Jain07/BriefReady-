@@ -53,7 +53,8 @@
     ['logo / branding', /\b(logo|brand identity|branding kit)\b/i, 12],
     ['video', /\b(video|reel|animation|explainer)\b/i, 24],
     ['blog', /\bblog\b/i, 24],
-    ['website', /\b(web ?site|site|webpage|web page)\b/i, 32]
+    ['website', /\b(web ?site|site|webpage|web page)\b/i, 32],
+    ['app (platform not stated)', /\b(app|application)\b/i, 120]
   ];
   const PAGE_NAMES = ['home', 'homepage', 'about', 'about us', 'contact', 'contact us', 'services', 'pricing', 'blog', 'gallery', 'portfolio', 'faq', 'shop', 'store', 'checkout', 'cart', 'careers', 'team', 'testimonials', 'menu', 'products', 'product page', 'login', 'signup', 'dashboard', 'privacy policy', 'terms'];
   const FEATURES = [
@@ -76,6 +77,8 @@
     while ((m = re.exec(text))) { const s = m[0].trim(); if (s) out.push({ start: m.index + m[0].indexOf(s), end: m.index + m[0].indexOf(s) + s.length, text: s }); }
     return out;
   }
+  // the clause around position i: hedges like "maybe" only cover their own clause (split at , ; and "but"), never the next item
+  function clauseAt(text, sent, i) { const s = sent.text, off = i - sent.start; let a = 0, b = s.length; const re = /[,;]|\bbut\b/gi; let m; while ((m = re.exec(s))) { if (m.index < off) a = m.index + m[0].length; else { b = m.index; break; } } return s.slice(a, b); }
   function sentenceAt(sents, i) { return sents.find(s => i >= s.start && i < s.end) || { start: i, end: i, text: '' }; }
   function quote(text, start, end) { return { start, end, text: text.slice(start, end) }; }
   function hedged(t) { const l = t.toLowerCase(); return HEDGES.find(h => new RegExp('(^|\\W)' + esc(h) + '(\\W|$)').test(l)); }
@@ -105,8 +108,8 @@
     text = String(text || '').replace(/\r/g, '');
     const sents = sentences(text); const items = []; const vague = []; let uid = 0;
     const add = (slot, value, q, status, reason, extra) => {
-      const st = status === 'confirmed' && hedged(sentenceAt(sents, q.start).text) ? 'unclear' : status;
-      items.push(Object.assign({ id: 'i' + (++uid), slot, label: SLOT[slot].label, value, status: st, quote: q, reason: st !== status ? 'Hedged wording ("' + hedged(sentenceAt(sents, q.start).text) + '") — not a commitment yet.' : reason, source: 'rules' }, extra || {}));
+      const cl = clauseAt(text, sentenceAt(sents, q.start), q.start); const st = status === 'confirmed' && hedged(cl) ? 'unclear' : status;
+      items.push(Object.assign({ id: 'i' + (++uid), slot, label: SLOT[slot].label, value, status: st, quote: q, reason: st !== status ? 'Hedged wording ("' + hedged(cl) + '") — not a commitment yet.' : reason, source: 'rules' }, extra || {}));
     };
 
     // vague terms
@@ -129,14 +132,17 @@
     const pc = text.match(new RegExp('\\b(\\d{1,3}|' + Object.keys(NUMWORDS).join('|') + ')\\s*(?:-\\s*)?(pages?|screens?|sections?|panne?)\\b', 'i'));
     if (pc) { pageCount = /\d/.test(pc[1]) ? +pc[1] : NUMWORDS[pc[1].toLowerCase()]; add('scope', pageCount + ' ' + pc[2].toLowerCase().replace(/s$/, '') + (pageCount > 1 ? 's' : ''), quote(text, pc.index, pc.index + pc[0].length), 'confirmed', 'Explicit count.'); }
     const named = [];
-    for (const p of PAGE_NAMES) { const m = text.match(new RegExp('\\b' + esc(p) + '(\\s+(page|section|screen))?\\b', 'i')); if (m && !named.some(n => n.q.start <= m.index && n.q.end >= m.index + m[0].length)) named.push({ p, q: quote(text, m.index, m.index + m[0].length) }); }
+    for (const p of PAGE_NAMES) { for (const m of text.matchAll(new RegExp('\\b' + esc(p) + '(\\s+(page|section|screen))?\\b(?!\\s+(form|forms|details|number|no\\.?|info|information|email|button|delivery|made|based|us form))' + (p === 'about' ? '(?!\\s+(\\d|(a|an|the|our|my|your|it|this|that|how|what|which|who|when|why|\\w+ing)\\b))' : ''), 'gi'))) if (!named.some(n => n.q.start <= m.index && n.q.end >= m.index + m[0].length)) named.push({ p, q: quote(text, m.index, m.index + m[0].length) }); }
+    for (let k = named.length - 1; k >= 0; k--) if (named.some(o => o !== named[k] && o.q.start <= named[k].q.start && o.q.end >= named[k].q.end && (o.q.end - o.q.start) > (named[k].q.end - named[k].q.start))) named.splice(k, 1);
     const isReal = n => !(['login', 'signup', 'checkout', 'cart', 'blog', 'dashboard', 'store', 'shop', 'menu', 'products'].includes(n.p) && !/page|section|screen/i.test(n.q.text));
     const core = named.filter(isReal);
-    const realNamed = named.filter(n => isReal(n) || core.some(c => Math.abs(c.q.start - n.q.start) < 40));
+    // a word like "store" or "checkout" only counts as a page when it sits inside the client's own list of pages ("Home, Shop, About and Contact")
+    const inList = (n, c) => { const [x, y] = n.q.start < c.q.start ? [n, c] : [c, n]; const gap = text.slice(x.q.end, y.q.start); return gap.length < 25 && /^[\s,&\/]*(and|aur|&)?[\s,]*$/i.test(gap.replace(/\b(pages?|sections?|screens?)\b/gi, '')); };
+    const realNamed = named.filter(n => isReal(n) || core.some(c => inList(n, c))).sort((x, y) => x.q.start - y.q.start).filter((n, k, arr) => arr.findIndex(o => o.p === n.p) === k);
     if (realNamed.length) {
       const first = Math.min(...realNamed.map(n => n.q.start)), last = Math.max(...realNamed.map(n => n.q.end));
       const span = last - first < 140 ? quote(text, first, last) : realNamed[0].q;
-      add('scope', 'Named pages: ' + realNamed.map(n => n.p.replace(/^\w/, c => c.toUpperCase())).join(', '), span, pageCount ? 'confirmed' : 'unclear', pageCount ? 'Pages named and counted.' : 'Pages named, but the full list is not confirmed as complete.', { pages: realNamed.map(n => n.p) });
+      add('scope', 'Named pages: ' + realNamed.map(n => n.p.replace(/^\w/, c => c.toUpperCase())).join(', '), span, pageCount || (realNamed.length >= 2 && /\b(pages|screens|sections)\b/i.test(text.slice(first, Math.min(text.length, last + 12)))) ? 'confirmed' : 'unclear', pageCount ? 'Pages named and counted.' : realNamed.length >= 2 && /\b(pages|screens|sections)\b/i.test(text.slice(first, Math.min(text.length, last + 12))) ? 'Pages listed by name.' : 'Pages named, but the full list is not confirmed as complete.', { pages: realNamed.map(n => n.p) });
       if (!pageCount && realNamed.length) pageCount = realNamed.length;
     }
 
@@ -179,8 +185,11 @@
     }
 
     // platforms
-    const plat = text.match(/\b(mobile[- ]friendly|responsive|works? on (phones?|mobile)|android and ios|ios and android|android|ios|iphone|desktop|tablet)\b/i);
-    if (plat) add('platform', plat[0], quote(text, plat.index, plat.index + plat[0].length), 'confirmed', 'Target devices named.');
+    // every device the client names (e.g. "Android aur iPhone dono", "mobile and desktop"), quoted from first to last mention
+    const pre = /\b(mobile[- ]friendly|responsive|works? on (phones?|mobile)|android|ios|iphone|ipad|desktop|laptop|tablet|mobile)\b/gi; const pm = [...text.matchAll(pre)];
+    if (pm.length) { const a0 = pm[0].index, last = pm.filter(m => m.index - a0 < 80); const b0 = last[last.length - 1].index + last[last.length - 1][0].length;
+      const names = [...new Set(last.map(m => m[0].toLowerCase().replace(/^works? on /, '').replace('iphone', 'iPhone (iOS)').replace(/^ios$/, 'iOS').replace(/^android$/, 'Android')))];
+      add('platform', names.join(', '), quote(text, a0, b0), 'confirmed', 'Target devices named.'); }
     // design
     const des = text.match(/\b(brand colou?rs?|our logo|figma|mockups?|wireframes?|style guide|reference (site|website)|colou?rs? (should|must) be [a-z ]+|(blue|red|green|black|white|purple|orange|yellow) (theme|colou?r))\b/i);
     if (des) add('design', des[0], quote(text, des.index, des.index + des[0].length), 'confirmed', 'Design input mentioned.');
@@ -196,7 +205,7 @@
     const done = text.match(/\b(done when|acceptance criteria|sign[- ]off|signoff|approved by|must pass|success (means|is)|considered (done|complete)|ready when)\b[^.\n]*/i);
     if (done) add('done', done[0], quote(text, done.index, done.index + done[0].length), 'confirmed', 'Completion condition stated.');
     // approver
-    const appr = text.match(/\b((my|our) (boss|manager|founder|ceo|partner|director|owner)|the (founder|ceo|owner|board)) (will )?(approve|decide|sign off|review)s?\b|\b(final (say|approval|decision) (is|rests) with [^.,]+)/i);
+    const appr = text.match(/\b((my|our) (boss|manager|founder|ceo|partner|director|owner)|the (founder|ceo|owner|board)) (will )?(approve|decide|sign off|review)s?\b|\b(final (say|approval|decision) (is|rests) with [^.,]+)|\b(final )?approv(al|ed) (by|from) (our |my |the )?[^.,\n]{2,40}|\b(doctor|owner|founder|ceo|manager|boss|client) will (approve|sign off|decide)[^.,\n]*/i);
     if (appr) add('approver', appr[0], quote(text, appr.index, appr.index + appr[0].length), 'confirmed', 'Approver named.');
     // revisions
     const rev = text.match(/\b(\d+|one|two|three|four|five|unlimited)\s+(rounds? of )?(revisions?|changes|iterations)\b/i);
@@ -237,6 +246,10 @@
         if (i >= 0) { q.start = i; q.end = i + q.text.trim().length; q.text = text.slice(q.start, q.end); } else ok = false;
       }
       if (ok && !SLOT[it.slot]) ok = false;
+      // second check: the VALUE must be grounded in the quote too. A real quote attached to an interpreted value
+      // ("for my bakery" -> "local customers") is an assumption, so it can only enter as Unclear, never Confirmed.
+      if (ok && it.status === 'confirmed' && it.source !== 'rules') { const words = w => String(w).toLowerCase().match(/[a-z0-9\u0900-\u097f]{3,}|\d+/g) || []; const qw = new Set(words(q.text)); const vw = words(it.value).filter(x => !/^(the|and|for|with|page|pages|our|your)$/.test(x));
+        if (vw.length && !vw.some(x => qw.has(x) || [...qw].some(y => y.startsWith(x.slice(0, 5)) || x.startsWith(y.slice(0, 5))))) { it.status = 'unclear'; it.reason = 'AI interpretation of "' + q.text + '" — the client did not say this directly. Confirm before relying on it.'; } }
       if (ok) accepted.push(it); else rejected.push(Object.assign({}, it, { rejectedBecause: q && q.text ? 'Quote "' + String(q.text).slice(0, 60) + '" does not appear in the request — that would be an assumption.' : 'No supporting quote — assumptions cannot enter the brief.' }));
     }
     return { accepted, rejected };
@@ -287,7 +300,7 @@
     for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri > 1) push(s.q, s.pri, 'Missing: ' + s.label, s.id);
     qs.sort((a, b) => a.pri - b.pri);
     // brief fields — ONLY confirmed values; everything else "To be confirmed"
-    const brief = SLOTS.map(s => { const c = items.filter(i => i.slot === s.id && i.status === 'confirmed'); return { slot: s.id, label: s.label, value: c.length ? c.map(i => i.value).join('; ') : 'To be confirmed', confirmed: c.length > 0, cites: c.map(i => i.quote.text) }; });
+    const brief = SLOTS.map(s => { const c = items.filter(i => i.slot === s.id && i.status === 'confirmed'); const u = items.filter(i => i.slot === s.id && i.status === 'unclear' && i.quote); return { slot: s.id, label: s.label, value: c.length ? c.map(i => i.value).join('; ') : 'To be confirmed', confirmed: c.length > 0, cites: c.map(i => i.quote.text), unclear: u.map(i => i.quote.text) }; });
     const checklist = [];
     for (const it of items.filter(i => i.status === 'confirmed' && ['type', 'scope', 'features', 'platform', 'content', 'design', 'tech'].includes(i.slot))) checklist.push({ text: it.value, cite: it.quote.text, done: false });
     if (ctx.pages || (items.find(i => i.pages))) for (const p of (items.find(i => i.pages) || {}).pages || []) if (!checklist.some(c => c.text.toLowerCase().includes(p))) checklist.push({ text: p.replace(/^\w/, c => c.toUpperCase()) + ' page', cite: p, done: false });
@@ -311,12 +324,18 @@
   }
 
   // ---------- exports ----------
-  function toMarkdown(r, title) {
-    const L = ['# ' + (title || 'Project brief') + '  ', '_Generated by BriefReady · only confirmed details are filled in; everything else is **To be confirmed**._', '', '## Original request', '> ' + r.original.split('\n').join('\n> '), '', '## Brief'];
-    for (const f of r.brief) L.push('- **' + f.label + ':** ' + f.value + (f.cites.length ? '  \n  _quote:_ "' + f.cites.join('" · "') + '"' : ''));
-    L.push('', '## Deliverables checklist'); for (const c of r.checklist) L.push('- [' + (c.done ? 'x' : ' ') + '] ' + c.text);
+  function toMarkdown(r, title, extra) {
+    extra = extra || {}; const by = st => r.items.filter(i => i.status === st);
+    const L = ['# ' + (title || 'Project brief'), '_Draft brief generated by BriefReady. Only details the client actually stated are filled in; everything else is **To be confirmed**._', '', '## Original request (quoted exactly)', '> ' + String(r.original || '').split('\n').join('\n> '), ''];
+    L.push('## Confirmed requirements'); const c = by('confirmed'); if (c.length) c.forEach(i => L.push('- **' + i.label + ':** ' + i.value + (i.quote ? ' — _"' + i.quote.text + '"_' : ''))); else L.push('- None yet: the request states no requirement clearly.');
+    L.push('', '## Unclear wording (needs the client to clarify)'); const u = by('unclear'); if (u.length) u.forEach(i => L.push('- **' + i.label + ':** _"' + (i.quote ? i.quote.text : i.value) + '"_ — ' + (i.reason || 'not specific enough to build from'))); else L.push('- None found.');
+    if (r.vague && r.vague.length) L.push('- Vague terms: ' + r.vague.map(v => '"' + v.term + '"').join(', '));
+    L.push('', '## Decisions still missing'); const m = by('missing'); if (m.length) m.forEach(i => L.push('- **' + i.label + ':** To be confirmed')); else L.push('- None: every decision is covered.');
+    L.push('', '## Editable brief'); for (const f of r.brief) L.push('- **' + f.label + ':** ' + f.value + (f.cites && f.cites.length ? ' — _quote:_ "' + f.cites.join('" · "') + '"' : ''));
+    L.push('', '## Deliverables checklist'); for (const ck of r.checklist) L.push('- [' + (ck.done ? 'x' : ' ') + '] ' + ck.text);
     L.push('', '## Questions for the client'); r.questions.forEach((q, i) => L.push((i + 1) + '. ' + q.q + ' _(P' + q.pri + ')_'));
-    L.push('', '## Clarity', 'Clarity score ' + r.scores.clarity + '/100 · ' + r.counts.confirmed + ' confirmed · ' + r.counts.unclear + ' unclear · ' + r.counts.missing + ' missing · ' + r.vague.length + ' vague terms');
+    (extra.extraQs || []).forEach((q, i) => L.push((r.questions.length + i + 1) + '. ' + q + ' _(suggested)_'));
+    L.push('', '## Clarity', 'Clarity score ' + r.scores.clarity + '/100 · ' + r.counts.confirmed + ' confirmed · ' + r.counts.unclear + ' unclear · ' + r.counts.missing + ' missing · ' + (r.vague || []).length + ' vague terms');
     return L.join('\n');
   }
   function questionsMessage(r, tone, name) {

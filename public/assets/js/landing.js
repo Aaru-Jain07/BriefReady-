@@ -39,33 +39,36 @@
   }); }, { passive: true });
 
   // ---------- features ----------
+  // the six core features first (what the brief review does), then every extra behind "See all features"
   const F = [
-    ['Confirmed · Unclear · Missing', 'Every decision is labelled by code, and every confirmed or unclear point cites the exact phrase from the request.', 0],
-    ['Vague-term radar', E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' fuzzy words watched — "modern", "ASAP", "simple", even Hinglish "jaldi" and "sasta" — each with a ready question.', 0],
-    ['Assumption Firewall', 'Nothing enters the brief without a verbatim quote. AI suggestions are checked word-for-word; inventions are blocked and logged.', 1],
-    ['Editable brief', 'Only confirmed details are filled in. Every unresolved field reads "To be confirmed" until the client answers.', 0],
-    ['Client questions, 3 tones', 'A short prioritised list — friendly, formal or WhatsApp-short — one click to copy or send.', 1],
-    ['Deliverables checklist', 'Built only from confirmed details, with open items marked To be confirmed.', 0],
-    ['Clarity score + risk', 'A transparent 0–100 score with scope, timeline and money risk — every point explained.', 1],
-    ['Deadline reality check', 'Working days to the date, weekends, and live public holidays in the client\'s country.', 1],
-    ['Effort band you control', 'A P10–P90 hours range that widens with each unknown. Quote more or less than the plan with − / + and see what it means.', 1],
-    ['Answer loop + diff', 'Paste the client\'s replies and watch Missing turn Confirmed, with a version-by-version diff.', 1],
-    ['Client time-zone map', '70+ cities on every continent, re-scored daily for the best moment to send your questions.', 1],
-    ['Scope ledger', 'Double-entry, hash-chained record of scope and change requests, exportable to CSV.', 1],
-    ['Hold-to-approve sign-off', 'Lock a brief with a deliberate hold; a SHA-256 fingerprint proves what was agreed.', 1],
-    ['Real-world alerts', 'In-app live alerts, browser push to your phone, email and signed webhooks when a brief changes.', 1],
-    ['CLARA, voice + text', 'A robot assistant that answers in 17 languages, by voice or text, using only the engine\'s numbers.', 1],
-    ['Ambiguity Stress Lab', 'The engine is tested live against labelled briefs — precision, recall and speed shown, not claimed.', 1],
-    ['Red-flag radar', 'Spots risky terms for you — unlimited revisions, pay-after-launch, free sample work, outcome guarantees — with advice.', 1],
-    ['Hidden requirements', 'Domain, hosting, privacy policy, India DPDP Act consent, EU GDPR, payment-gateway KYC — suggested as questions, never as facts.', 1],
-    ['Client portal link', 'Send the client one link; they answer the questions in their language and the brief updates itself with a live alert.', 1],
-    ['Proposal + GST + UPI QR', 'Turn the brief into a priced proposal with 18% GST, 30/40/30 milestones, calendar dates and a scan-to-pay UPI QR.', 1],
-    ['Scope-creep check', 'Paste a new client message after sign-off: anything outside the agreed brief becomes a priced change request.', 1],
-    ['Import chats & emails', 'Drop a WhatsApp chat export or an email file — the client\'s messages become the request.', 1],
-    ['Real world map + call slots', 'Natural Earth coastlines, live day/night line, and the next three hours you and the client are both at work — one click to a calendar invite.', 1],
-    ['Every word in your language', 'Switch language and the whole interface follows — 17 languages, Urdu right-to-left — while the client\'s own words stay verbatim.', 1]
+    ['Confirmed · Unclear · Missing', 'Every point is sorted into one of three groups, and each one shows the exact words from the client\'s message.', 0],
+    ['Vague words, highlighted', E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' fuzzy words are watched, like "modern", "ASAP", "simple" and Hinglish "jaldi" or "sasta", each with a ready question.', 0],
+    ['Editable brief', 'Only what the client actually said is filled in. Everything else says "To be confirmed" until they answer. Click any value to edit.', 0],
+    ['Deliverables checklist', 'A to-do list built only from confirmed details. Tick items off as you build them.', 0],
+    ['Questions for the client', 'The most important questions first, in a friendly, formal or WhatsApp tone. Edit, then copy or send in one click.', 0],
+    ['Nothing is invented', 'Every detail must quote the client word for word. AI guesses that do not are blocked and shown to you.', 0],
+    ['Clarity score and risks', 'A 0–100 score for how decided the project is, plus scope, timeline and money risk, each explained.', 1],
+    ['Client answers loop', 'Paste the client\'s reply and watch Missing turn into Confirmed, with a record of what changed.', 1],
+    ['Warnings for you', 'Spots risky terms like unlimited revisions, pay-after-launch or free sample work, with advice.', 1],
+    ['Things clients forget', 'Domain, hosting, privacy policy, India\'s DPDP Act consent and payment-gateway checks, suggested as questions, never as facts.', 1],
+    ['Deadline check', 'Working days left, weekends, and public holidays in the client\'s country, so you know if the date is realistic.', 1],
+    ['How many hours to quote', 'A best-case to safe range of hours that widens with every open decision. Pick more or less and see what it means.', 1],
+    ['Proposal, GST and UPI', 'Turn the brief into a priced proposal with 18% GST, three payment stages, calendar dates and a scan-to-pay UPI code.', 1],
+    ['Client link', 'Send the client one link. They answer the questions in their language and the brief updates itself.', 1],
+    ['Client time zones', 'A world map of 126 cities with the best times to call your client while you are both working.', 1],
+    ['Sign-off with proof', 'Hold a button to approve the brief. A fingerprint lets anyone check later that nothing was changed.', 1],
+    ['Extra work check', 'After sign-off, paste a new request and see what is outside the agreed brief, with hours, in a tamper-proof log.', 1],
+    ['Alerts', 'Live alerts in the app, notifications on your phone, email and secure links to other apps when a brief changes.', 1],
+    ['CLARA assistant', 'A robot helper you can type or talk to in 17 languages. It only answers with the app\'s own numbers.', 1],
+    ['Tested in front of you', '16 sample requests with known answers run live, showing how accurate the engine is.', 1],
+    ['Import chats and emails', 'Drop in a WhatsApp chat export or an email file and the client\'s messages become the request.', 1],
+    ['Every word in your language', 'The whole screen switches to any of 17 languages, Urdu right-to-left, while the client\'s own words stay exactly as written.', 1]
   ];
-  const fg = document.getElementById('fgrid'); F.forEach(([h, p, n], i) => fg.appendChild(el('article', { class: 'card' + (n ? ' new' : '') }, el('span', { class: 'n', text: String(i + 1).padStart(2, '0') + (n ? ' · beyond the brief' : ' · core') }), el('h4', { text: h }), el('p', { text: p }))));
+  const fg = document.getElementById('fgrid');
+  F.forEach(([h, p, n], i) => fg.appendChild(el('article', { class: 'card' + (n ? ' new more' : '') }, el('span', { class: 'n', text: String(i + 1).padStart(2, '0') + (n ? ' · extra' : ' · core') }), el('h4', { text: h }), el('p', { text: p }))));
+  const moreBtn = el('button', { class: 'btn fmore', type: 'button', 'aria-expanded': 'false', text: 'See all ' + F.length + ' features ▾' });
+  moreBtn.addEventListener('click', () => { const open = fg.classList.toggle('all'); moreBtn.setAttribute('aria-expanded', String(open)); moreBtn.textContent = open ? 'Show only the core ▴' : 'See all ' + F.length + ' features ▾'; });
+  fg.after(moreBtn);
 
   // ---------- live demo ----------
   const din = document.getElementById('demoIn'), dorig = document.getElementById('demoOrig'), dtri = document.getElementById('demoTri'), dsc = document.getElementById('dScore'), dm = document.getElementById('dMeter');
@@ -137,7 +140,7 @@
       cleared = 0; upd(); cv._score = r.scores.clarity;
     }
     function resize() { const b = cv.getBoundingClientRect(); W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function upd() { const total = words.filter(w => w.st !== 'noise').length; const n = words.filter(w => w.done && w.st !== 'noise').length; stat.textContent = n + ' / ' + total + ' ' + TX.str('sorted'); }
+    function upd() { const total = words.filter(w => w.st !== 'noise').length; const n = words.filter(w => w.done && w.st !== 'noise').length; stat.textContent = n + ' of ' + total + ' ' + TX.str('words sorted'); }
     cv.addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; });
     cv.addEventListener('pointerleave', () => { mx = my = -999; });
     cv.addEventListener('click', () => { let best = null, bd = 1e9; words.forEach(w => { if (w.done) return; const d = Math.hypot(w.x - mx, w.y - my); if (d < bd) { bd = d; best = w; } }); if (best) strike(best); });

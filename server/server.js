@@ -230,7 +230,10 @@ async function api(req, res, url) {
 
   // --- engine + AI through the firewall ---
   if (p === 'analyze' && m === 'POST') {
-    if (!need()) return; const b = await body(req); const text = String(b.text || '').slice(0, 8000); if (limited('ai' + user.id, 20, 60e3)) return send(res, 429, { error: 'Slow down' });
+    // guests may use AI proposals too, rate-limited per address; every proposal still has to pass the firewall
+    const who = user ? 'u' + user.id : 'ip' + String(req.headers['x-forwarded-for'] || ip).split(',')[0].trim();
+    const b = await body(req); const text = String(b.text || '').slice(0, 8000);
+    if (limited('ai' + who, user ? 20 : 8, 60e3) || (!user && limited('aih' + who, 60, 3600e3))) return send(res, 429, { error: 'Slow down — too many AI requests, rules engine result shown' });
     try { const out = await llm(SYS_EXTRACT, '<request>\n' + text + '\n</request>', true); let items = []; try { items = JSON.parse(out.text.replace(/^```json|```$/g, '')).items || []; } catch (e) {} const g = E.gate(text, items.map(i => ({ slot: i.slot, label: i.slot, value: i.value, status: i.status, quote: { text: String(i.quote || '') } }))); return send(res, 200, { proposals: items.slice(0, 40), provider: out.provider, serverAccepted: g.accepted.length, serverBlocked: g.rejected.length }); }
     catch (e) { return send(res, 503, { error: e.message }); }
   }
