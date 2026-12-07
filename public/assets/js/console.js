@@ -734,7 +734,11 @@
     // a fresh tab opens the empty brief; a reload in the same tab returns to the brief you were working on
     let firstInTab = true; try { firstInTab = !sessionStorage.getItem('br_opened'); sessionStorage.setItem('br_opened', '1'); } catch (e) {}
     const lastWorked = briefs.find(b => b !== blank && b.original.trim() && b.updated && !b.demo) || null;
-    renderList(); open(firstInTab || !lastWorked ? blank : lastWorked); tour(false);
+    // a request handed over from the landing (#req=...) lands in the empty brief and is analysed straight away
+    let handed = ''; try { const m = location.hash.match(/^#req=(.+)$/); if (m) handed = decodeURIComponent(m[1]).slice(0, 4000); } catch (e) {}
+    if (handed) { blank.original = handed; history.replaceState(null, '', 'console.html'); }
+    renderList(); open(handed || firstInTab || !lastWorked ? blank : lastWorked); tour(false);
+    if (handed) setTimeout(() => analyze(), 120);
     if (location.hash === '#welcome' && store.get('tour_seen_' + sess.email, false)) history.replaceState(null, '', 'console.html');
   })();
 })();

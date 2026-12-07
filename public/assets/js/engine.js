@@ -34,7 +34,7 @@
     V(['asap', 'quickly', 'quick', 'fast delivery', 'urgent', 'urgently', 'soon', 'right away', 'immediately', 'jaldi', 'jald', 'at the earliest', 'as soon as possible'], 'deadline', 'No date is stated.', 'What is the latest date this must be live, and why that date?'),
     V(['fast', 'speedy', 'lightning fast', 'blazing'], 'done', 'Performance target not measurable as written.', 'Is there a measurable speed target, e.g. page loads under 2 seconds on 4G?'),
     V(['user-friendly', 'user friendly', 'easy to use', 'intuitive', 'easy'], 'done', 'Usability goal without a test.', 'Who must be able to do what, in how many steps, for it to count as easy to use?'),
-    V(['cheap', 'affordable', 'low budget', 'low-budget', 'reasonable', 'budget-friendly', 'sasta', 'not too expensive'], 'budget', 'No amount is stated.', 'What is the maximum you can spend, in rupees or dollars?'),
+    V(['cheap', 'affordable', 'low budget', 'low-budget', 'reasonable', 'budget-friendly', 'sasta', 'not too expensive', 'thoda kam', 'budget kam', 'kam budget', 'kam paise', 'tight budget', 'budget tight', 'limited budget', 'small budget'], 'budget', 'No amount is stated.', 'What is the maximum you can spend, in rupees or dollars?'),
     V(['some', 'a few', 'few', 'several', 'many', 'a lot of', 'lots of', 'multiple', 'various'], 'scope', 'Quantity not specified.', 'Exactly how many do you need?'),
     V(['etc', 'etc.', 'and so on', 'and more', 'stuff like that', 'things like that', 'whatever', 'everything', 'all features', 'all the features', 'and all'], 'features', 'Open-ended list — scope can grow without limit.', 'Please list every item you expect; anything not listed will be quoted separately.'),
     V(['standard', 'normal', 'usual', 'typical', 'regular'], 'features', 'Assumes a shared default that may not exist.', 'What do you consider "standard" here — please list it.'),
@@ -43,7 +43,7 @@
     V(['seo friendly', 'seo-friendly', 'good seo', 'rank on google'], 'features', 'SEO scope undefined.', 'Is SEO limited to on-page basics, or do you expect keyword research and ongoing work?'),
     V(['like amazon', 'like apple', 'like airbnb', 'like flipkart', 'like zomato', 'like swiggy', 'like uber', 'like netflix', 'like instagram'], 'scope', 'Reference to a huge product — only some parts are realistic.', 'Which specific parts of that product do you actually need?')
   ];
-  const HEDGES = ['maybe', 'might', 'possibly', 'perhaps', 'probably', 'could also', 'would be nice', 'nice to have', 'if possible', 'optional', 'not sure', 'i think', 'ideally', 'or something', 'kind of', 'sort of', 'shayad', 'dekh lena', 'tbd', 'later we can'];
+  const HEDGES = ['maybe', 'might', 'possibly', 'perhaps', 'probably', 'could also', 'would be nice', 'nice to have', 'if possible', 'optional', 'not sure', 'i think', 'ideally', 'or something', 'kind of', 'sort of', 'shayad', 'dekh lena', 'tbd', 'later we can', 'around', 'approx', 'approx.', 'approximately', 'roughly', 'lagbhag', 'ish'];
 
   const PROJECT_TYPES = [
     ['e-commerce store', /\b(e-?commerce|online (store|shop)|webshop|shopify store|sell (products|online))\b/i, 80],
@@ -158,7 +158,7 @@
     }
 
     // deadline
-    const dateRe = /\b(\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s*\d{4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4})\b/i;
+    const dateRe = /\b(\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?(?:,?\s*\d{4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4})\b/i;
     const dm = text.match(dateRe); let deadline = null;
     if (dm) {
       const d = parseDate(dm[0], now); const ctx = sentenceAt(sents, dm.index).text;
@@ -170,7 +170,9 @@
     }
 
     // budget
-    const bm = text.match(/(₹|rs\.?|inr|\$|usd|€|eur|£|gbp)\s?\d[\d,]*(\.\d+)?\s?(k|lakh|lakhs|lac|crore|thousand)?|\b\d[\d,]*(\.\d+)?\s?(k|lakh|lakhs|lac|thousand)?\s?(₹|rupees|rs\.?|inr|usd|dollars|euros?|pounds)\b/i);
+    let bm = text.match(/(₹|rs\.?|inr|\$|usd|€|eur|£|gbp)\s?\d[\d,]*(\.\d+)?\s?(k|lakh|lakhs|lac|crore|thousand)?|\b\d[\d,]*(\.\d+)?\s?(k|lakh|lakhs|lac|thousand)?\s?(₹|rupees|rs\.?|inr|usd|dollars|euros?|pounds)\b/i);
+    if (!bm) { const bw = text.match(/\b(budget|cost|price|pay|spend|kharcha)\b[^.?!\d\n]{0,25}?(\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand)\b|\d{4,}[\d,]*)/i);
+      if (bw) { const st = bw.index + bw[0].length - bw[2].length; bm = [bw[2]]; bm.index = st; } }
     if (bm) { const ctx = sentenceAt(sents, bm.index).text; const range = /\b(to|-|–|around|approx|about|upto|up to|max|maximum)\b/i.test(ctx); add('budget', bm[0].trim(), quote(text, bm.index, bm.index + bm[0].length), 'confirmed', range ? 'Amount given (check whether it is a cap or an estimate).' : 'Amount given.', { amount: parseMoney(bm[0]) }); }
 
     // responsibilities

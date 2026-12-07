@@ -8,16 +8,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%2305030c' stroke='%239b4dff' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%2322e5ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=14">
-<link rel="stylesheet" href="assets/css/landing.css?v=14">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+<link rel="stylesheet" href="assets/css/common.css?v=16">
+<link rel="stylesheet" href="assets/css/landing.css?v=17">
 </head>
 <body class="reel-ad">
 <!-- boot counter -->
 <div id="boot" aria-hidden="true"><div class="bootin"><div class="mono">BriefReady · charging cell</div><div class="bootn"><span id="bootn">00</span>%</div><div class="bootbar"><i id="bootbar"></i></div><div class="mono bootlog" id="bootlog">engine · rules · firewall</div></div></div>
 
-<!-- AD INTRO (visible from first paint) -->
-<div id="reel" aria-label="BriefReady intro film"></div>
 <div id="endcard" aria-hidden="true">
   <svg viewBox="0 0 1000 300" class="ecsvg">
     <defs><linearGradient id="eg" x1="0" x2="1"><stop offset="0" stop-color="#9b4dff"/><stop offset=".45" stop-color="#c084ff"/><stop offset="1" stop-color="#22e5ff"/></linearGradient></defs>
@@ -39,44 +36,78 @@
     <select class="lang" id="langSel" aria-label="Choose a language"></select>
     <button class="btn ghost sm" id="soundBtn" aria-pressed="true" type="button">Sound</button>
     <a class="btn ghost sm" href="signin.html">Sign in</a>
-    <a class="btn pri sm mag" href="console.html">Try it now</a>
+    <a class="btn pri sm mag" href="signin.html">Try it now</a>
   </div>
 </header>
 
 <main>
-<!-- ACT 01 HERO -->
-<section id="home" class="act hero" data-act="01">
-  <div id="heroBg" class="herobg" aria-hidden="true"></div>
-  <div class="heroshade" aria-hidden="true"></div>
-  <div class="herogrid">
-    <div class="herocopy">
-      <p class="kicker rise" style="--i:0">BriefReady · project brief review</p>
-      <h1 class="rise" style="--i:1"><span class="h1a notranslate" translate="no">BRIEF</span><span class="h1b grad notranslate" translate="no">READY</span></h1>
-      <p class="tag rise" style="--i:2" data-i18n="tagline">Turn Project Chaos Into Crystal-Clear Specs</p>
-      <p class="sub rise" style="--i:3" data-i18n="hero_sub">Paste any client request. Get a brief that separates what is confirmed from what is unclear or missing — with a quote for every claim.</p>
-      <div class="ctas rise" style="--i:4"><a class="btn pri mag" href="console.html">Try it now · paste a request</a><a class="btn mag" href="#how" data-i18n="cta_demo">Watch it work</a></div>
-      <p class="mono rise nosignup" style="--i:4">No sign-up needed · runs in your browser · <a href="signin.html">sign in</a> to sync briefs</p>
-      <p class="caption mono rise" style="--i:5" id="heroCaption">—</p>
-    </div>
-    <div class="prismwrap rise" style="--i:3">
-      <canvas id="prism" aria-label="Move your mouse over the words to sort them into Confirmed, Unclear and Missing" role="img"></canvas>
-      <div class="prismhud mono"><span>Move your mouse over the words to sort them</span><span id="prismStat">0 / 0 sorted</span></div>
-      <p class="prismreq notranslate" id="prismReq" translate="no"></p>
-    </div>
+<!-- ACT 01 HERO: the camera tour IS the hero. The ad is its first pass (once per tab), then it keeps touring behind the copy -->
+<section id="home" class="act hero tour" data-act="01" aria-label="Camera tour: from a vague request to a signed brief">
+  <div class="hero-copy">
+    <p class="kicker rise" style="--i:0">BriefReady · project brief review</p>
+    <h1 class="rise" style="--i:1"><span data-i18n="tagline">Turn Project Chaos Into Crystal-Clear Specs</span></h1>
+    <p class="sub rise" style="--i:2" data-i18n="hero_sub">Paste any client request. Get a brief that separates what is confirmed from what is unclear or missing — with a quote for every claim.</p>
+    <div class="ctas rise" style="--i:3"><a class="btn pri mag" href="signin.html">Try it now · paste a request</a><a class="btn mag" href="#lens">See the clarity lens</a></div>
+    <p class="mono rise nosignup" style="--i:4">No sign-up needed · runs in your browser · <a href="signin.html">sign in</a> to sync briefs</p>
+    <p class="caption mono rise" style="--i:5" id="heroCaption">—</p>
   </div>
+  <div class="prismwrap stormwrap rise" style="--i:3">
+    <canvas id="prism" aria-label="Move your mouse over the words to sort them into Confirmed, Unclear and Missing" role="img"></canvas>
+    <div class="prismhud mono"><span>Move your mouse over the words to sort them</span><span id="prismStat">0 / 0 sorted</span></div>
+    <p class="prismreq notranslate" id="prismReq" translate="no"></p>
+  </div>
+  <a class="scrollcue mono" href="#lens" aria-label="Scroll down"><span></span>Scroll</a>
+</section>
+
+<!-- ACT 02 SIGNATURE: the Clarity Lens -->
+<section id="lens" class="act" data-act="02">
+  <p class="kicker">Signature · the clarity lens</p><h2 data-scramble>See what the client really said</h2>
+  <p class="lead">Every vague message hides a brief. Move the lens across it — underneath, the same engine the app uses marks what is <b class="okc">confirmed</b>, what is <b class="wnc">unclear</b> and what is <b class="bdc">missing</b>.</p>
+  <div class="lensbox card" id="lensBox">
+    <div class="lens-layer lens-raw" id="lensRaw" aria-hidden="true"></div>
+    <div class="lens-layer lens-clear" id="lensClear"></div>
+    <div class="lens-ring" id="lensRing" aria-hidden="true"><span class="mono">clarity lens</span></div>
+  </div>
+  <div class="lensbar">
+    <div class="lcount" id="lensCount" aria-live="polite"></div>
+    <div class="samples" id="lensSamples"></div>
+  </div>
+  <div class="lensown"><input id="lensIn" type="text" placeholder="Or type your own client message…" aria-label="Type your own client message"><a class="btn pri sm" id="lensGo" href="console.html">Open this in the app →</a></div>
 </section>
 
 <!-- ACT 02 FEATURES -->
-<section id="features" class="act" data-act="02">
+<section id="features" class="act" data-act="03">
   <p class="kicker">What it does</p><h2 data-scramble data-i18n="act_features">Features</h2>
   <p class="lead">Everything the brief needs, nothing it does not. Every label is computed by code and tied to a quote from the original request.</p>
   <div class="fgrid" id="fgrid"></div>
 </section>
 
 <!-- ACT 03 HOW -->
-<section id="how" class="act" data-act="03">
+<section id="how" class="act" data-act="04">
   <p class="kicker">Step by step</p><h2 data-scramble data-i18n="act_how">How it works</h2>
-  <ol class="pipe"><li><b>Paste</b><span>one request — chat, email or voice</span></li><li><b>Extract</b><span>deliverables, features, dates, money, owners</span></li><li><b>Label</b><span>Confirmed · Unclear · Missing, with the quote</span></li><li><b>Firewall</b><span>no quote → cannot enter the brief</span></li><li><b>Brief</b><span>editable; unknowns stay "To be confirmed"</span></li><li><b>Ask</b><span>prioritised questions, ready to send</span></li></ol>
+  <div class="story" id="story" style="--chapters:6">
+    <div class="stage" aria-hidden="true">
+      <div class="world" id="sWorld">
+        <div class="s-card" id="sCard"><div class="s-head mono"><i></i>Client · WhatsApp · 9:41</div>
+          <p id="sReq" class="notranslate" translate="no">Hi! Need a <span data-k="c1">website</span> for my bakery in Pune with <span data-k="u1">Home, Menu</span> and <span data-k="c2">Order online</span> pages. <span data-k="u2">Modern</span> look, <span data-k="u3">ASAP</span>, budget <span data-k="u4">around 40k</span>.</p></div>
+        <div class="s-tray c" data-t="c"><b>Confirmed</b><span class="mono">2</span></div>
+        <div class="s-tray u" data-t="u"><b>Unclear</b><span class="mono">4</span></div>
+        <div class="s-tray m" data-t="m"><b>Missing</b><span class="mono">3</span></div>
+        <div class="s-wall"><b class="mono">Assumption firewall</b></div>
+        <div class="s-phone"><div class="s-ph mono">To: Client</div><div class="s-qs" id="sQs"></div><div class="s-ok">✓ Signed by both · 3f9a…c21</div></div>
+        <div class="s-doc"><div class="s-dh"><b>Project brief</b><span class="mono">Bakery website · v1</span></div><div class="s-seal mono">SIGNED<br>3f9a…c21</div></div>
+      </div>
+      <div class="s-dots" id="sDots"></div>
+    </div>
+    <div class="s-chs">
+      <article class="ch"><p class="kicker">01 · Paste</p><h3>Paste the client's message exactly as it came.</h3><p>WhatsApp, email or a voice note. Nothing to fill in, no form.</p></article>
+      <article class="ch"><p class="kicker">02 · Extract</p><h3>Every decision is lifted out with its exact words.</h3><p>Pages, features, dates, money and owners each keep the quote they came from.</p></article>
+      <article class="ch"><p class="kicker">03 · Label</p><h3>Confirmed, Unclear or Missing.</h3><p>“ASAP” is not a date and “around 40k” is not a price, so they stay Unclear. Nobody said who writes the content, so it is Missing.</p></article>
+      <article class="ch"><p class="kicker">04 · Firewall</p><h3>No quote, no entry.</h3><p>A guess like “5 pages, launch 1 Jan” — from a person or an AI — bounces off. Only words the client really wrote get into the brief.</p></article>
+      <article class="ch"><p class="kicker">05 · Ask</p><h3>The gaps turn into questions, ready to send.</h3><p>Ranked by what blocks the work first, written in plain words the client can answer in a minute.</p></article>
+      <article class="ch"><p class="kicker">06 · Brief</p><h3>One brief both sides can sign.</h3><p>Unknowns stay “To be confirmed” until the client answers. Then it is signed and fingerprinted, so nobody can change it quietly.</p></article>
+    </div>
+  </div>
   <div class="demo card">
     <div class="demotop"><span class="kicker">Live engine · runs in your browser</span><div class="samples" id="samples"></div></div>
     <div class="demogrid">
@@ -90,7 +121,7 @@
 </section>
 
 <!-- ACT 04 FIREWALL -->
-<section id="firewall" class="act" data-act="04">
+<section id="firewall" class="act" data-act="05">
   <p class="kicker">Try it yourself</p><h2 data-scramble data-i18n="act_try">Try to break it</h2>
   <p class="lead">The Assumption Firewall. Anything that wants to enter the brief — from the rules or from an AI — must carry a quote that exists word-for-word in the client's request. Try to sneak in a detail the client never said.</p>
   <div class="fw card">
@@ -100,26 +131,25 @@
 </section>
 
 <!-- ACT 05 PROOF + FAQ -->
-<section id="faq" class="act" data-act="05">
+<section id="faq" class="act" data-act="06">
   <p class="kicker">Proof</p><h2 data-scramble>Proof, then questions</h2>
   <div class="proof" id="proof"></div>
   <h3 data-i18n="act_faq">FAQ</h3>
   <div class="faq" id="faqList"></div>
-  <footer class="foot"><div><b><span translate="no" class="notranslate">Brief<span class="grad">Ready</span></span></b> · <span data-i18n="tagline">Turn Project Chaos Into Crystal-Clear Specs</span></div><div class="mono">Team Table For Two — Aaradhya Jain · Aaditya Kore</div><div class="mono" id="threeNote"></div></footer>
+  <footer class="foot"><div><b><span translate="no" class="notranslate">Brief<span class="grad">Ready</span></span></b> · <span data-i18n="tagline">Turn Project Chaos Into Crystal-Clear Specs</span></div><div class="mono">Team Table For Two — Aaradhya Jain · Aaditya Kore</div></footer>
 </section>
 </main>
 
-<nav class="dock" aria-label="Acts"><a href="#home">01</a><a href="#features">02</a><a href="#how">03</a><a href="#firewall">04</a><a href="#faq">05</a></nav>
+<nav class="dock" aria-label="Acts"><a href="#home">01</a><a href="#lens">02</a><a href="#features">03</a><a href="#how">04</a><a href="#firewall">05</a><a href="#faq">06</a></nav>
 <div class="rail" aria-hidden="true"><i id="railFill"></i></div>
-<canvas id="gl" aria-hidden="true"></canvas>
 
-<script src="assets/js/i18n.js?v=14"></script>
-<script src="assets/js/engine.js?v=14"></script>
-<script src="assets/js/tx.js?v=14"></script>
-<script src="assets/js/fx.js?v=14"></script>
-<script src="assets/js/robot.js?v=14"></script>
-<script src="assets/js/ad.js?v=14"></script>
-<script src="assets/js/landing.js?v=14"></script>
-<script type="module" src="assets/js/storm3d.js?v=14"></script>
+<script src="assets/js/i18n.js?v=16"></script>
+<script src="assets/js/engine.js?v=16"></script>
+<script src="assets/js/tx.js?v=16"></script>
+<script src="assets/js/fx.js?v=16"></script>
+<script src="assets/js/robot.js?v=16"></script>
+<script src="assets/js/ad.js?v=16"></script>
+<script src="assets/js/landing.js?v=17"></script>
+<script src="assets/js/story3d.js?v=16"></script>
 </body>
 </html>

@@ -18,20 +18,19 @@ ALTS = [[('M1yPeeHZ08w', 'Chirayu Trivedi')], [('70f4kJ5AeJc', 'Odalv'), ('JIVsT
         [('ynkz9cpyvzI', 'Vitaly Gariev'), ('BuD00MfwvFY', 'Walls.io')], [('6D7Up2DKipU', 'Vitaly Gariev'), ('ynkz9cpyvzI', 'Vitaly Gariev')]]
 # direct CDN files for photos that are verified free (Unsplash License); the CDN needs no login,
 # unlike /download which answers 401 for Unsplash+ photos
-CDN = {'Sc3-m7imKoY': 'photo-1758874573615-a4fa078b1980', 'Ugki9Oo4bO0': 'photo-1717490443119-76999cdf26e2',
-       'JYHtK0J4hsQ': 'photo-1758876202507-f789e0ab34e1', '6D7Up2DKipU': 'photo-1758876019523-efcda041410c'}
+CDN = {'Ugki9Oo4bO0': 'photo-1717490443119-76999cdf26e2', 'JYHtK0J4hsQ': 'photo-1758876202507-f789e0ab34e1', '6D7Up2DKipU': 'photo-1758876019523-efcda041410c', 'SrgMu4Fvk7E': 'photo-1760349748488-bd2a7ef25ea0', 'hjh8cCOUtoo': 'photo-1758876019043-cedb0b6f56ea', 'Sc3-m7imKoY': 'photo-1758874573615-a4fa078b1980', 'AmhxmYXwbZM': 'photo-1677506050626-90651f770d0a', 'bu5LEzvtAKY': 'photo-1758874572670-63042c5448c6', 'E3GshXtONKQ': 'photo-1758874573280-bf3f15cbbf3f', 'mJ-IXqa39G8': 'photo-1760720962368-2ef7a18f7305', 'I7UEeMMDxTs': 'photo-1758874572744-26aa02a8f5c0', 'CTlq8OuK8-U': 'photo-1696861273647-92dfe8bb697c', 'pqzRfBhd9r0': 'photo-1587355760421-b9de3226a046'}
 # (unsplash id, photographer, caption, page) — story order matches the ad words
 SHOTS = [
-    ('aSWSfexoRzk', 'Claudio Schwarz', 'A request arrives on the phone', 'https://unsplash.com/photos/a-person-holding-a-cell-phone-with-a-text-message-on-the-screen-aSWSfexoRzk'),
-    ('NzxpGa8lAh0', 'Ramiro Pianarosa', 'Storm over the city', 'https://unsplash.com/photos/a-lightning-storm-is-seen-over-a-city-at-night-NzxpGa8lAh0'),
-    ('Sc3-m7imKoY', 'Vitaly Gariev', 'Guessing costs nights', 'https://unsplash.com/photos/man-sleeping-at-desk-with-headphones-and-coffee-Sc3-m7imKoY'),
-    ('AmhxmYXwbZM', 'Paymo', 'Scope creeps, task by task', 'https://unsplash.com/photos/a-wall-with-several-sticky-notes-attached-to-it-AmhxmYXwbZM'),
-    ('wTWqROcQWg0', 'Baltasar Henderson', 'Chaos strikes', 'https://unsplash.com/photos/a-lightning-bolt-strikes-over-a-city-at-night-wTWqROcQWg0'),
-    ('sDWFII7EBkU', 'Makeen M.Alaa', 'Stop before you build', 'https://unsplash.com/photos/man-in-hoodie-typing-on-laptop-at-night-sDWFII7EBkU'),
-    ('W8FvUgCLO6U', 'Vitaly Gariev', 'Quote what was said', 'https://unsplash.com/photos/man-working-on-laptop-in-dimly-lit-office-W8FvUgCLO6U'),
-    ('CdTQI-Nh7J4', 'Vitaly Gariev', 'Clarify together', 'https://unsplash.com/photos/team-collaborating-around-a-whiteboard-in-an-office-CdTQI-Nh7J4'),
-    ('piULICqeV5Y', 'Vitaly Gariev', 'Confirm the brief', 'https://unsplash.com/photos/woman-presents-to-colleagues-at-a-whiteboard-meeting-piULICqeV5Y'),
-    ('JYHtK0J4hsQ', 'Vitaly Gariev', 'Build what was agreed', 'https://unsplash.com/photos/woman-points-at-colorful-sticky-notes-on-wall-JYHtK0J4hsQ'),
+    ('SrgMu4Fvk7E', 'Chidera Faustina Okeke', 'A vague request lands on the phone', 'https://unsplash.com/photos/hands-typing-on-a-smartphone-with-a-message-on-screen-SrgMu4Fvk7E'),
+    ('hjh8cCOUtoo', 'Vitaly Gariev', '“ASAP” — but no date', 'https://unsplash.com/photos/a-person-looking-stressed-at-a-laptop-in-an-office-hjh8cCOUtoo'),
+    ('Sc3-m7imKoY', 'Vitaly Gariev', 'Guessing costs late nights', 'https://unsplash.com/photos/man-sleeping-at-desk-with-headphones-and-coffee-Sc3-m7imKoY'),
+    ('AmhxmYXwbZM', 'Paymo', 'Scope creeps, card by card', 'https://unsplash.com/photos/a-wall-with-several-sticky-notes-attached-to-it-AmhxmYXwbZM'),
+    ('bu5LEzvtAKY', 'Vitaly Gariev', 'Rework, again', 'https://unsplash.com/photos/man-holding-head-in-frustration-at-desk-with-laptop-bu5LEzvtAKY'),
+    ('E3GshXtONKQ', 'Vitaly Gariev', 'Stop and read before you build', 'https://unsplash.com/photos/man-working-on-a-laptop-at-a-desk-E3GshXtONKQ'),
+    ('mJ-IXqa39G8', 'Kelly Sikkema', 'Quote what the client wrote', 'https://unsplash.com/photos/open-book-with-pen-and-highlighter-on-notebook-page-mJ-IXqa39G8'),
+    ('I7UEeMMDxTs', 'Vitaly Gariev', 'Ask the right questions', 'https://unsplash.com/photos/man-with-dreadlocks-talking-on-video-call-I7UEeMMDxTs'),
+    ('CTlq8OuK8-U', 'David Trinks', 'Both sides agree', 'https://unsplash.com/photos/two-people-shaking-hands-in-front-of-a-computer-monitor-CTlq8OuK8-U'),
+    ('pqzRfBhd9r0', 'UX Indonesia', 'Build what was agreed', 'https://unsplash.com/photos/man-designing-wireframes-at-desk-with-laptop-pqzRfBhd9r0'),
 ]
 
 
@@ -73,7 +72,7 @@ def get(url, timeout=40):
             raise RuntimeError('%s | %s' % (str(e1)[:120], str(e2)[:120]))
 
 
-COMMONS_Q = ['smartphone text message hand', 'lightning city night', 'tired man laptop night', 'sticky notes wall', 'lightning strike night sky',
+COMMONS_Q = ['smartphone text message hand', 'deadline stress laptop', 'tired man laptop night', 'sticky notes wall', 'frustrated man laptop',
              'laptop night desk', 'man writing notes office', 'whiteboard meeting office', 'presentation meeting office', 'team brainstorming office']
 
 

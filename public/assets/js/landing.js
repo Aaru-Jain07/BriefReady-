@@ -1,5 +1,5 @@
 /* BriefReady landing — boot counter tied to real engine work, ad intro, Acts, live engine demo,
- * Assumption Firewall trap, Brief Prism signature element, logo bolt that tracks the cursor, CLARA. */
+ * Assumption Firewall trap, the Clarity Lens signature element, logo bolt that tracks the cursor, CLARA. */
 (function () {
   'use strict';
   const { el, SFX, store, RM } = window.FX; const E = window.SpecEngine; const I = window.I18N; const t = I.t;
@@ -126,7 +126,7 @@
   if (!RM) { addEventListener('pointermove', e => { const r = lm.getBoundingClientRect(); const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(dx, dy) || 1; const s = Math.min(1, d / 320) * 5; tx = dx / d * s; ty = dy / d * s; }, { passive: true });
     (function lp() { lx += (tx - lx) * .2; ly += (ty - ly) * .2; lb.setAttribute('transform', 'translate(' + lx.toFixed(2) + ' ' + ly.toFixed(2) + ')'); requestAnimationFrame(lp); })(); }
 
-  // ---------- SIGNATURE: the Brief Prism ----------
+  // ---------- the word storm (hero): sweep the cursor through the swirl, every word drops into its column ----------
   (function prism() {
     const cv = document.getElementById('prism'), g = cv.getContext('2d'), stat = document.getElementById('prismStat');
     let round = 0, W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), mx = -999, my = -999, words = [], bolts = [], sparks = [], cleared = 0;
@@ -140,7 +140,7 @@
       cleared = 0; upd(); cv._score = r.scores.clarity;
     }
     function resize() { const b = cv.getBoundingClientRect(); W = b.width; H = b.height; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function upd() { const total = words.filter(w => w.st !== 'noise').length; const n = words.filter(w => w.done && w.st !== 'noise').length; stat.textContent = n + ' of ' + total + ' ' + TX.str('words sorted'); }
+    function upd() { const total = words.filter(w => w.st !== 'noise').length; const n = words.filter(w => w.done && w.st !== 'noise').length; stat.textContent = n + ' / ' + total + ' ' + TX.str('sorted'); }
     cv.addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; });
     cv.addEventListener('pointerleave', () => { mx = my = -999; });
     cv.addEventListener('click', () => { let best = null, bd = 1e9; words.forEach(w => { if (w.done) return; const d = Math.hypot(w.x - mx, w.y - my); if (d < bd) { bd = d; best = w; } }); if (best) strike(best); });
@@ -190,7 +190,65 @@
     requestAnimationFrame(loop);
   })();
 
+  // ---------- SIGNATURE: the Clarity Lens ----------
+  // Two identical text layers: the raw, foggy request underneath and the engine's clarified version on top,
+  // revealed only inside a lens that follows the cursor (or drifts by itself). Layout is measured once per
+  // render; per frame only two CSS variables and one transform change.
+  (function clarityLens() {
+    const box = document.getElementById('lensBox'); if (!box) return;
+    const raw = document.getElementById('lensRaw'), clr = document.getElementById('lensClear'), ring = document.getElementById('lensRing'), cap = ring.querySelector('span');
+    const cnt = document.getElementById('lensCount'), inp = document.getElementById('lensIn'), go = document.getElementById('lensGo'), sw = document.getElementById('lensSamples');
+    const BAKERY = 'Hi! Need a website for my bakery in Pune with Home, Menu and Order online pages. Modern look, ASAP, budget around 40k.';
+    const LS = Object.assign({ 'Bakery website': BAKERY }, E.SAMPLES);
+    let marks = [], seen = new Set(), res = null, R = 130, x = -999, y = -999, tx = 0, ty = 0, userAt = 0, inView = false, raf = 0, T = 0, last = 0, curText = '';
+    const WHY = { c: 'Confirmed', u: 'Unclear', m: 'Missing' };
+    function layer(target, text, r, ghost) {
+      target.textContent = ''; const p = el('p', { class: 'ltxt' }); const segs = [];
+      r.items.filter(i => i.quote && (i.status === 'confirmed' || i.status === 'unclear')).forEach(i => segs.push([i.quote.start, i.quote.end, i.status === 'confirmed' ? 'c' : 'u', i.label + (i.status === 'confirmed' ? '' : ' — ' + (i.reason || 'needs a clear answer'))]));
+      r.vague.forEach(v => segs.push([v.start, v.end, 'u', 'Vague: ' + (v.why || v.term || 'needs a clear answer')]));
+      segs.sort((a, b) => a[0] - b[0] || (b[1] - b[0]) - (a[1] - a[0])); let pos = 0;
+      for (const m of segs) { if (m[0] < pos) continue; if (m[0] > pos) p.appendChild(document.createTextNode(text.slice(pos, m[0]))); p.appendChild(el('span', { class: 'mk ' + m[2], 'data-why': WHY[m[2]] + ' · ' + m[3], text: text.slice(m[0], m[1]) })); pos = m[1]; }
+      p.appendChild(document.createTextNode(text.slice(pos))); target.appendChild(p);
+      const miss = r.items.filter(i => i.status === 'missing').slice(0, 6), row = el('div', { class: 'lmiss' });
+      miss.forEach(i => row.appendChild(el('span', { class: 'mk m', 'data-why': 'Missing · nobody said: ' + i.label.toLowerCase(), text: '+ ' + i.label + '?' })));
+      target.appendChild(row);
+    }
+    function render(text) {
+      curText = text; res = E.analyze(text); layer(raw, text, res, true); layer(clr, text, res, false); seen = new Set(); measure();
+      go.href = 'console.html#req=' + encodeURIComponent(text); count();
+    }
+    function measure() { const b = box.getBoundingClientRect(); marks = [...clr.querySelectorAll('.mk')].map((m, k) => { const q = m.getBoundingClientRect(); return { k, el: m, cls: m.classList.contains('c') ? 'c' : m.classList.contains('u') ? 'u' : 'm', x: q.left - b.left + q.width / 2, y: q.top - b.top + q.height / 2, why: m.dataset.why }; }); R = Math.max(90, Math.min(150, box.clientWidth * .13)); box.style.setProperty('--r', R + 'px'); }
+    function count() {
+      const tot = { c: 0, u: 0, m: 0 }, got = { c: 0, u: 0, m: 0 }; marks.forEach(m => { tot[m.cls]++; if (seen.has(m.k)) got[m.cls]++; });
+      const all = marks.length && seen.size === marks.length;
+      cnt.innerHTML = '';
+      [['c', '✓', 'confirmed'], ['u', '?', 'unclear'], ['m', '✕', 'missing']].forEach(([k, s, l]) => cnt.appendChild(el('span', { class: 'lc ' + k }, el('b', { text: s + ' ' + got[k] + '/' + tot[k] }), ' ' + l)));
+      cnt.appendChild(el('span', { class: 'lc sc' + (all ? ' on' : '') }, all ? 'All found · clarity ' + res.scores.clarity + '/100' : 'Clarity ' + res.scores.clarity + '/100 · ' + (marks.length - seen.size) + ' left to find'));
+    }
+    Object.keys(LS).forEach((k, i) => sw.appendChild(el('button', { class: 'chip' + (i ? '' : ' on'), type: 'button', text: k, onclick: e => { sw.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); e.target.classList.add('on'); inp.value = ''; render(LS[k]); } })));
+    let it = 0; inp.addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { const v = inp.value.trim(); if (v.length > 8) { sw.querySelectorAll('.chip').forEach(c => c.classList.remove('on')); render(v); } }, 220); });
+    const at = (e) => { const b = box.getBoundingClientRect(); tx = e.clientX - b.left; ty = e.clientY - b.top; userAt = performance.now(); kick(); };
+    box.addEventListener('pointermove', at); box.addEventListener('pointerdown', at);
+    addEventListener('resize', () => { measure(); kick(); });
+    new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) { measure(); kick(); } }, { threshold: .15 }).observe(box);
+    function kick() { if (!raf && inView) raf = requestAnimationFrame(loop); }
+    function loop(now) {
+      raf = 0; const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; T += dt;
+      const W = box.clientWidth, H = box.clientHeight;
+      if (RM || now - userAt > 2600) { tx = W * (.5 + .4 * Math.sin(T * .42)); ty = H * (.46 + .32 * Math.sin(T * .71 + 1)); }   // drift on its own
+      if (x < -900) { x = tx; y = ty; }
+      const k = RM ? 1 : 1 - Math.exp(-dt * 10); x += (tx - x) * k; y += (ty - y) * k;
+      box.style.setProperty('--x', x.toFixed(1) + 'px'); box.style.setProperty('--y', y.toFixed(1) + 'px');
+      ring.style.transform = 'translate3d(' + (x - R).toFixed(1) + 'px,' + (y - R).toFixed(1) + 'px,0)';
+      let near = null, nd = 1e9, changed = false;
+      for (const m of marks) { const d = Math.hypot(m.x - x, m.y - y); if (d < R * .78 && !seen.has(m.k)) { seen.add(m.k); m.el.classList.add('seen'); changed = true; if (!RM) SFX.tone(m.cls === 'c' ? 6 : m.cls === 'u' ? 4 : 2, .04); } if (d < nd) { nd = d; near = m; } }
+      const txt = near && nd < R ? near.why : 'clarity lens'; if (cap._t !== txt) { cap._t = txt; cap.textContent = txt; ring.className = 'lens-ring' + (near && nd < R ? ' ' + near.cls : ''); }
+      if (changed) count();
+      if (inView && !document.hidden) raf = requestAnimationFrame(loop);
+    }
+    const start = () => render(BAKERY); if (document.fonts && document.fonts.ready) document.fonts.ready.then(start); start();
+  })();
+
   // ---------- CLARA on the landing ----------
   window.CLARA.mount({ getResult: () => demoRes, onSample: () => { din.value = E.SAMPLES.vague; runDemo(); document.getElementById('how').scrollIntoView(); } });
-  setTimeout(() => { const n = document.getElementById('threeNote'); if (n && !window.SS3D) n.textContent = '3D view unavailable — everything else works.'; }, 9000);
 })();

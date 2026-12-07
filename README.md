@@ -2,6 +2,8 @@
 
 <img src="docs/hero.svg" alt="BriefReady — Turn Project Chaos Into Crystal-Clear Specs" width="100%">
 
+**Live:** https://briefready-two.vercel.app/ · **Code:** https://github.com/Aaru-Jain07/BriefReady-
+
 ### Paste one messy client request. Get a brief where **every claim has a quote** — and nothing is invented.
 
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-22e5ff?style=for-the-badge&logo=node.js&logoColor=white)
@@ -67,12 +69,12 @@ Needs **Node.js 20+** (nodejs.org, LTS). Without Node, `dev_server.py` still ser
 | | | 🤖 | **CLARA** — a clarity assistant (request-bubble head, lens eye, clipboard body), voice + text in 17 languages, answers **only with engine numbers** |
 | | | 🈯 | **The whole interface translates** — every label, button, toast and engine message — into 17 languages (Urdu right-to-left); only the name and the client's own words stay as they are |
 | | | 🧪 | **Ambiguity Stress Lab** — live precision/recall on 16 labelled briefs |
-| | | 🎬 | **~28 s ad intro** over real photos with an original procedural score → 3D storm landing with the **Brief Prism** → the **brief desk** sign-in → first-run tour |
+| | | 🎬 | **~28 s camera-tour ad** — ten real photos standing in a 3D ring, the camera gliding photo to photo along a glowing *brief thread*, with an original procedural score → the same tour keeps running behind the hero → the **Clarity Lens** → a scroll-driven 3D story → the **brief desk** sign-in → first-run tour |
 
 ## ⏱️ Judge's 5-minute tour
 
-1. **0:00** — `python dev_server.py`. The ad plays (click once for sound). It ends with **BriefReady** written stroke by stroke and struck by lightning.
-2. **0:40** — Move your cursor into the **Brief Prism**: you are the lightning rod. Words fall into Confirmed / Unclear / Missing. When all are sorted, a **new random client request** arrives.
+1. **0:00** — `python dev_server.py`. The ad plays (click once for sound): the camera tours ten photos from a vague request to a signed brief, rises to a God's-eye view of the whole ring, and ends with **BriefReady** written stroke by stroke.
+2. **0:40** — Scroll to the **Clarity Lens** and move the lens over the client's message: underneath, the real engine marks what is Confirmed, Unclear and Missing. Type your own message, then send it straight into the app.
 3. **1:10** — **Act 04 · Try to break it** — inject an assumption; the firewall blocks and logs it.
 4. **1:40** — **Get brief-ready** → **Log in with the demo account**. On the sign-in desk, your cursor is a **clarity lens**; typing tidies the desk.
 5. **2:20** — Press **1**: red flags + hidden requirements. **3**: create a **client portal link**, open it in another tab, answer, watch the alert and the diff. **5**: proposal with GST and the UPI QR. **6**: the world map and call slots. **7**: paste _"can you also add a blog and login?"_ into the scope-creep check. **8**: hold **A** to sign.
@@ -83,7 +85,7 @@ Needs **Node.js 20+** (nodejs.org, LTS). Without Node, `dev_server.py` still ser
 ```mermaid
 flowchart LR
   subgraph Browser
-    A[Ad intro\nreal photos + WebAudio score] --> L[Landing\nThree.js storm + Brief Prism]
+    A[Ad intro = first pass of the\nCSS-3D photo tour + WebAudio score] --> L[Landing\nhero tour + Clarity Lens + 3D scroll story]
     L --> S[Sign-in brief desk\nclarity lens + typing]
     S --> T[First-run tour]
     T --> C[Command centre\n9 tabs + insights panel]
@@ -139,7 +141,7 @@ Web Push and translation need **no keys**.
 ```
 dev_server.py      one command: assets + backend + browser
 public/            index.html · signin.html · console.html · client.html · sw.js
-  assets/js/       engine.js · tx.js · i18n.js · fx.js · robot.js (CLARA) · ad.js · landing.js · storm3d.js · signin.js · console.js · cities.js
+  assets/js/       engine.js · tx.js · i18n.js · fx.js · robot.js (CLARA) · ad.js (hero tour) · landing.js · story3d.js · signin.js · console.js · cities.js
   assets/photos/   real photos (downloaded) · manifest.json · CREDITS.md · user/ (yours win)
   assets/geo/      land-110m.json (Natural Earth)
 server/server.js   API, auth, translate, portal, LLM gateway, outbox, push, SMTP, webhooks, live data
@@ -183,7 +185,7 @@ others/            fetch_briefready_photos.py
 
 ## Tech & licences
 
-Vanilla JS · Three.js 0.160 (MIT) · raw GLSL · WebAudio (no audio files) · Web Speech API · Node 20 built-ins only · Fonts: Space Grotesk, IBM Plex Mono, Noto (OFL) · Photos: Unsplash License, credited on screen and in `CREDITS.md` · Coastlines: Natural Earth (public domain) via world-atlas (ISC) · qrcode-generator (MIT) · Live data: open.er-api.com / frankfurter.app, date.nager.at, Open-Meteo geocoding.
+Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speech API · Node 20 built-ins only · Fonts: Space Grotesk, IBM Plex Mono, Noto (OFL) · Photos: Unsplash License, credited on screen and in `CREDITS.md` · Coastlines: Natural Earth (public domain) via world-atlas (ISC) · qrcode-generator (MIT) · Live data: open.er-api.com / frankfurter.app, date.nager.at, Open-Meteo geocoding.
 
 **AI disclosure:** built during the event with significant help from Claude (Anthropic); all generated code was reviewed, run and tested by the team.
 
