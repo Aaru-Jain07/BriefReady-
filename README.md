@@ -69,7 +69,7 @@ Needs **Node.js 20+** (nodejs.org, LTS). Without Node, `dev_server.py` still ser
 | | | 🤖 | **CLARA** — a clarity assistant (request-bubble head, lens eye, clipboard body), voice + text in 17 languages, answers **only with engine numbers** |
 | | | 🈯 | **The whole interface translates** — every label, button, toast and engine message — into 17 languages (Urdu right-to-left); only the name and the client's own words stay as they are |
 | | | 🧪 | **Ambiguity Stress Lab** — live precision/recall on 16 labelled briefs |
-| | | 🎬 | **~28 s camera-tour ad** — ten real photos standing in a 3D ring, the camera gliding photo to photo along a glowing *brief thread*, with an original procedural score → the same tour keeps running behind the hero → the **Clarity Lens** → a scroll-driven 3D story → the **brief desk** sign-in → first-run tour |
+| | | 🎬 | **~28 s camera-tour ad** — ten real photos standing in a 3D ring, the camera gliding photo to photo along a glowing *brief thread*, with an original procedural score → the same tour keeps running behind the hero → the **word storm** and the **Clarity Lens** → a scroll-driven 3D story over an animated silk background (raw WebGL shader, ~30 fps, paused when hidden) → the **brief desk** sign-in → first-run tour |
 
 ## ⏱️ Judge's 5-minute tour
 
@@ -141,7 +141,7 @@ Web Push and translation need **no keys**.
 ```
 dev_server.py      one command: assets + backend + browser
 public/            index.html · signin.html · console.html · client.html · sw.js
-  assets/js/       engine.js · tx.js · i18n.js · fx.js · robot.js (CLARA) · ad.js (hero tour) · landing.js · story3d.js · signin.js · console.js · cities.js
+  assets/js/       engine.js · tx.js · i18n.js · fx.js · robot.js (CLARA) · ad.js (hero tour) · landing.js · story3d.js · aurora.js · signin.js · console.js · cities.js
   assets/photos/   real photos (downloaded) · manifest.json · CREDITS.md · user/ (yours win)
   assets/geo/      land-110m.json (Natural Earth)
 server/server.js   API, auth, translate, portal, LLM gateway, outbox, push, SMTP, webhooks, live data

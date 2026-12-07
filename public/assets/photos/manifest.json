@@ -1,1 +1,82 @@
-[]
+[
+ {
+  "file": "shot01.jpg",
+  "title": "A vague request lands on the phone",
+  "author": "Photo by Chidera Faustina Okeke on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/SrgMu4Fvk7E",
+  "caption": "A vague request lands on the phone"
+ },
+ {
+  "file": "shot02.jpg",
+  "title": "\u201cASAP\u201d \u2014 but no date",
+  "author": "Photo by Vitaly Gariev on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/hjh8cCOUtoo",
+  "caption": "\u201cASAP\u201d \u2014 but no date"
+ },
+ {
+  "file": "shot03.jpg",
+  "title": "Guessing costs late nights",
+  "author": "Photo by Vitaly Gariev on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/Sc3-m7imKoY",
+  "caption": "Guessing costs late nights"
+ },
+ {
+  "file": "shot04.jpg",
+  "title": "Scope creeps, card by card",
+  "author": "Photo by Paymo on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/AmhxmYXwbZM",
+  "caption": "Scope creeps, card by card"
+ },
+ {
+  "file": "shot05.jpg",
+  "title": "Rework, again",
+  "author": "Photo by Vitaly Gariev on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/bu5LEzvtAKY",
+  "caption": "Rework, again"
+ },
+ {
+  "file": "shot06.jpg",
+  "title": "Stop and read before you build",
+  "author": "Photo by Vitaly Gariev on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/E3GshXtONKQ",
+  "caption": "Stop and read before you build"
+ },
+ {
+  "file": "shot07.jpg",
+  "title": "Quote what the client wrote",
+  "author": "Photo by Kelly Sikkema on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/mJ-IXqa39G8",
+  "caption": "Quote what the client wrote"
+ },
+ {
+  "file": "shot08.jpg",
+  "title": "Ask the right questions",
+  "author": "Photo by Vitaly Gariev on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/I7UEeMMDxTs",
+  "caption": "Ask the right questions"
+ },
+ {
+  "file": "shot09.jpg",
+  "title": "Both sides agree",
+  "author": "Photo by David Trinks on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/CTlq8OuK8-U",
+  "caption": "Both sides agree"
+ },
+ {
+  "file": "shot10.jpg",
+  "title": "Build what was agreed",
+  "author": "Photo by UX Indonesia on Unsplash",
+  "license": "Unsplash License",
+  "url": "https://unsplash.com/photos/pqzRfBhd9r0",
+  "caption": "Build what was agreed"
+ }
+]

@@ -675,11 +675,14 @@
   }
 
   // ---------------- demo briefs: three filled-in examples that exercise every tool (added once per browser/account) ----------------
-  async function seedDemos() {
-    const key = 'demos_v2_' + sess.email; if (store.get(key, false)) return []; store.set(key, true);
+  async function seedDemos(existing) {
+    // three complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
+    const have = new Set((existing || []).map(b => b.id)), key = 'demos_v3_' + sess.email;
+    if (store.get(key, false) && have.has('sample-1')) return []; store.set(key, true);
     const keepCur = cur, keepRes = res, out = [], t0 = Date.now();
     const mk = async (d, k) => {
-      cur = Object.assign(newBrief(d.original), { title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true;
+      if (have.has('sample-' + (k + 1))) return;
+      cur = Object.assign(newBrief(d.original), { id: 'sample-' + (k + 1), title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true;
       res = E.analyze(cur.original); cur.versions = [{ at: t0 - 864e5 * (3 - k), clarity: res.scores.clarity, changes: [], label: 'first analysis' }];
       if (d.answers) { const before = res; cur.answers = d.answers; res = E.analyze(cur.original + '\n\nClient answers:\n' + cur.answers); const df = E.diff(before, res); cur.versions.push({ at: t0 - 864e5 * (2 - k) - 3600e3, clarity: res.scores.clarity, changes: df.changes, label: 'client answers' }); }
       if (d.title.indexOf('Untitled') < 0 && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = d.title;
@@ -696,7 +699,8 @@
     const DEMOS = [
       { title: 'Demo 1 · Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
         original: 'Hi! Need a modern website for my bakery Sweet Crumbs quickly. Something simple and clean, with online orders maybe, and Instagram links. Budget is affordable. Can you also make it SEO friendly etc? We want unlimited revisions till we like it. — Priya',
-        answers: 'Deadline: 20 January 2027.\nBudget: Rs 35,000.\nWe will provide all photos and the menu text.\nPages: Home, Menu, Order, About and Contact pages.', answered: [['deadline', '20 January 2027'], ['budget', 'Rs 35,000']] },
+        answers: 'Deadline: 20 January 2027.\nBudget: Rs 35,000.\nWe will provide all photos and the menu text.\nPages: Home, Menu, Order, About and Contact pages.', answered: [['deadline', '20 January 2027'], ['budget', 'Rs 35,000']],
+        proposal: { rate: 750, currency: 'INR', gst: true, discount: 0, upi: 'sweetcrumbs@okicici', name: 'Table For Two Studio' } },
       { title: 'Demo 2 · Dr. Mehta Clinic booking app', client: { name: 'Dr. Mehta', place: 'Delhi' }, tone: 'friendly', ticks: 1,
         original: 'Namaste! Hamare clinic ke liye ek appointment booking app chahiye, Android aur iPhone dono pe. Patients online appointment book kar sake aur WhatsApp reminder mile. Jaldi chahiye, budget sasta rakhna. Shayad payments bhi. Doctor will approve final design.',
         edits: { done: 'Patients can book, cancel and get a WhatsApp reminder; Dr. Mehta signs off after a 1-week trial (agreed on call)' }, extraQs: ['Patient data is health data: do you have a privacy policy and consent text for the DPDP Act 2023?'],
@@ -727,7 +731,7 @@
     if (acct) { try { const pl = await api('places'); live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); } catch (e) {}
       try { const es = new EventSource('api/events?token=' + encodeURIComponent(sess.token)); es.onmessage = ev => { try { const d = JSON.parse(ev.data); if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) pullPortal(true); } catch (x) {} }; } catch (e) {} }
     briefs = await DB.list();
-    if (GUEST || !briefs.length) try { const added = await seedDemos(); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
+    try { const added = await seedDemos(briefs); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
     briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0));
     { // never show the same brief twice: same id, or the same title with the same request (keep the newest, delete the rest)
       const seenK = new Set(), seenId = new Set(), dup = [];

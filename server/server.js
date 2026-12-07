@@ -181,10 +181,12 @@ async function landJson() { try { return fs.readFileSync(LANDF, 'utf8'); } catch
 // ---------- demo account for judges ----------
 const DEMO = { email: 'demo@briefready.app', password: 'BriefReady@2026', name: 'Demo Judge' };
 function seedDemo() {
-  if (db.byEmail[DEMO.email]) return; const salt = crypto.randomBytes(16).toString('hex'); const u = createUser(DEMO.name, DEMO.email, { salt, hash: hashPw(DEMO.password, salt), demo: true });
-  let n = 0; const mk = (title, original, place, answers) => ({ id: 'demo-' + (++n), title, client: { name: title.split(' · ')[0], place }, original, answers: answers || '', edits: {}, checks: {}, versions: [], ledger: [], signed: null, quote: null, tone: 'friendly', updated: Date.now() });
-  db.briefs[u.id] = {}; [mk('Priya · bakery website', E.SAMPLES.vague, 'Mumbai'), mk('Cafe Pune · 5 pages', E.SAMPLES.clear, 'Mumbai'), mk('Campus canteen app', E.SAMPLES.app, 'Bengaluru'), mk('Gym · Hinglish request', E.SAMPLES.hinglish, 'Delhi'), mk('Oak & Co · London', 'Hi! We are a small furniture brand in London. We need an online store with around 40 products, Stripe payments and a newsletter. Launch by 30 April 2027. Budget £6,000. Our designer will provide Figma mockups.', 'London')].forEach(b => { db.briefs[u.id][b.id] = b; });
-  save();
+  // the demo account starts empty on the server; the app fills it with three complete sample projects (fixed ids, so never twice)
+  const OLD = ['Priya · bakery website', 'Cafe Pune · 5 pages', 'Campus canteen app', 'Gym · Hinglish request', 'Oak & Co · London'];
+  const id = db.byEmail[DEMO.email];
+  if (id) { const mine = db.briefs[id] || {}; let gone = 0; for (const k of Object.keys(mine)) if (OLD.includes(mine[k].title)) { delete mine[k]; gone++; } if (gone) save(); return; }
+  const salt = crypto.randomBytes(16).toString('hex'); const u = createUser(DEMO.name, DEMO.email, { salt, hash: hashPw(DEMO.password, salt), demo: true });
+  db.briefs[u.id] = {}; save();
 }
 
 // ---------- OAuth (Google / Microsoft / GitHub) ----------
