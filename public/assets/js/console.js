@@ -738,7 +738,7 @@
   async function seedDemos(existing) {
     // three complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
     const have = new Set((existing || []).map(b => b.id)), key = 'demos_v3_' + sess.email;
-    if (store.get(key, false) && have.has('sample-1')) return []; store.set(key, true);
+    if (store.get(key, false)) return []; store.set(key, true);   // once per account in this browser: a demo you delete stays deleted
     const keepCur = cur, keepRes = res, out = [], t0 = Date.now();
     const mk = async (d, k) => {
       if (have.has('sample-' + (k + 1))) return;

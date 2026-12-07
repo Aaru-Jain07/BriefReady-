@@ -106,7 +106,12 @@
   const DEMO = { email: 'demo@briefready.app', password: 'BriefReady@2026', name: 'Demo Judge' };
   async function demoLogin() {
     try { let sess;
-      if (server) { const j = await api('auth/login', { email: DEMO.email, password: DEMO.password }); sess = Object.assign(j.user, { token: j.token, isNew: !store.get('tour_seen_' + DEMO.email, false), mode: 'server' }); }
+      if (server) {
+        // a private copy per visitor; the same browser keeps its own copy (and its edits) when it comes back
+        let j = null; const keep = store.get('demo_copy', null);
+        if (keep && keep.token) { try { const r = await fetch('/api/auth/me', { headers: { authorization: 'Bearer ' + keep.token } }); if (r.ok) j = { token: keep.token, user: (await r.json()).user }; } catch (e) {} }
+        if (!j) { try { j = await api('auth/demo', {}); } catch (e) { j = await api('auth/login', { email: DEMO.email, password: DEMO.password }); } store.set('demo_copy', { token: j.token }); }
+        sess = Object.assign(j.user, { token: j.token, isNew: false, mode: 'server' }); }
       else { try { sess = await local.login(DEMO.email, DEMO.password); } catch (e) { sess = await local.register(DEMO.name, DEMO.email, DEMO.password); } sess.isNew = !store.get('tour_seen_' + DEMO.email, false); sess.demo = true; }
       sess.demo = true; enter(sess);
     } catch (x) { status.textContent = 'Demo login failed: ' + x.message; }
