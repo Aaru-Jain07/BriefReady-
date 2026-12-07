@@ -92,7 +92,9 @@
   let lastAI = null;
   async function analyze(opts) {
     if (!cur) return; if (!cur.original.trim()) { toast('Paste a client request first (or pick a sample).', 'warn'); const ta = $('reqIn'); if (ta) ta.focus(); return; }
-    const text = cur.original + (cur.answers.trim() ? '\n\nClient answers:\n' + cur.answers : '');
+    // only answers that pass the check can confirm anything; unusual ones are held back and shown to you with a follow-up
+    const chk = E.checkAnswers ? E.checkAnswers(cur.answers || '') : (cur.answers || '').split(/\n+/).filter(Boolean).map(line => ({ line, ok: true })); cur.answerIssues = chk.filter(x => !x.ok); const okAns = chk.filter(x => x.ok).map(x => x.line).join('\n');
+    const text = cur.original + (okAns.trim() ? '\n\nClient answers:\n' + okAns : '');
     const before = res; res = E.analyze(text); lastAI = null; if (opts && opts.version) cur.qmsg = '';
     if ((acct || GUEST) && cfg.llm && text.trim().length > 20 && !(opts && opts.noAI)) {
       try { const j = await api('analyze', { text }); if (j.proposals) { res = E.mergeProposals(res, j.proposals); lastAI = { provider: j.provider, accepted: res.items.filter(i => i.source === 'ai').length, blocked: res.firewall.length }; } }
@@ -117,7 +119,7 @@
   function loadSample(k) { if (!cur) return; cur.original = E.SAMPLES[k]; cur.answers = ''; cur.versions = []; cur.title = 'Sample · ' + k; tab = 0; analyze(); }
 
   // ---------------- tabs ----------------
-  const TABS = [['cc_analyze', 'Analyze'], ['cc_brief', 'Brief'], ['cc_questions', 'Questions'], [null, 'Timeline & effort'], [null, 'Proposal & invoice'], ['cc_map', 'Map'], ['cc_ledger', 'Ledger'], [null, 'Sign-off'], ['cc_lab', 'Lab']];
+  const TABS = [['cc_analyze', 'Analyze'], ['cc_brief', 'Brief'], ['cc_questions', 'Questions'], [null, 'Timeline & effort'], [null, 'Proposal & invoice'], ['cc_map', 'Map'], ['cc_ledger', 'Change log'], [null, 'Sign-off'], ['cc_lab', 'Test lab']];
   let moreOpen = store.get('moreTools', false);
   function renderTabs() { const n = $('tabs'); n.textContent = ''; const showAll = moreOpen || tab > 2;
     TABS.forEach(([k, d], i) => { if (i > 2 && !showAll) return; n.appendChild(el('button', { role: 'tab', type: 'button', class: i > 2 ? 'xtra' : '', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d)); if (i === 2) n.appendChild(el('button', { type: 'button', class: 'moretabs', 'aria-expanded': String(showAll), onclick: () => { moreOpen = !showAll; store.set('moreTools', moreOpen); if (!moreOpen && tab > 2) tab = 0; render(); } }, showAll ? 'Fewer tools ▴' : 'More tools ▾ (' + (TABS.length - 3) + ')')); }); }
@@ -151,6 +153,7 @@
     if (!res) return;
     const r = res; const g = el('div', { class: 'gauges' }, gauge(t('cc_clarity'), r.scores.clarity, false, '', null, 'How much of the project is actually decided (0–100)'), gauge('Scope risk', r.scores.scopeRisk, true, '', null, 'Chance the work grows beyond what was agreed'), gauge('Timeline risk', r.scores.timeRisk, true, '', null, 'Chance the deadline is unclear or too tight'), gauge('Money risk', r.scores.moneyRisk, true, '', null, 'Chance of a budget or payment disagreement'));
     p.appendChild(el('div', { style: 'margin-top:14px' }, g));
+    if ((cur.answerIssues || []).length) p.appendChild(el('p', { class: 'note warn', style: 'margin-top:12px' }, '⚠ ' + cur.answerIssues.length + ' client answer(s) were too vague or unusual to confirm. ', el('button', { class: 'link chip', type: 'button', text: 'See them in Questions →', onclick: () => go(2) })));
     p.appendChild(el('div', { class: 'card nextbar' }, el('span', null, el('b', { text: 'Draft brief ready. ' }), ['confirmed', 'unclear', 'missing'].map(st => r.items.filter(i => i.status === st).length + ' ' + st).join(' · ') + ' · ' + r.questions.length + ' questions'),
       el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', text: 'Edit the brief →', onclick: () => go(1) }), el('button', { class: 'btn', type: 'button', text: 'Client questions →', onclick: () => go(2) }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy full draft brief', onclick: () => copy(fullDraft()) }))));
     if (lastAI && !lastAI.error) p.appendChild(el('p', { class: 'note ok', text: 'AI via ' + lastAI.provider + ': ' + lastAI.accepted + ' proposal(s) verified against the request, ' + lastAI.blocked + ' blocked by the Assumption Firewall (see Lab).' }));
@@ -251,7 +254,7 @@
           el('a', { class: 'btn ghost', href: 'https://wa.me/?text=' + encodeURIComponent(msg()), target: '_blank', rel: 'noopener', text: 'Open in WhatsApp', onclick: e => { e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent(shown()); } }),
           el('a', { class: 'btn ghost', href: 'mailto:?subject=' + encodeURIComponent('A few questions before we start') + '&body=' + encodeURIComponent(msg()), text: 'Open in email' })))),
       el('div', { class: 'grid2', style: 'margin-top:14px' },
-        el('div', { class: 'card stack' }, portalBox(allQ.filter((q, i) => pick[i] !== false)), el('p', { class: 'kicker', text: 'Client answers loop' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client answers' }); } })),
+        el('div', { class: 'card stack' }, portalBox(allQ.filter((q, i) => pick[i] !== false)), el('p', { class: 'kicker', text: 'Client answers loop' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client answers' }).then(() => { const n = (cur.answerIssues || []).length; if (n) toast(n + ' answer(s) need a clearer answer — not marked as confirmed', 'warn'); }); } }), answerIssuesBox()),
         el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_history' }), vers)));
   }
 
@@ -357,7 +360,7 @@
   }
   async function makeDoc(kind, how) {
     if (!res) return toast('Analyze a request first', 'warn'); const d = await docData(); if (kind === 'signoff' && !cur.signed) return toast('Sign the brief first (tab 8)', 'warn');
-    const html = DOCS.DOC[kind](d); const name = cur.title + ' — ' + ({ brief: 'Brief', proposal: 'Proposal', ledger: 'Ledger', signoff: 'Sign-off certificate' })[kind];
+    const html = DOCS.DOC[kind](d); const name = cur.title + ' — ' + ({ brief: 'Brief', proposal: 'Proposal', ledger: 'Change log', signoff: 'Sign-off certificate' })[kind];
     if (how === 'html') { try { DOCS.saveHTML(name, html); toast('Saved ' + name + '.html', 'ok'); } catch (e) { toast('Download blocked here', 'warn'); } }
     else if (how === 'view') { if (!DOCS.preview(html)) toast('Allow pop-ups to preview', 'warn'); }
     else { DOCS.printDoc(html); toast('Choose "Save as PDF" as the printer', 'ok'); }
@@ -372,7 +375,18 @@
     box.append(el('span', { class: 'mono dim', text: label }), el('div', { class: 'row' }, inp, el('button', { class: 'btn sm', type: 'button', text: 'Save', onclick: save }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Cancel', onclick: () => box.remove() })));
     anchor.after(box); inp.focus();
   }
+
+  // answers that were held back: why, and a ready follow-up message for the client
+  function answerIssuesBox() {
+    const iss = cur.answerIssues || []; if (!iss.length) return null;
+    const msg = E.followUp ? E.followUp(iss, cur.client.name, cur.tone) : '';
+    return el('div', { class: 'note warn ansiss' }, el('b', { text: '⚠ ' + iss.length + ' answer' + (iss.length > 1 ? 's need' : ' needs') + ' a clearer answer — not marked as confirmed' }),
+      el('ul', null, iss.map(i => el('li', null, el('b', { text: i.label + ': ' }), el('span', { class: 'notranslate', text: '“' + i.line.replace(/^\s*[^:]{2,40}:\s*/, '') + '” ' }), el('span', { class: 'dim', text: '— ' + i.why })))),
+      el('div', { class: 'row' }, el('button', { class: 'btn pri sm', type: 'button', text: 'Copy follow-up for the client', onclick: () => copy(msg) }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Preview message', onclick: e => { const pre = el('pre', { class: 'msgp', text: msg }); e.currentTarget.replaceWith(pre); } })));
+  }
   function confirmFromTick(label, value, how, slot) {
+    const c = E.checkAnswers ? E.checkAnswers(label + ': ' + value)[0] : null;
+    if (c && !c.ok) { toast('Not saved — ' + c.why + ' Ask the client: ' + c.ask, 'warn'); return; }
     const line = label + ': ' + value.replace(/\s+$/, '') + (/[.!?]$/.test(value.trim()) ? '' : '.');
     cur.answers = (cur.answers ? cur.answers + '\n' : '') + line;
     const sl = slot || (E.SLOTS.find(x => x.label === label) || {}).id; if (sl) cur.manual = (cur.manual || []).concat([{ slot: sl, value: value.trim(), quote: line }]);
@@ -556,7 +570,7 @@
       if (acct) api('alert', { title: 'Brief signed', body: cur.title + ' signed by ' + cur.signed.by + ' · clarity ' + res.scores.clarity + ' · ' + fp.slice(0, 16) }).catch(() => {});
       render();
     }, 1200);
-    if (cur.signed) { const s = cur.signed; fpBox.append(el('p', { class: 'note ok', text: 'Signed by ' + s.by + ' on ' + new Date(s.at).toLocaleString() + ' at clarity ' + s.clarity + (s.openP1 ? ' with ' + s.openP1 + ' P1 decisions still To be confirmed.' : '.') }), el('p', { class: 'fp', text: 'Fingerprint (SHA-256): ' + s.fp }));
+    if (cur.signed) { const s = cur.signed; fpBox.append(el('p', { class: 'note ok', text: 'Signed by ' + s.by + ' on ' + new Date(s.at).toLocaleString() + ' at clarity ' + s.clarity + (s.openP1 ? ' with ' + s.openP1 + ' must-ask decisions still To be confirmed.' : '.') }), el('p', { class: 'fp', text: 'Fingerprint (SHA-256): ' + s.fp }));
       const vr = el('span', { class: 'mono' }); fpBox.append(el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Verify fingerprint', onclick: async () => { const now = await FX.sha256(canonical()); vr.textContent = now === s.fp ? '✓ unchanged since signing' : '✗ the brief changed after signing — re-sign to agree the new version'; vr.style.color = now === s.fp ? 'var(--ok)' : 'var(--bad)'; } }), el('button', { class: 'btn pri', type: 'button', text: '⬇ Sign-off certificate (PDF)', onclick: () => makeDoc('signoff', 'pdf') }), el('button', { class: 'btn', type: 'button', text: '⬇ Designed HTML', onclick: () => makeDoc('signoff', 'html') }), el('button', { class: 'btn ghost', type: 'button', text: 'Preview', onclick: () => makeDoc('signoff', 'view') }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy sign-off text', onclick: () => copy('Brief "' + cur.title + '" agreed by ' + s.by + ' on ' + s.at + '.\nFingerprint (SHA-256): ' + s.fp + '\nAnything marked "To be confirmed" is not part of the agreed scope.') }), vr)); }
     p.append(el('div', { class: 'grid2' }, el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Sign-off' }),
       el('div', { class: 'gauges' }, gauge(t('cc_clarity'), res.scores.clarity), gauge('urgent questions still open', Math.min(100, open * 10), true, '', open), gauge('brief fields still To be confirmed', Math.min(100, tbc * 7), true, '', tbc), gauge('hours quoted', Math.min(100, Math.round((cur.quote || res.effort.p50) / res.effort.p90 * 100)), false, '', (cur.quote || res.effort.p50) + ' h')),
@@ -577,7 +591,8 @@
   }
 
   // ---------------- helpers ----------------
-  async function copy(s) { try { await navigator.clipboard.writeText(s); toast('Copied', 'ok'); SFX.tone(4, .12); } catch (e) { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = s; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied', 'ok'); } catch (x) { toast('Copy blocked — select and copy manually', 'warn'); } ta.remove(); } }
+  let gCopied = 0;
+  async function copy(s) { gCopied++; try { await navigator.clipboard.writeText(s); toast('Copied', 'ok'); SFX.tone(4, .12); } catch (e) { const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = s; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied', 'ok'); } catch (x) { toast('Copy blocked — select and copy manually', 'warn'); } ta.remove(); } }
   function download(name, text, type) { try { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name.replace(/[^\w .-]/g, '_') }); document.body.appendChild(a); a.click(); a.remove(); } catch (e) { toast('Download blocked here — use Copy', 'warn'); } }
 
   // ---------------- left panel: workspace insights ----------------
@@ -624,7 +639,7 @@
         el('button', { class: 'del', type: 'button', 'aria-label': 'Delete brief ' + b.title, title: 'Delete brief', text: '🗑', onclick: e => { e.stopPropagation(); delBrief(b); } }))); }); }
   function delBrief(b) {
     const m = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Delete brief' }), el('h3', { text: '“' + b.title + '”' }),
-      el('p', { text: 'This removes the brief, its answers, ledger and sign-off' + (online ? ' from your account' : ' from this browser') + '. It cannot be undone.' }),
+      el('p', { text: 'This removes the brief, its answers, change log and sign-off' + (online ? ' from your account' : ' from this browser') + '. It cannot be undone.' }),
       el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: () => m.remove() }), el('button', { class: 'btn danger', type: 'button', text: 'Delete permanently', onclick: async () => { m.remove(); await DB.del(b.id); briefs = briefs.filter(x => x.id !== b.id); if (!briefs.length) briefs.push(newBrief('')); if (!cur || cur.id === b.id) open(briefs[0]); else renderList(); toast(TX.str('Deleted') + ' “' + b.title + '”', 'ok'); } }))));
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
   }
@@ -663,7 +678,7 @@
 
   // ---------------- first-run tour (new accounts only, once) ----------------
   function tour(force) {
-    const key = 'tour_seen_' + sess.email; if (!force && (store.get(key, false) || !(sess.isNew || location.hash === '#welcome'))) return;
+    const key = 'tour_seen_' + sess.email; if (!force && (location.hash === '#guide' || store.get(key, false) || !(sess.isNew || location.hash === '#welcome'))) return;
     let i = 0; const steps = [['Welcome to the command centre', 'tour_1'], ['Three labels, one rule', 'tour_2'], ['Brief → questions → sign-off', 'tour_3'], ['Price it, share it, get paid', 'tour_5'], ['Ask CLARA anytime', 'tour_4']];
     const dots = el('div', { class: 'dots' }); const h = el('h2'); const pTxt = el('p'); const next = el('button', { class: 'btn pri', type: 'button', 'data-i18n': 'tour_next' }); const skip = el('button', { class: 'btn ghost', type: 'button', 'data-i18n': 'tour_skip' });
     const vbig = el('div', { class: 'vbig', 'aria-hidden': 'true' }); vbig.innerHTML = document.querySelector('.volt').innerHTML; const bd = vbig.querySelector('.badge'); if (bd) bd.remove();
@@ -674,6 +689,51 @@
     document.body.appendChild(m); I.apply(m); draw(); next.focus();
   }
 
+
+  // ---------------- Guided tour for judges: the core workflow, one real action per step ----------------
+  // A spotlight on the next thing to do; each step moves on by itself when you do it (or press "Do it for me").
+  function guide() {
+    if (document.querySelector('.gd')) return;
+    if (tab !== 0) go(0);
+    const hole = el('div', { class: 'gd-hole' }), num = el('span', { class: 'mono gd-n' }), h = el('h3'), p = el('p'), bar = el('div', { class: 'gd-bar' });
+    const doIt = el('button', { class: 'btn pri sm', type: 'button' }), skip = el('button', { class: 'btn ghost sm', type: 'button', text: 'Close tour' });
+    const card = el('div', { class: 'gd-card', role: 'dialog', 'aria-live': 'polite', 'aria-label': 'Guided tour' }, num, h, p, bar, el('div', { class: 'row' }, doIt, skip));
+    const ov = el('div', { class: 'gd' }, hole, card); document.body.appendChild(ov);
+    let copied0 = 0, edits0 = 0, i = -1, scrolled = false;
+    const q = s => document.querySelector(s), btnText = re => [...document.querySelectorAll('#pane button, main button')].find(b => re.test(b.textContent) && b.offsetParent);
+    const S = [
+      { t: 'Paste the client’s message', d: 'Paste any WhatsApp, email or call note into this box — exactly as the client wrote it. No form to fill in.', at: () => q('#reqIn'), done: () => (cur.original || '').trim().length > 10, act: 'Paste a sample for me', run: () => { cur.original = E.SAMPLES.vague; cur.title = 'Sample · vague'; cur.answers = ''; res = null; persist(); render(); } },
+      { t: 'Press Analyze', d: 'The engine reads the message in about a second (a real paste is analysed automatically). It never invents anything: every label must quote the client’s own words.', at: () => q('#pane .btn.pri[data-i18n="cc_analyze"]'), done: () => !!res && !!q('#pane .grid3'), act: 'Analyze it for me', run: () => analyze() },
+      { t: 'Review: three colours, one rule', d: 'Green = the client clearly said it. Amber = said, but vaguely (“ASAP”, “affordable”). Red = never said — you must ask. Click any item to see the exact words it came from.', at: () => q('#pane .grid3'), done: null, act: 'Next →' },
+      { t: 'Edit the brief', d: 'This is the draft brief. Click any value and type to change it — unknowns stay “To be confirmed” until the client answers.', enter: () => go(1), at: () => q('#pane table.bt td[contenteditable]'), done: () => Object.keys(cur.edits || {}).length > edits0, act: 'Next →' },
+      { t: 'Copy the brief', d: 'One click copies the whole draft — original quoted, confirmed, unclear, missing, checklist and questions — ready to paste into email, Docs or Notion.', at: () => btnText(/copy/i), done: () => gCopied > copied0, act: 'Copy it for me', run: () => { const b = btnText(/copy/i); if (b) b.click(); } },
+      { t: 'Send the questions', d: 'The gaps become questions, most important first. Untick any, change the tone, edit the message, then copy it to WhatsApp or email.', enter: () => go(2), at: () => q('#pane .msgp'), done: () => gCopied > copied0, act: 'Copy the message for me', run: () => { const b = q('#pane .btn.pri[data-i18n="cc_copy"]'); if (b) b.click(); } },
+      { t: 'That’s the whole workflow ✓', d: 'Paste → review → edit → copy. When the client replies, paste the answer under the questions and the brief updates itself. “More tools ▾” adds timeline, proposal with UPI, map, change log, e-sign and the test lab — try the three finished demo projects in the left list.', at: () => null, done: null, act: 'Finish' }];
+    S.forEach(() => bar.appendChild(el('i')));
+    function step(k) {
+      i = k; if (i >= S.length) return close(); const s = S[i]; scrolled = false; copied0 = gCopied; edits0 = Object.keys(cur.edits || {}).length;
+      if (s.enter) s.enter();
+      num.textContent = 'Guided tour · step ' + (i + 1) + ' of ' + S.length; h.textContent = s.t; p.textContent = s.d; doIt.textContent = s.act;
+      [...bar.children].forEach((b, n) => b.className = n < i ? 'on' : n === i ? 'cur' : '');
+      SFX.tone(i + 2, .12); place();
+    }
+    function place() {
+      const s = S[i]; if (!s) return; const t = s.at && s.at();
+      if (!t || !t.offsetParent) { hole.style.opacity = 0; card.classList.add('mid'); card.style.left = card.style.top = ''; return; }
+      if (!scrolled) { scrolled = true; const r0 = t.getBoundingClientRect(); if (r0.top < 70 || r0.bottom > innerHeight - 40) t.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); }
+      const r = t.getBoundingClientRect(), pad = 8; hole.style.opacity = 1;
+      Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: Math.min(r.height, innerHeight * .7) + pad * 2 + 'px' });
+      card.classList.remove('mid'); const cw = card.offsetWidth, ch = card.offsetHeight;
+      let top = r.top + Math.min(r.height, innerHeight * .7) + pad + 14; if (top + ch > innerHeight - 10) top = Math.max(10, r.top - pad - ch - 14);
+      card.style.left = Math.max(10, Math.min(innerWidth - cw - 10, r.left)) + 'px'; card.style.top = top + 'px';
+    }
+    const tick = setInterval(() => { const s = S[i]; if (!s) return; if (s.done && s.done()) { setTimeout(() => { if (S[i] === s) step(i + 1); }, 450); s.done = null; } place(); }, 250);
+    addEventListener('resize', place); addEventListener('scroll', place, { passive: true, capture: true });
+    doIt.addEventListener('click', () => { const s = S[i]; if (s.run) s.run(); else step(i + 1); });
+    function close() { clearInterval(tick); removeEventListener('resize', place); removeEventListener('scroll', place, true); ov.remove(); store.set('guide_seen', true); if (location.hash === '#guide') history.replaceState(null, '', 'console.html'); }
+    skip.addEventListener('click', close); ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    step(0);
+  }
   // ---------------- demo briefs: three filled-in examples that exercise every tool (added once per browser/account) ----------------
   async function seedDemos(existing) {
     // three complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
@@ -750,6 +810,8 @@
     if (handed) { blank.original = handed; history.replaceState(null, '', 'console.html'); }
     renderList(); open(handed || firstInTab || !lastWorked ? blank : lastWorked); tour(false);
     if (handed) setTimeout(() => analyze(), 120);
+    else if (location.hash === '#guide') setTimeout(guide, 500);
+    $('guideBtn') && $('guideBtn').addEventListener('click', guide);
     if (location.hash === '#welcome' && store.get('tour_seen_' + sess.email, false)) history.replaceState(null, '', 'console.html');
   })();
 })();

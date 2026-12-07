@@ -169,3 +169,31 @@ td[contenteditable]:focus{outline:2px solid var(--cyan,#22e5ff);background:rgba(
 .grid2 .gauges{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gauges .g.money b{font-size:28px}
 ol.qs li > b{min-width:76px;text-align:center;font-size:11px;white-space:nowrap}
+/* guided tour for judges: a spotlight on the next thing to do */
+.gd{position:fixed;inset:0;z-index:9000;pointer-events:none}
+.gd-hole{position:fixed;border-radius:12px;border:2px solid var(--c,#22e5ff);box-shadow:0 0 0 9999px #05030cb8,0 0 30px #22e5ff55;transition:left .35s cubic-bezier(.22,1,.36,1),top .35s cubic-bezier(.22,1,.36,1),width .35s cubic-bezier(.22,1,.36,1),height .35s cubic-bezier(.22,1,.36,1),opacity .3s;pointer-events:none}
+.gd-card{position:fixed;pointer-events:auto;width:min(420px,calc(100vw - 20px));background:#120c28;border:1px solid #22e5ff66;border-radius:14px;padding:16px 18px;box-shadow:0 24px 60px #000c;transition:left .35s cubic-bezier(.22,1,.36,1),top .35s cubic-bezier(.22,1,.36,1)}
+.gd-card.mid{left:50%!important;top:50%!important;transform:translate(-50%,-50%)}
+.gd-card h3{margin:.25em 0 .3em;font-size:20px}.gd-card p{margin:0 0 12px;color:#d9d3f2;line-height:1.5;font-size:14.5px}
+.gd-n{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--c,#22e5ff)}
+.gd-bar{display:flex;gap:5px;margin-bottom:12px}.gd-bar i{flex:1;height:4px;border-radius:3px;background:#ffffff1f}.gd-bar i.on{background:var(--ok,#2bff9a)}.gd-bar i.cur{background:var(--c,#22e5ff)}
+.gbtn{border-color:var(--c,#22e5ff)!important;color:var(--c2,#8ff4ff)!important}
+@media(prefers-reduced-motion:reduce){.gd-hole,.gd-card{transition:none}}
+.ansiss{margin-top:10px;display:grid;gap:8px}.ansiss ul{margin:0;padding-left:18px;display:grid;gap:4px}.ansiss li{font-size:13.5px}
+/* phones only: the desktop layout is untouched */
+@media(max-width:760px){
+  .bar{gap:6px;padding-left:10px;padding-right:10px}
+  .bar #sndBtn,.bar #liveDot{display:none}
+  .bar #userBtn{max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;padding:6px 8px}
+  .bar .lang{max-width:64px}
+  #kbBtn,#keysBar{display:none!important}
+  #guideBtn{right:auto;left:10px;bottom:10px}
+  .volt{width:52px;height:66px;left:auto;right:10px;bottom:10px}.vpanel{left:10px;right:10px}
+  .shell,.pane,main{padding-bottom:84px}
+  .gd-card{left:10px!important;right:10px;width:auto}
+  textarea#reqIn{min-height:120px}
+}
+/* the tour and shortcuts buttons live in the top bar, so they never cover anything on the page */
+.bar .kbtn{position:static;z-index:auto;white-space:nowrap}
+@media(max-width:760px){.bar #guideBtn{position:fixed;left:10px;bottom:10px;z-index:30}}
+@media(max-width:1366px){.bar #liveDot{display:none}.bar #userBtn{white-space:nowrap}}

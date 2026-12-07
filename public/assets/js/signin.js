@@ -113,7 +113,7 @@
   }
   function enter(sess) {
     store.set('session', sess); S.done = 1; cards.forEach(c => c.stamp = { kind: 'c', t: 0 }); SFX.chord([0, 2, 4]);
-    setTimeout(() => { location.href = 'console.html' + (sess.isNew ? '#welcome' : ''); }, RM ? 50 : 900);
+    setTimeout(() => { location.href = 'console.html' + (sess.demo ? '#guide' : sess.isNew ? '#welcome' : ''); }, RM ? 50 : 900);
   }
   function strength(pw) { let s = 0; if (pw.length >= 8) s++; if (pw.length >= 12) s++; if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++; if (/\d/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++; return s / 5; }
   function field(id, labelKey, type, extra) {
@@ -154,7 +154,7 @@
       } catch (x) { e.textContent = x.message; SFX.tone(0, .3, 'sawtooth'); }
     });
     const soc = el('div', { class: 'soc' }); [['google', 'Google', 'G'], ['microsoft', 'Microsoft', '▦'], ['github', 'GitHub', '⌥'], ['apple', 'Apple', '']].forEach(([id, n, ic]) => soc.appendChild(el('button', { type: 'button', onclick: () => social(id, n) }, el('b', { 'aria-hidden': 'true', text: ic }), n)));
-    const demo = el('div', { class: 'demobox' }, el('b', { text: 'Judges & first-time visitors' }),
+    const demo = el('div', { class: 'demobox' }, el('b', { text: 'Judges & first-time visitors · opens a 2-minute guided tour' }),
       el('span', { class: 'mono', style: 'text-transform:none;letter-spacing:0' }, 'Email ', el('code', { class: 'notranslate', text: DEMO.email }), ' · Password ', el('code', { class: 'notranslate', text: DEMO.password })),
       el('button', { class: 'btn sm', type: 'button', text: 'Log in with the demo account', onclick: demoLogin }));
     view([tabs, demo, form, el('div', { class: 'or', 'data-i18n': 'si_or' }), soc]);

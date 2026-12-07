@@ -15,7 +15,7 @@
       'VAGUE','ASAP','GUESSWORK','SCOPE CREEP','CHAOS','STOP','QUOTE','CLARIFY','CONFIRM','BUILD','Skip','Tap for sound',
       'Confirmed','Unclear','Missing','To be confirmed','Features','How it works','Try to break it','FAQ',
       'Get brief-ready','Email','Password','Sign in','Create account','Forgot password?','Use phone number','or continue with','Your name',
-      'Analyze request','Paste the client request here…','Brief','Client questions','Checklist','Copy','Clarity score','Client time zones','Scope ledger','Stress lab','History','Send','Ask CLARA…',
+      'Analyze request','Paste the client request here…','Brief','Client questions','Checklist','Copy','Clarity score','Client time zones','Change log','Test lab','History','Send','Ask CLARA…',
       "Hi, I'm CLARA. Paste a client request and I'll show what is confirmed, unclear and missing. Shall we try a sample?",'Next','Skip',
       'Paste any client message — chat, email or voice. BriefReady never invents details.','Every point is labelled Confirmed, Unclear or Missing, with the exact phrase it came from.','Edit the brief, copy the client questions, and send them in one click.','CLARA answers in your language. Press Ctrl+K anytime for the command palette.',
       'Vague terms','Original request','Language','Turn the brief into a proposal with GST and a UPI QR, send the client a link to answer questions, and check new requests for scope creep.'],

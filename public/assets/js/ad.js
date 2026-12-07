@@ -6,9 +6,9 @@
 (function (root) {
   'use strict';
   const { el, SFX, ctx, store, RM } = root.FX; const t = k => root.I18N.t(k);
-  const BPM = 114, BEAT = 60 / BPM, SHOT = 5 * BEAT, TRANS = 2 * BEAT, NSHOT = 10;
+  const BPM = 124, BEAT = 60 / BPM, SHOT = 4 * BEAT, TRANS = 1.5 * BEAT, NSHOT = 10;   // ~1.9 s per photo (glide ~0.7 s, hold ~1.2 s): the whole ad is ~25 s
   const MZ_AD = 1.45; // accent window before each cut (sound only)
-  const SLAM_AT = NSHOT * SHOT, END_AT = SLAM_AT + SHOT, HERO_AT = END_AT + 5.2;
+  const SLAM_AT = NSHOT * SHOT, END_AT = SLAM_AT + SHOT, HERO_AT = END_AT + 4.2;
   const CUTS = ['wave', 'scan', 'glide', 'scan', 'bolt', 'wave', 'scan', 'glide', 'wave', 'scan'];   // sound hit per shot
   const MOVES = [[0, 0, 1.08, -2, 1, 1.13], [2, -1, 1.12, -1, 1, 1.07], [-2, 0, 1.06, 1, -1, 1.11], [0, 2, 1.14, 0, -1, 1.08], [1, 1, 1.08, -2, 0, 1.12],
     [-1, -1, 1.12, 2, 1, 1.07], [0, 0, 1.06, 0, 0, 1.12], [2, 1, 1.1, -1, -1, 1.06], [-2, 1, 1.08, 1, -1, 1.13], [0, -1, 1.13, 0, 1, 1.07]];

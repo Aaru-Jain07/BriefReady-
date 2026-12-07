@@ -26,8 +26,9 @@ function save() { dirty = true; if (ON_VERCEL) return writeFile(); clearTimeout(
 // shared store for Vercel (each request may run on a different instance): Upstash Redis REST, added from the Vercel dashboard
 const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim(), KV_TOK = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim(), KV_KEY = 'briefready:db';
 async function kv(cmd) { const r = await fetch(KV_URL, { method: 'POST', headers: { authorization: 'Bearer ' + KV_TOK, 'content-type': 'application/json' }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(8000) }); const j = await r.json(); if (j.error) throw new Error(j.error); return j.result; }
-async function loadShared() { if (!KV_URL) return; try { const t = await kv(['GET', KV_KEY]); if (t) db = Object.assign({ users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {} }, JSON.parse(t)); } catch (e) { console.error('shared store read failed', e.message); } }
-async function flushShared() { if (!KV_URL || !dirty) return; dirty = false; try { await kv(['SET', KV_KEY, JSON.stringify(db)]); } catch (e) { dirty = true; console.error('shared store write failed', e.message); } }
+let kvOk = false;   // never write the shared store unless this instance has read it first (a failed read must not overwrite everyone's data)
+async function loadShared() { if (!KV_URL) return; try { const t = await kv(['GET', KV_KEY]); kvOk = true; if (t) db = Object.assign({ users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {} }, JSON.parse(t)); } catch (e) { kvOk = false; console.error('shared store read failed', e.message); } }
+async function flushShared() { if (!KV_URL || !dirty || !kvOk) return; dirty = false; try { await kv(['SET', KV_KEY, JSON.stringify(db)]); } catch (e) { dirty = true; console.error('shared store write failed', e.message); } }
 
 // ---------- crypto helpers ----------
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -202,7 +203,7 @@ async function api(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, ''), m = req.method, ip = req.socket.remoteAddress;
   const user = userOf(req, url.searchParams);
   const need = () => { if (!user) { send(res, 401, { error: 'Sign in again' }); return false; } return true; };
-  if (p === 'health') return send(res, 200, { app: 'briefready', ok: true, time: new Date().toISOString() });
+  if (p === 'health') return send(res, 200, { app: 'briefready', ok: true, time: new Date().toISOString(), store: KV_URL ? (kvOk ? 'shared (Upstash) · connected' : 'shared (Upstash) · NOT reachable') : ON_VERCEL ? 'temporary — connect Upstash in Vercel so accounts and client links persist' : 'disk' });
   if (p === 'config') return send(res, 200, { providers: { google: oauthOn('google'), microsoft: oauthOn('microsoft'), github: oauthOn('github'), apple: false }, llm: activeProviders().map(x => x.id).join(' → ') || null, push: true, vapidPublicKey: vapid.pub, email: smtpConfigured(), webhook: !!env('WEBHOOK_URL'), sms: !!env('TWILIO_SID') });
 
   // --- auth ---

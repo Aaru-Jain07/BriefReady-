@@ -10,7 +10,7 @@
 ![Dependencies](https://img.shields.io/badge/npm%20dependencies-0-9b4dff?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/tests-21%20passing-2bff9a?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/languages-17%20(whole%20UI)-c084ff?style=for-the-badge)
-![Vague F1](https://img.shields.io/badge/vague--term%20F1-97%25-22e5ff?style=for-the-badge)
+![Vague F1](https://img.shields.io/badge/vague--term%20F1-98%25-22e5ff?style=for-the-badge)
 ![Licence](https://img.shields.io/badge/licence-MIT-eee9ff?style=for-the-badge)
 
 **BriefReady problem statement · Team _Table For Two_ — Aaradhya Jain · Aaditya Kore**
