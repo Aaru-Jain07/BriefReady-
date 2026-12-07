@@ -182,7 +182,7 @@ async function landJson() { try { return fs.readFileSync(LANDF, 'utf8'); } catch
 const DEMO = { email: 'demo@briefready.app', password: 'BriefReady@2026', name: 'Demo Judge' };
 function seedDemo() {
   if (db.byEmail[DEMO.email]) return; const salt = crypto.randomBytes(16).toString('hex'); const u = createUser(DEMO.name, DEMO.email, { salt, hash: hashPw(DEMO.password, salt), demo: true });
-  const mk = (title, original, place, answers) => ({ id: crypto.randomBytes(6).toString('hex'), title, client: { name: title.split(' · ')[0], place }, original, answers: answers || '', edits: {}, checks: {}, versions: [], ledger: [], signed: null, quote: null, tone: 'friendly', updated: Date.now() });
+  let n = 0; const mk = (title, original, place, answers) => ({ id: 'demo-' + (++n), title, client: { name: title.split(' · ')[0], place }, original, answers: answers || '', edits: {}, checks: {}, versions: [], ledger: [], signed: null, quote: null, tone: 'friendly', updated: Date.now() });
   db.briefs[u.id] = {}; [mk('Priya · bakery website', E.SAMPLES.vague, 'Mumbai'), mk('Cafe Pune · 5 pages', E.SAMPLES.clear, 'Mumbai'), mk('Campus canteen app', E.SAMPLES.app, 'Bengaluru'), mk('Gym · Hinglish request', E.SAMPLES.hinglish, 'Delhi'), mk('Oak & Co · London', 'Hi! We are a small furniture brand in London. We need an online store with around 40 products, Stripe payments and a newsletter. Launch by 30 April 2027. Budget £6,000. Our designer will provide Figma mockups.', 'London')].forEach(b => { db.briefs[u.id][b.id] = b; });
   save();
 }
@@ -222,7 +222,11 @@ async function api(req, res, url) {
   if (p === 'auth/oauth/exchange' && m === 'POST') { const b = await body(req); const o = db.oauth['x:' + sha(String(b.code || ''))]; if (!o || o.exp < Date.now()) return send(res, 400, { error: 'Sign-in link expired.' }); delete db.oauth['x:' + sha(String(b.code))]; const u = db.users[o.uid]; save(); return send(res, 200, { token: newSession(u), user: pub(u), isNew: o.isNew }); }
 
   // --- briefs & places ---
-  if (p === 'briefs' && m === 'GET') { if (!need()) return; return send(res, 200, { briefs: Object.values(db.briefs[user.id] || {}).sort((a, b) => b.updated - a.updated) }); }
+  if (p === 'briefs' && m === 'GET') { if (!need()) return;
+    const mine = db.briefs[user.id] || {}, keep = {}, all = Object.values(mine).sort((a, b) => b.updated - a.updated);
+    for (const b of all) { const k = (b.title || '') + '\u0000' + (b.original || '').trim(); if (!(b.original || '').trim() || !keep[k]) keep[k] = b; else { delete mine[b.id]; dirty = true; } }   // duplicates of the same brief are removed for good
+    if (dirty) save();
+    return send(res, 200, { briefs: Object.values(mine).sort((a, b) => b.updated - a.updated) }); }
   const bm = p.match(/^briefs\/([\w-]{4,40})$/);
   if (bm && m === 'PUT') { if (!need()) return; const b = await body(req); b.id = bm[1]; b.updated = Date.now(); (db.briefs[user.id] = db.briefs[user.id] || {})[b.id] = b; save(); return send(res, 200, { ok: true }); }
   if (bm && m === 'DELETE') { if (!need()) return; delete (db.briefs[user.id] || {})[bm[1]]; save(); return send(res, 200, { ok: true }); }

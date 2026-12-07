@@ -729,6 +729,13 @@
     briefs = await DB.list();
     if (GUEST || !briefs.length) try { const added = await seedDemos(); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
     briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0));
+    { // never show the same brief twice: same id, or the same title with the same request (keep the newest, delete the rest)
+      const seenK = new Set(), seenId = new Set(), dup = [];
+      briefs = briefs.filter(b => { const k = (b.title || '') + '\u0000' + (b.original || '').trim(); const empty = !(b.original || '').trim();
+        if (seenId.has(b.id) || (!empty && seenK.has(k))) { dup.push(b); return false; } seenId.add(b.id); if (!empty) seenK.add(k); return true; });
+      dup.forEach(b => { if (!briefs.some(x => x.id === b.id)) DB.del(b.id).catch(() => {}); });
+      const empties = briefs.filter(b => !(b.original || '').trim() && !b.demo); empties.slice(1).forEach(b => { briefs = briefs.filter(x => x !== b); DB.del(b.id).catch(() => {}); });   // at most one Untitled brief
+    }
     // always open a fresh, empty "Untitled brief" first (reuse an empty one if there is one); the demos sit right below it
     let blank = briefs.find(b => !b.original.trim() && !b.demo); if (!blank) { blank = newBrief(''); } briefs = [blank].concat(briefs.filter(b => b !== blank)); blank.updated = Date.now();
     // a fresh tab opens the empty brief; a reload in the same tab returns to the brief you were working on
