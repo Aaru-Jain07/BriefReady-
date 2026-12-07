@@ -63,7 +63,7 @@
   const PAGE_NAMES = ['home', 'homepage', 'about', 'about us', 'contact', 'contact us', 'services', 'pricing', 'blog', 'gallery', 'portfolio', 'faq', 'shop', 'store', 'checkout', 'cart', 'careers', 'team', 'testimonials', 'menu', 'products', 'product page', 'login', 'signup', 'dashboard', 'privacy policy', 'terms'];
   const FEATURES = [
     ['contact form', /\b(contact|enquiry|inquiry|lead) form\b/i, 3], ['online ordering', /\b(online orders?|order online|ordering|order food)\b/i, 14], ['booking / appointments', /\b(book(ing)?s?|appointment|reservation|scheduling)\b/i, 14],
-    ['online payments', /\b(payments?|razorpay|stripe|paypal|upi|checkout)\b/i, 14], ['user login / accounts', /\b(log ?in|sign ?up|sign ?in|accounts?|registration|otp)\b/i, 12],
+    ['online payments', /\b(payments?(?!\s+(?:after|on|upon|in|terms|will|once|when|is|of|by|before|\d))|razorpay|stripe|paypal|upi|checkout)\b/i, 14], ['user login / accounts', /\b(log ?in|sign ?up|sign ?in|accounts?|registration|otp)\b/i, 12],
     ['search', /\bsearch\b/i, 6], ['live chat / WhatsApp', /\b(live chat|chatbot|whatsapp)\b/i, 5], ['newsletter', /\b(newsletter|mailing list|subscribe)\b/i, 3],
     ['photo gallery', /\bgallery\b/i, 4], ['map / location', /\b(google maps?|map|location)\b/i, 2], ['blog / CMS', /\b(blog|cms|edit (the )?content)\b/i, 8],
     ['admin panel', /\badmin\b/i, 16], ['analytics', /\b(analytics|google analytics|tracking)\b/i, 2], ['multilingual', /\b(multilingual|hindi and english|english and hindi|multiple languages|translation)\b/i, 10],
@@ -174,7 +174,7 @@
       if (d) { deadline = d; add('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', quote(text, dm.index, dm.index + dm[0].length), isDeadline ? 'confirmed' : 'unclear', isDeadline ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d) }); }
     } else {
       const rel = text.match(/\b(by|before|within|in)\s+(next\s+(week|month)|(\d+|one|two|three|four|a)\s+(days?|weeks?|months?)|(this|next)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)|end of (the )?(month|week|year)|diwali|holi|christmas|new year)\b/i);
-      const rel2 = rel || text.match(/\b(tomorrow|today|tonight|this week|next week|kal tak|parso tak|\d+\s*(?:din|days?)\s*(?:me|mein|main|ke andar)|by next \w+)\b/i);
+      const rel2 = rel || text.match(/\b(tomorrow|today|tonight|this week|next week|kal tak|parso tak|\d+\s*(?:din|days?)\s*(?:me|mein|main|ke andar)|by next \w+|(?:next|this|agle|is)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|hafte|mahine)(?:\s+(?:tak|se pehle|ke andar))?|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+tak)\b/i);
       if (rel2) add('deadline', rel2[0], quote(text, rel2.index, rel2.index + rel2[0].length), 'unclear', 'Relative timeframe — the exact date depends on when work starts.');
     }
 
@@ -201,6 +201,12 @@
     for (const m of findAll(text, /\b(?:(content|photos?|images?|pictures?|text|copy|logo|videos?)\s+(?:we|i)\s*(?:will|'ll|shall)?\s*(?:provide|give|send|share|supply|have)|(?:my|our) own (?:photos?|images?|pictures?|content|text|videos?|logo))\b/gi)) {
       if (items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index)) continue;
       add('content', 'Client provides: ' + m[0].replace(/\s+(we|i)\s.*$/i, '').replace(/^(my|our) own /i, ''), quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — client side.', { owner: 'client' });
+    }
+    // Hinglish: "content hum baad me denge", "photos main bhejunga", "hum logo denge"
+    for (const m of findAll(text, /\b(?:(content|photos?|images?|pics?|pictures?|text|copy|logo|videos?)\s+(?:hum|main|mai|me|hamare|apne)\s+(?:\w+\s+){0,2}?|(?:hum|main|mai)\s+(?:\w+\s+){0,2}?(content|photos?|images?|pics?|pictures?|text|copy|logo|videos?)\s+(?:\w+\s+){0,1}?)(denge|dunga|dungi|bhejenge|bhejunga|bhejungi|de denge|bhej denge|provide karenge)\b/gi)) {
+      if (items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index)) continue;
+      const what = (m[1] || m[2]).toLowerCase(); const later = /\b(baad|later|phir)\b/i.test(m[0]);
+      add('content', 'Client provides: ' + what + (later ? ' later' : ''), quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — client side.', { owner: 'client' });
     }
     // products / items to list (a count is scope; a range or "maybe" stays unclear)
     const prod = text.match(/\b(\d{1,4})(?:\s*(?:-|–|to)\s*(\d{1,4}))?\s+(products|items|listings|skus|dishes)\b/i);
