@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady · Command centre</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%2305030c' stroke='%239b4dff' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%2322e5ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=20">
+<link rel="stylesheet" href="assets/css/console.css?v=21">
+</head>
+<body>
+<canvas id="lattice" aria-hidden="true"></canvas>
+<header class="bar">
+  <a class="brand" href="index.html"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 3 57 17v30L32 61 7 47V17z" fill="#0b0718" stroke="#9b4dff" stroke-width="3"/><path d="M36 12 22 36h10l-4 16 16-26H34z" fill="#22e5ff"/></svg><b><span translate="no" class="notranslate">Brief<span class="grad">Ready</span></span></b><span class="mono dim">command centre</span></a>
+  <button class="pal mono" id="palBtn" type="button">⌘K · search or paste</button>
+  <div class="barr">
+    <span class="mono live" id="liveDot" title="Connection">● offline</span>
+    <select class="lang" id="langSel" aria-label="Choose a language"></select>
+    <button class="ibtn" id="sndBtn" type="button" aria-pressed="true" aria-label="Sound">♪</button>
+    <button class="ibtn bell" id="bellBtn" type="button" aria-label="Notifications">🔔<i id="bellN" class="hidden">0</i></button>
+    <button class="kbtn mono gbtn" id="guideBtn" type="button">▶ Guided tour</button><button class="kbtn mono" id="kbBtn" type="button" aria-expanded="false" aria-controls="keysBar">⌨ Shortcuts</button>
+    <button class="btn ghost sm" id="userBtn" type="button">—</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="side" aria-label="Briefs">
+    <button class="btn pri sm" id="newBrief" type="button">+ New brief</button>
+    <input id="briefSearch" type="search" placeholder="Search briefs" aria-label="Search briefs">
+    <ul id="briefList" class="blist"></ul>
+    <div id="sideInsights" class="sideins"></div>
+    <div class="sideft mono" id="storeNote"></div>
+  </aside>
+
+  <main class="work">
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <section class="pane" id="pane"></section>
+  </main>
+
+  <aside class="thread card" aria-label="CLARA and live alerts">
+    <header><span class="kicker">CLARA · thread</span><button class="chip" id="voltOpen" type="button">ask CLARA</button></header>
+    <div class="tlog" id="tlog" role="log" aria-live="polite"></div>
+    <div class="composer"><input id="cIn" type="text" data-i18n-ph="cc_ask" placeholder="Ask CLARA…" aria-label="Message CLARA"><button class="ibtn" id="cMic" type="button" aria-label="Speak">🎙</button><button class="ibtn" id="cSend" type="button" aria-label="Send">➤</button></div>
+  </aside>
+</div>
+
+<footer class="keys mono hidden" id="keysBar">1–9 tabs · / ask CLARA · Ctrl+K command menu · j/k move between items · Enter open · hold A to approve · Esc close</footer>
+<div id="drawer" class="drawer card hidden" role="dialog" aria-modal="false" aria-label="Evidence"></div>
+
+<script src="assets/js/i18n.js?v=20"></script>
+<script src="assets/js/engine.js?v=22"></script>
+<script src="assets/js/tx.js?v=20"></script>
+<script src="assets/js/fx.js?v=20"></script>
+<script src="assets/js/robot.js?v=20"></script>
+<script src="assets/js/cities.js?v=20"></script>
+<script src="assets/js/doctpl.js?v=20"></script>
+<script src="assets/js/console.js?v=21"></script>
+</body>
+</html>
