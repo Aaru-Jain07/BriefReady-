@@ -152,7 +152,7 @@ Give the client their own link, then follow everything they do from the Client q
 
 **How to use it**
 
-1. On Client questions, scroll to "Client workspace" and press "Create client workspace link" (Demo 4 already has one).
+1. Open the ◎ Client tab (next to Client questions) and press "Create client workspace link". A red badge on the tab counts new answers, messages, change requests and payment claims (Demo 4 already has one).
 2. Send it with "Copy link" or "Send on WhatsApp". Press "Open as the client ↗" to see their side.
 3. Watch the status: opened (how many times), answered, and the line-by-line review (agreed / questions / changes).
 4. "The client asked about these lines" lists their questions and change notes.

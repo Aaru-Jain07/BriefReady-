@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const { el, api, ping, store, SFX, RM } = window.FX; const I = window.I18N; const t = I.t;
-  I.init(); I.bindSelect(document.getElementById('langSel')); FX.cursor(); FX.magnetic();
+  I.init(); I.bindSelect(document.getElementById('langSel')); FX.magnetic();
 
   // ================= THE SCENE: the brief desk =================
   // Messy client requests float as paper cards. Your cursor is a clarity lens: under it every card shows

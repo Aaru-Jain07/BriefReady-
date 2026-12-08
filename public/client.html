@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BriefReady · Your project workspace</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=24">
+<link rel="stylesheet" href="assets/css/common.css?v=25">
 <style>
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#1d0f45 0%,#05030c 60%)}
 body,textarea,button{font-family:var(--script-font,) "Space Grotesk","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali","Noto Sans Gujarati",system-ui,sans-serif}
@@ -50,14 +50,46 @@ section.card{margin-top:16px}
 .thread li{max-width:80%;padding:8px 12px;border:1px solid var(--line2)}.thread li.client{align-self:flex-end;border-color:var(--c,#22d3ee)}.thread li small{display:block;font:11px var(--mono);color:var(--dim,#99a);margin-bottom:2px}
 #msgs textarea{width:100%;min-height:60px;background:#05030c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
 @media (max-width:560px){.track li{font-size:10px}}
+/* v25: stepper — one section at a time, progress always visible */
+.stepper{position:sticky;top:0;z-index:5;margin:16px -16px 0;padding:10px 16px;background:linear-gradient(180deg,#07041299 0,#070412f2 30%);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.stepper::-webkit-scrollbar{display:none}
+@media (min-width:561px){.stepper{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));overflow:visible}nav.stepper>button{white-space:normal;text-align:left;line-height:1.2;font-size:12.5px;padding:6px 10px}}
+.stepper button{flex:1 0 auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--line2);background:#05030c;color:var(--dim,#aab);font:600 13px var(--disp);cursor:pointer;white-space:nowrap;transition:border-color .25s,color .25s,background .25s,transform .25s cubic-bezier(.22,1,.36,1)}
+.stepper button i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);font:600 11px var(--mono);font-style:normal;flex:none}
+.stepper button.done{color:var(--ok,#3ddc97)}.stepper button.done i{background:var(--ok,#3ddc97);border-color:transparent;color:#05030c}
+.stepper button.wait i{border-color:var(--warn,#f5b041);color:var(--warn,#f5b041)}
+.stepper button[aria-current=step]{border-color:var(--c,#22d3ee);color:#fff;background:#22e5ff14}.stepper button[aria-current=step] i{border-color:var(--c,#22d3ee);box-shadow:0 0 0 3px #22e5ff33}
+.stepper button b{font:700 10px var(--mono);background:var(--bad,#ff5d73);color:#fff;border-radius:9px;padding:1px 6px}
+.stepper button:hover{border-color:var(--c,#22d3ee)}
+.steps section.card{display:none}.steps section.card.onstep{display:block;animation:stin .45s cubic-bezier(.22,1,.36,1)}
+@keyframes stin{from{opacity:0;transform:translate3d(0,14px,0)}}
+.stepnav{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.stepnav .btn{min-height:46px}
+.bank{border:1px dashed var(--line2);padding:10px 12px;margin:10px 0 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bank code{font:13px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--ink,#fff)}
+.bank small{display:block;font:11px var(--mono);color:var(--dim,#99a);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:560px){
+  main{padding:6px 12px 90px}h1{font-size:28px}
+  section.card{padding:16px 14px}
+  .ln .acts{display:grid;grid-template-columns:repeat(3,1fr)}.ln .acts .chip{min-height:44px;justify-content:center}
+  .qrow .chip,.qrow .btn{min-height:42px}
+  .thread li{max-width:92%}
+  .pay .qrow{display:grid;grid-template-columns:1fr 1fr}.pay .inp{max-width:none;grid-column:1/-1}
+  .stepper{margin:12px -12px 0;padding:8px 12px}.stepper button{flex:0 0 auto;padding:6px 10px;font-size:12px}
+  body{padding-bottom:72px}
+  .stepnav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#070412f2;border-top:1px solid var(--line);flex-wrap:nowrap}
+  .stepnav .btn{flex:1;justify-content:center;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.steps section.card.onstep{animation:none}}
 </style>
 </head>
 <body>
 <div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
 <main id="app"><p class="dim">Loading your workspace…</p></main>
-<script src="assets/js/i18n.js?v=24"></script>
-<script src="assets/js/tx.js?v=24"></script>
-<script src="assets/js/fx.js?v=24"></script>
+<p class="mono" style="text-align:center;font-size:11px;color:var(--mute);padding:0 16px 24px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a> · nothing in this workspace is shared with anyone but you and your freelancer</p>
+<script src="assets/js/i18n.js?v=25"></script>
+<script src="assets/js/tx.js?v=25"></script>
+<script src="assets/js/fx.js?v=25"></script>
 <script>
 {
   const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));
@@ -123,6 +155,8 @@ section.card{margin-top:16px}
       s5: '5 · પેમેન્ટ', s5help: 'દરેક હપ્તો યુપીઆઈથી ભરો, પછી રેફરન્સ નંબર લખો જેથી ફ્રીલાન્સર પુષ્ટિ કરી શકે.', payUpi: 'યુપીઆઈથી ચૂકવો', paidBtn: 'મેં પેમેન્ટ કરી દીધું', refPh: 'યુપીઆઈ / બેંક રેફરન્સ નંબર', sendRef: 'મોકલો', due: 'તારીખ', pst: { none: 'હજુ પેમેન્ટ નથી થયું', claimed: 'પુષ્ટિની રાહ', confirmed: '✓ પેમેન્ટ મળી ગયું', not_received: 'હજુ મળ્યું નથી — તપાસો' },
       s6: '6 · સંદેશા', s6help: 'ફ્રીલાન્સર સાથે અહીં જ વાત કરો — બધું બ્રીફ સાથે રહેશે.', msgPh: 'સંદેશ લખો…', sendMsg: 'મોકલો', you: 'તમે', them: 'ફ્રીલાન્સર', noMsgs: 'હજુ કોઈ સંદેશ નથી.' }
   };
+  const BT = { en: ['Or pay by bank transfer (NEFT / IMPS)', 'Copy', 'Copied'], hi: ['या बैंक ट्रांसफ़र से भुगतान करें (NEFT / IMPS)', 'कॉपी करें', 'कॉपी हो गया'], mr: ['किंवा बँक ट्रान्सफरने पैसे भरा (NEFT / IMPS)', 'कॉपी करा', 'कॉपी झालं'], ta: ['அல்லது வங்கிப் பரிமாற்றம் மூலம் செலுத்துங்கள் (NEFT / IMPS)', 'நகலெடு', 'நகலெடுக்கப்பட்டது'], bn: ['অথবা ব্যাংক ট্রান্সফারে পেমেন্ট করুন (NEFT / IMPS)', 'কপি করুন', 'কপি হয়েছে'], gu: ['અથવા બેંક ટ્રાન્સફરથી ચૂકવો (NEFT / IMPS)', 'કૉપિ કરો', 'કૉપિ થયું'] };
+  let step = null;
   const STAGES = ['needs_answers', 'in_review', 'agreed', 'in_progress', 'delivered'];
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   let J = null, L = S.en, lc = 'en', flash = {}; const draft = {};
@@ -180,7 +214,8 @@ section.card{margin-top:16px}
     // 5 · payments
     if (J.pay && J.pay.items.length) { const cur = J.pay.currency, fmt = n => (cur === 'INR' ? '₹' : cur + ' ') + Math.round(n).toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US');
       const upi = it => 'upi://pay?pa=' + encodeURIComponent(J.pay.upi) + '&pn=' + encodeURIComponent(J.pay.name || 'Freelancer') + '&am=' + it.amount + '&cu=INR&tn=' + encodeURIComponent((J.title + ' · ' + it.label).slice(0, 60));
-      app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s5 }), el('p', { class: 'dim', text: L.s5help }), el('ul', { class: 'pays' }, J.pay.items.map(it => { const st = (J.payments[it.label] || {}).status || 'none'; const ref = el('input', { class: 'inp', placeholder: L.refPh, 'aria-label': L.refPh, hidden: true }), perr = el('p', { class: 'err', role: 'alert' });
+      const bt = BT[lc] || BT.en; const bank = J.pay.bank ? el('div', { class: 'bank' }, el('div', null, el('small', { text: bt[0] }), el('code', { class: 'notranslate', translate: 'no', text: J.pay.bank })), el('button', { class: 'chip', type: 'button', text: bt[1], onclick: e => { navigator.clipboard && navigator.clipboard.writeText(J.pay.bank).then(() => { e.target.textContent = bt[2]; }); } })) : null;
+      app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s5 }), el('p', { class: 'dim', text: L.s5help }), bank, el('ul', { class: 'pays' }, J.pay.items.map(it => { const st = (J.payments[it.label] || {}).status || 'none'; const ref = el('input', { class: 'inp', placeholder: L.refPh, 'aria-label': L.refPh, hidden: true }), perr = el('p', { class: 'err', role: 'alert' });
         const send2 = el('button', { class: 'chip', type: 'button', text: L.sendRef, hidden: true, onclick: async () => { perr.textContent = ''; try { const j = await api('paid', { label: it.label, ref: ref.value }); J.payments[it.label] = j.payment; render(); } catch (x) { perr.textContent = L.couldNot + x.message; } } });
         return el('li', { class: 'pay ' + st }, el('div', null, el('b', { text: it.label }), el('span', { class: 'amt', text: fmt(it.amount) }), el('small', { text: L.due + ' ' + it.due + ' · ' + L.pst[st] })),
           st === 'confirmed' || st === 'claimed' ? null : el('div', { class: 'qrow' }, J.pay.upi && cur === 'INR' ? el('a', { class: 'btn sm', href: upi(it), text: L.payUpi }) : null, el('button', { class: 'chip', type: 'button', text: L.paidBtn, onclick: () => { ref.hidden = false; send2.hidden = false; ref.focus(); } }), ref, send2), perr); }))));
@@ -190,7 +225,34 @@ section.card{margin-top:16px}
     const mta = el('textarea', { placeholder: L.msgPh, 'aria-label': L.msgPh }); mta.value = draft.msg || ''; mta.addEventListener('input', () => { draft.msg = mta.value; }); const merr = el('p', { class: 'err', role: 'alert' });
     app.appendChild(el('section', { class: 'card', id: 'msgs' }, el('h2', { text: L.s6 }), el('p', { class: 'dim', text: L.s6help }), thread, mta, merr, el('button', { class: 'btn', type: 'button', text: L.sendMsg, onclick: async () => { const text = mta.value.trim(); if (!text) return; try { const j = await api('msg', { text }); J.thread.push(j.msg); draft.msg = ''; render(); document.getElementById('msgs').scrollIntoView({ block: 'end' }); } catch (x) { merr.textContent = L.couldNot + x.message; } } })));
     requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
+    stepper();
   }
+  // one section at a time: a sticky stepper shows where the client is and what is done; Back / Next move between steps
+  function stepper() {
+    const KS = ['s1', 's2', 's3', 's4', 's5', 's6'];
+    const secs = [...app.querySelectorAll('section.card')].map(sec => ({ sec, k: KS.find(k => L[k] === (sec.querySelector('h2') || {}).textContent) })).filter(x => x.k);
+    if (secs.length < 2) return;
+    const agreed = J.lines.length && J.lines.every(l => (J.reviews[l.slot] || {}).v === 'agree');
+    const pendingCh = J.changes.filter(c => c.status === 'pending').length;
+    const payAll = J.pay && J.pay.items.length && J.pay.items.every(it => ((J.payments[it.label] || {}).status) === 'confirmed');
+    const payWait = J.pay && J.pay.items.some(it => ((J.payments[it.label] || {}).status) === 'claimed');
+    const fromThem = J.thread.filter(m => m.from !== 'client').length, seenKey = 'br_seen_' + tok; let seen = 0; try { seen = +localStorage.getItem(seenKey) || 0; } catch (e) {}
+    const ST = { s1: J.answered ? 'done' : '', s2: agreed ? 'done' : '', s3: pendingCh ? 'wait' : J.changes.length ? 'done' : '', s4: J.signed && !J.signed.stale ? 'done' : '', s5: payAll ? 'done' : payWait ? 'wait' : '', s6: '' };
+    // land on the first step that still needs the client
+    const order = secs.map(x => x.k); const firstOpen = order.find(k => ({ s1: !J.answered, s2: !agreed, s4: !(J.signed && !J.signed.stale) && J.ready, s5: J.signed && !payAll })[k]);
+    if (!step || !order.includes(step)) step = firstOpen || (J.answered ? 's2' : order[0]);
+    if (step === 's6') { seen = fromThem; try { localStorage.setItem(seenKey, String(seen)); } catch (e) {} }
+    app.classList.add('steps');
+    const bar = el('nav', { class: 'stepper', 'aria-label': 'Steps' }, secs.map((x, i) => { const name = L[x.k].replace(/^\d+\s*·\s*/, ''), st = ST[x.k];
+      const unread = x.k === 's6' && fromThem > seen ? el('b', { text: String(fromThem - seen) }) : null;
+      return el('button', { type: 'button', class: st, 'aria-current': x.k === step ? 'step' : null, onclick: () => go(x.k) }, el('i', { text: st === 'done' ? '✓' : st === 'wait' ? '…' : String(i + 1) }), name, unread); }));
+    secs[0].sec.before(bar);
+    secs.forEach((x, i) => { x.sec.classList.toggle('onstep', x.k === step); if (x.k !== step) return;
+      const prev = secs[i - 1], next = secs[i + 1], nm = y => y ? L[y.k].replace(/^\d+\s*·\s*/, '') : '';
+      x.sec.appendChild(el('div', { class: 'stepnav' }, prev ? el('button', { class: 'btn ghost', type: 'button', text: '← ' + nm(prev), onclick: () => go(prev.k) }) : el('span'), next ? el('button', { class: 'btn', type: 'button', text: nm(next) + ' →', onclick: () => go(next.k) }) : null)); });
+    const cb = bar.querySelector('[aria-current=step]'); if (cb) requestAnimationFrame(() => cb.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  }
+  function go(k) { step = k; flash = {}; render(); const b = app.querySelector('.stepper'); if (b && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' }); }
   function fileItem(f) { const url = 'api/portal/' + encodeURIComponent(tok) + '/file/' + f.id; return el('li', null, f.voice ? el('span', null, '🎙 ' + L.voiceNote + ' ', el('audio', { controls: true, src: url, preload: 'none' })) : el('a', { href: url, target: '_blank', rel: 'noopener', text: '📎 ' + f.name }), el('small', { class: 'dim', text: ' · ' + Math.round(f.size / 1024) + ' KB · ' + L.sentFile })); }
   function upload(blob, name, type, q, isVoice, list, err) { err.textContent = ''; if (blob.size > 520000) return (err.textContent = L.tooBig);
     const r = new FileReader(); r.onload = async () => { try { const j = await api('attach', { name, type: type || blob.type, data: String(r.result).split(',')[1] || '', q, voice: isVoice }); J.files.push(j.file); list.appendChild(fileItem(j.file)); } catch (x) { err.textContent = L.couldNot + x.message; } }; r.readAsDataURL(blob); }

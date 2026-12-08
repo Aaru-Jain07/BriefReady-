@@ -5,7 +5,7 @@
   'use strict';
   const { el, api, ping, store, SFX, RM, toast } = window.FX; const E = window.SpecEngine; const I = window.I18N; const t = I.t;
   const $ = id => document.getElementById(id);
-  I.init(); I.bindSelect($('langSel')); FX.cursor(); FX.magnetic();
+  I.init(); I.bindSelect($('langSel')); FX.magnetic();
   // No account needed: anyone opening the link gets a guest workspace in this browser (judges, first-time visitors).
   let sess = store.get('session', null);
   if (!sess) sess = { name: 'Guest', email: 'guest@this-browser', token: '', mode: 'guest' };
@@ -84,10 +84,27 @@
   $('userBtn').addEventListener('click', () => {
     const m = el('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card' },
       el('p', { class: 'kicker', text: 'Account' }), el('p', null, el('b', { text: sess.name || '' }), el('br'), el('span', { class: 'dim', text: sess.email + ' · ' + (sess.mode || 'device') })),
-      el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', text: 'Replay the tour', onclick: () => { m.remove(); tour(true); } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Sign out', onclick: async () => { try { await api('auth/logout', {}); } catch (e) {} store.set('session', null); location.href = 'signin.html'; } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: () => m.remove() }))));
+      el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', text: 'Replay the tour', onclick: () => { m.remove(); tour(true); } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Sign out', onclick: async () => { try { await api('auth/logout', {}); } catch (e) {} store.set('session', null); location.href = 'signin.html'; } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: () => m.remove() })),
+      GUEST ? null : dataBox(() => m.remove())));
     document.body.appendChild(m);
   });
 
+  // your data: export everything, or delete the account and everything with it
+  function dataBox(close) {
+    const err = el('p', { class: 'err', role: 'alert' }), conf = el('input', { class: 'inp', placeholder: 'Type ' + sess.email + ' to confirm', 'aria-label': 'Type your email to confirm deletion', autocomplete: 'off' });
+    const del = el('div', { class: 'stack danger', style: 'display:none' }, el('p', { class: 'note warn', text: 'This deletes your account, every brief, every client workspace link and every file clients sent you. It cannot be undone. Export first if you want a copy.' }), conf, err,
+      el('button', { class: 'btn sm bad', type: 'button', text: 'Delete my account permanently', onclick: async () => { err.textContent = '';
+        if (conf.value.trim().toLowerCase() !== String(sess.email).toLowerCase()) return (err.textContent = 'Type your email address exactly to confirm.');
+        try { if (acct) await api('account/delete', { confirm: conf.value }); else Object.keys(localStorage).filter(k => k.startsWith('ss_')).forEach(k => localStorage.removeItem(k));
+          store.set('session', null); location.href = 'index.html?deleted=1'; } catch (x) { err.textContent = x.message; } } }));
+    return el('div', { class: 'stack', style: 'margin-top:14px;border-top:1px solid var(--line);padding-top:12px' }, el('p', { class: 'kicker', text: 'Your data' }),
+      el('p', { class: 'dim', style: 'margin:0', text: 'Download everything BriefReady keeps about you, or delete it all.' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', text: '⇩ Export my data', onclick: async () => {
+          try { const data = acct ? await api('account/export') : { exportedAt: new Date().toISOString(), user: { name: sess.name, email: sess.email, mode: 'device' }, briefs };
+            download('briefready-data-' + E.ymd(new Date()) + '.json', JSON.stringify(data, null, 2), 'application/json'); toast('Your data was downloaded', 'ok'); } catch (x) { toast('Export failed: ' + x.message, 'warn'); } } }),
+        el('button', { class: 'btn ghost sm', type: 'button', text: 'Delete account…', onclick: () => { const show = del.style.display === 'none'; del.style.display = show ? '' : 'none'; if (show) conf.focus(); } })),
+      del, el('p', { class: 'mono dim', style: 'font-size:11px;margin:0' }, el('a', { href: 'privacy.html', text: 'Privacy' }), ' · ', el('a', { href: 'terms.html', text: 'Terms' }), ' · ', el('a', { href: 'refund.html', text: 'Refunds' })));
+  }
   // ---------------- analysis ----------------
   let lastAI = null;
   async function analyze(opts) {
@@ -119,14 +136,15 @@
   function loadSample(k) { if (!cur) return; cur.original = E.SAMPLES[k]; cur.answers = ''; cur.versions = []; cur.title = 'Sample · ' + k; tab = 0; analyze(); }
 
   // ---------------- tabs ----------------
-  const TABS = [['cc_analyze', 'Analyze'], ['cc_brief', 'Brief'], ['cc_questions', 'Questions'], [null, 'Timeline & effort'], [null, 'Proposal & invoice'], ['cc_map', 'Map'], ['cc_ledger', 'Change log'], [null, 'Sign-off'], ['cc_lab', 'Test lab']];
+  const TABS = [['cc_analyze', 'Analyze'], ['cc_brief', 'Brief'], ['cc_questions', 'Questions'], [null, 'Timeline & effort'], [null, 'Proposal & invoice'], ['cc_map', 'Map'], ['cc_ledger', 'Change log'], [null, 'Sign-off'], ['cc_lab', 'Test lab'], [null, 'Client']];
+  let clientBadge = 0;
   let moreOpen = store.get('moreTools', false);
-  function renderTabs() { const n = $('tabs'); n.textContent = ''; const showAll = moreOpen || tab > 2;
-    TABS.forEach(([k, d], i) => { if (i > 2 && !showAll) return; n.appendChild(el('button', { role: 'tab', type: 'button', class: i > 2 ? 'xtra' : '', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d)); if (i === 2) n.appendChild(el('button', { type: 'button', class: 'moretabs', 'aria-expanded': String(showAll), onclick: () => { moreOpen = !showAll; store.set('moreTools', moreOpen); if (!moreOpen && tab > 2) tab = 0; render(); } }, showAll ? 'Fewer tools ▴' : 'More tools ▾ (' + (TABS.length - 3) + ')')); }); }
+  function renderTabs() { const n = $('tabs'); n.textContent = ''; const showAll = moreOpen || (tab > 2 && tab !== 9);
+    [0, 1, 2, 9, 3, 4, 5, 6, 7, 8].forEach(i => { const [k, d] = TABS[i]; if (i > 2 && i !== 9 && !showAll) return; if (i === 9) { n.appendChild(el('button', { role: 'tab', type: 'button', class: 'ctab', 'aria-selected': String(tab === 9), onclick: () => go(9) }, el('i', { text: '◎' }), 'Client', clientBadge ? el('b', { class: 'tbadge', 'aria-label': clientBadge + ' new', text: String(clientBadge) }) : null)); } else n.appendChild(el('button', { role: 'tab', type: 'button', class: i > 2 ? 'xtra' : '', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d)); if (i === 9) n.appendChild(el('button', { type: 'button', class: 'moretabs', 'aria-expanded': String(showAll), onclick: () => { moreOpen = !showAll; store.set('moreTools', moreOpen); if (!moreOpen && tab > 2 && tab !== 9) tab = 0; render(); } }, showAll ? 'Fewer tools ▴' : 'More tools ▾ (' + (TABS.length - 4) + ')')); }); }
   function go(i) { tab = i; store.set('tab', i); selIdx = -1; render(); SFX.tone(i, .12); }
-  const WHAT = { 3: 'Checks if the deadline is realistic (working days, weekends, public holidays) and lets you choose how many hours to quote.', 4: 'Turns the brief into a priced proposal with GST, payment milestones and a scan-to-pay UPI code.', 5: 'Shows where your client is and the best times for a call when you are both working.', 6: 'After the client signs, paste any new request here. It tells you if it is extra work and keeps a tamper-proof log of hours.', 7: 'Approve the agreed brief. The approval gets a fingerprint, so anyone can later check that nothing changed.', 8: 'Proof the engine works: ' + E.CORPUS.length + ' test requests in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati run live. Try typing a detail the client never said and watch it get blocked.' };
-  function render() { renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('p', { text: 'Create a brief to begin.' }));
-    if (WHAT[tab]) p.appendChild(el('p', { class: 'whatis', text: WHAT[tab] })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab][tab](p); I.apply(p); renderSide(); }
+  const WHAT = { 9: 'Everything your client does on their link, in one place: answers, line-by-line review, change requests, files and voice notes, their signature, payments and messages.', 3: 'Checks if the deadline is realistic (working days, weekends, public holidays) and lets you choose how many hours to quote.', 4: 'Turns the brief into a priced proposal with GST, payment milestones and a scan-to-pay UPI code.', 5: 'Shows where your client is and the best times for a call when you are both working.', 6: 'After the client signs, paste any new request here. It tells you if it is extra work and keeps a tamper-proof log of hours.', 7: 'Approve the agreed brief. The approval gets a fingerprint, so anyone can later check that nothing changed.', 8: 'Proof the engine works: ' + E.CORPUS.length + ' test requests in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati run live. Try typing a detail the client never said and watch it get blocked.' };
+  function render() { renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('div', { class: 'card startcard' }, el('h2', { text: 'No brief open' }), el('p', { class: 'dim', text: 'Create a brief to begin.' }), el('button', { class: 'btn pri', type: 'button', text: '+ New brief', onclick: () => $('newBrief').click() })));
+    if (WHAT[tab]) p.appendChild(el('p', { class: 'whatis', text: WHAT[tab] })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab, paneClient][tab](p); I.apply(p); renderSide(); }
 
   const pill = s => el('span', { class: 'pill ' + s, text: t('st_' + s) });
   function gauge(label, val, inv, suffix, shown, tip) { const good = inv ? 100 - val : val; const col = good > 70 ? 'var(--ok)' : good > 40 ? 'var(--warn)' : 'var(--bad)'; const g = el('div', { class: 'g', title: tip || null }, el('b', { text: shown != null ? shown : val + (suffix || '') }), el('span', { text: label }), tip ? el('small', { class: 'gtip', text: tip }) : null, el('div', { class: 'bar2' }, el('i', { style: 'width:0;background:' + col }))); requestAnimationFrame(() => { g.querySelector('i').style.width = val + '%'; }); return g; }
@@ -146,19 +164,27 @@
     const cname = el('input', { class: 'inp', placeholder: 'Client name', 'aria-label': 'Client name', value: cur.client.name || '' }); cname.addEventListener('input', () => { cur.client.name = cname.value; persist(); });
     const place = placeSelect(cur.client.place, v => { cur.client.place = v; persist(); });
     const samples = el('div', { class: 'row' }, el('span', { class: 'mono dim', text: 'samples:' }), Object.keys(E.SAMPLES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => loadSample(k) })));
-    p.appendChild(el('ol', { class: 'flow' }, [['Paste a client request', 'or pick a sample'], ['Press Analyze', 'rules engine, in seconds'], ['Review the labels', 'Confirmed · Unclear · Missing'], ['Edit the brief', 'tab 2 · click any value'], ['Copy the questions', 'tab 3 · send to the client']].map(([a, b], i) => el('li', { class: (i === 0 && !cur.original.trim()) || (i === 1 && cur.original.trim() && !res) || (i === 2 && res) ? 'on' : res && i < 2 ? 'done' : '' }, el('b', { text: a }), el('small', { text: b })))));
+    if (!res && !cur.original.trim()) p.appendChild(el('div', { class: 'card startcard' },
+      el('div', null, el('p', { class: 'kicker', text: 'New brief · start here' }), el('h2', { text: 'Paste what the client sent. Get a brief you can sign.' }),
+        el('p', { class: 'dim', text: 'WhatsApp, email or a voice note, in English, Hinglish, Hindi, Marathi, Tamil, Bengali or Gujarati. Nothing gets invented: every line quotes the client.' })),
+      el('div', { class: 'startopts' },
+        el('button', { class: 'sopt', type: 'button', onclick: () => { const t2 = $('reqIn'); if (t2) { t2.focus(); t2.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } }, el('b', { text: '✎ Paste a request' }), el('small', { text: 'Analysed the moment you paste' })),
+        el('button', { class: 'sopt', type: 'button', onclick: pickFile }, el('b', { text: '⇪ Import a chat or email' }), el('small', { text: 'WhatsApp export, .eml or .txt' })),
+        el('button', { class: 'sopt', type: 'button', onclick: () => loadSample(Object.keys(E.SAMPLES)[0]) }, el('b', { text: '▶ Try a sample' }), el('small', { text: 'See a full result in one click' })),
+        el('button', { class: 'sopt', type: 'button', onclick: () => $('guideBtn').click() }, el('b', { text: '◎ 2-minute tour' }), el('small', { text: 'Every step, guided' })))));
+    if (!res) p.appendChild(el('ol', { class: 'flow' }, [['Paste a client request', 'or pick a sample'], ['Press Analyze', 'rules engine, in seconds'], ['Review the labels', 'Confirmed · Unclear · Missing'], ['Edit the brief', 'tab 2 · click any value'], ['Copy the questions', 'tab 3 · send to the client']].map(([a, b], i) => el('li', { class: (i === 0 && !cur.original.trim()) || (i === 1 && cur.original.trim() && !res) || (i === 2 && res) ? 'on' : res && i < 2 ? 'done' : '' }, el('b', { text: a }), el('small', { text: b })))));
     p.appendChild(el('div', { class: 'card stack' }, el('div', { class: 'row' }, el('span', { class: 'kicker', 'data-i18n': 'original' }), samples), ta,
       el('div', { class: 'row' }, cname, place, mic, el('button', { class: 'btn ghost', type: 'button', text: 'Import file', title: 'WhatsApp chat export, email (.eml) or text — or drop a file anywhere', onclick: pickFile }), el('button', { class: 'btn pri mag', type: 'button', 'data-i18n': 'cc_analyze', onclick: () => analyze({ version: 'edited request' }) })),
       el('p', { class: 'mono dim', text: (acct || GUEST) && cfg.llm ? 'AI proposals ON (' + cfg.llm + ') — every proposal must quote the request word for word, or the Assumption Firewall blocks it.' : 'Rules engine in your browser · instant · every label quotes the request, nothing is invented.' })));
     if (!res) return;
     const r = res; const g = el('div', { class: 'gauges' }, gauge(t('cc_clarity'), r.scores.clarity, false, '', null, 'How much of the project is actually decided (0–100)'), gauge('Scope risk', r.scores.scopeRisk, true, '', null, 'Chance the work grows beyond what was agreed'), gauge('Timeline risk', r.scores.timeRisk, true, '', null, 'Chance the deadline is unclear or too tight'), gauge('Money risk', r.scores.moneyRisk, true, '', null, 'Chance of a budget or payment disagreement'));
+    p.appendChild(el('div', { class: 'card nextbar', style: 'margin-top:14px' }, el('span', null, el('b', { text: 'Draft brief ready. ' }), ['confirmed', 'unclear', 'missing'].map(st => r.items.filter(i => i.status === st).length + ' ' + st).join(' · ') + ' · ' + r.questions.length + ' questions'),
+      el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', text: 'Edit the brief →', onclick: () => go(1) }), el('button', { class: 'btn', type: 'button', text: 'Client questions →', onclick: () => go(2) }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy full draft brief', onclick: () => copy(fullDraft()) }))));
     p.appendChild(el('div', { style: 'margin-top:14px' }, g));
     if (r.lang && r.lang.code !== 'en') p.appendChild(langNote(r.lang));
     if ((r.conflicts || []).length) p.appendChild(conflictBox(r));
     if ((r.updates || []).length) p.appendChild(updatesBox(r));
     if ((cur.answerIssues || []).length) p.appendChild(el('p', { class: 'note warn', style: 'margin-top:12px' }, '⚠ ' + cur.answerIssues.length + ' client answer(s) were too vague or unusual to confirm. ', el('button', { class: 'link chip', type: 'button', text: 'See them in Questions →', onclick: () => go(2) })));
-    p.appendChild(el('div', { class: 'card nextbar' }, el('span', null, el('b', { text: 'Draft brief ready. ' }), ['confirmed', 'unclear', 'missing'].map(st => r.items.filter(i => i.status === st).length + ' ' + st).join(' · ') + ' · ' + r.questions.length + ' questions'),
-      el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', text: 'Edit the brief →', onclick: () => go(1) }), el('button', { class: 'btn', type: 'button', text: 'Client questions →', onclick: () => go(2) }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy full draft brief', onclick: () => copy(fullDraft()) }))));
     if (lastAI && !lastAI.error) p.appendChild(el('p', { class: 'note ok', text: 'AI via ' + lastAI.provider + ': ' + lastAI.accepted + ' proposal(s) verified against the request, ' + lastAI.blocked + ' blocked by the Assumption Firewall (see Lab).' }));
     if (lastAI && lastAI.error) p.appendChild(el('p', { class: 'note warn', text: 'AI proposals unavailable (' + lastAI.error + ') — rules engine result shown.' }));
     p.appendChild(el('div', { class: 'card', style: 'margin-top:14px' }, el('p', { class: 'kicker', text: 'Original wording · click a highlight for its evidence' }), highlighted(r, openDrawer),
@@ -171,7 +197,9 @@
         return w; }))); });
     p.appendChild(cols);
     const flags = E.redFlags(r.original), hidden = E.hiddenReqs(r, placeOf(cur.client.place).cc);
-    p.appendChild(el('div', { class: 'grid2', style: 'margin-top:14px' },
+    const more = el('details', { class: 'morechecks', open: flags.length ? true : null }, el('summary', null, el('b', { text: 'More checks' }), el('span', { class: 'mono dim', text: ' · ' + flags.length + ' red flag' + (flags.length === 1 ? '' : 's') + ' for you · ' + hidden.length + ' things clients usually forget' })));
+    p.appendChild(more);
+    more.appendChild(el('div', { class: 'grid2', style: 'margin-top:12px' },
       el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Red flags for you · ' + flags.length }), flags.length ? el('ul', { class: 'chk' }, flags.map(f => el('li', { class: (cur.handled || {})[f.title] ? 'handled' : '' }, tick(f.title, 'addressed'), el('span', null, el('b', { class: 'bad', text: '⚠ ' + f.title }), el('q', { class: 'notranslate', text: ' “' + f.quote + '”' }), el('small', { class: 'dim', style: 'display:block', text: f.advice }))))) : el('p', { class: 'dim', text: 'No risky terms found in this request.' })),
       el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Usually needed — not in the request (suggestions, never Confirmed)' }), el('ul', { class: 'chk' }, hidden.map(h => el('li', { class: (cur.handled || {})[h.title] ? 'handled' : '' }, tick(h.title, 'handled'), el('span', null, el('b', { text: h.title }), el('small', { class: 'dim', style: 'display:block', text: h.why }), el('button', { class: 'chip', type: 'button', text: '+ add question', onclick: () => { cur.extraQs = (cur.extraQs || []).filter(x => x !== h.q).concat([h.q]); persist(); toast('Added to client questions', 'ok'); } }))))))));
   }
@@ -189,7 +217,7 @@
         el('button', { class: 'chip', type: 'button', text: '✓ This one is final', onclick: () => confirmFromTick(c.label, m.quote.text, 'contradiction resolved: ' + c.label, c.slot) })))))));
   }
   function updatesBox(r) {
-    return el('div', { class: 'card', style: 'margin-top:12px' }, el('p', { class: 'kicker', text: '↻ Updated by the client\'s answers · ' + r.updates.length }),
+    return el('div', { class: 'card updbox', style: 'margin-top:12px' }, el('p', { class: 'kicker', text: '↻ Updated by the client\'s answers · ' + r.updates.length }),
       el('ul', { class: 'chk' }, r.updates.map(u => el('li', null, el('span', null, el('b', { text: u.label + ': ' }), el('s', { class: 'dim notranslate', text: u.from.map(f => f.quote.text).join(', ') }), ' → ', el('b', { class: 'ok notranslate', text: u.to.quote.text }), el('small', { class: 'dim', style: 'display:block', text: 'The newer answer wins; the old value stays here as history.' }))))));
   }
   const SRC = { rules: 'the request', client: 'client\'s answer', ai: 'AI, verified', you: 'client confirmed' };
@@ -279,15 +307,34 @@
           el('a', { class: 'btn ghost', href: 'https://wa.me/?text=' + encodeURIComponent(msg()), target: '_blank', rel: 'noopener', text: 'Open in WhatsApp', onclick: e => { e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent(shown()); } }),
           el('a', { class: 'btn ghost', href: 'mailto:?subject=' + encodeURIComponent('A few questions before we start') + '&body=' + encodeURIComponent(msg()), text: 'Open in email' })))),
       el('div', { class: 'grid2', style: 'margin-top:14px' },
-        el('div', { class: 'card stack' }, portalBox(allQ.filter((q, i) => pick[i] !== false)), el('p', { class: 'kicker', text: 'Client answers loop' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client answers' }).then(() => { const n = (cur.answerIssues || []).length; if (n) toast(n + ' answer(s) need a clearer answer — not marked as confirmed', 'warn'); }); } }), answerIssuesBox()),
+        el('div', { class: 'card stack' }, el('div', { class: 'note ok row', style: 'justify-content:space-between' }, el('span', { text: cur.portal ? '◎ The client has a workspace link — answers, reviews and payments arrive in the Client tab.' : '◎ Prefer a link? Give the client their own workspace — they answer there and the brief updates itself.' }), el('button', { class: 'btn sm', type: 'button', text: cur.portal ? 'Open the Client tab →' : 'Create the client link →', onclick: () => go(9) })), el('p', { class: 'kicker', text: 'Or paste the client\'s answers yourself' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client answers' }).then(() => { const n = (cur.answerIssues || []).length; if (n) toast(n + ' answer(s) need a clearer answer — not marked as confirmed', 'warn'); }); } }), answerIssuesBox()),
         el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_history' }), vers)));
   }
 
+  function selectedQs() { const allQ = res.questions.concat((cur.extraQs || []).map(q => ({ q, pri: 2 }))); const pick = store.get('qpick_' + cur.id, null) || allQ.map((q, i) => i < 8); return allQ.filter((q, i) => pick[i] !== false); }
+  function paneClient(p) {
+    if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first — the client link shares the questions and the brief lines.' }));
+    const qs = selectedQs();
+    const steps = el('ol', { class: 'cflow' }, [['Create the link', 'one private link, no account for the client'], ['Client answers & reviews', 'typing, voice or files · every line'], ['You decide changes', 'accept or decline with hours'], ['Client signs', 'fingerprinted, goes stale if lines change'], ['Payments', 'UPI or bank transfer · you confirm']].map(([a, b], i) => el('li', { class: cur.portal ? (i === 0 ? 'done' : '') : i === 0 ? 'on' : '' }, el('b', { text: a }), el('small', { text: b }))));
+    p.append(steps, el('div', { class: 'card stack' }, portalBox(qs)));
+    cur.seenClient = clientCount.raw; persist(); clientBadge = 0; renderTabs();
+  }
+  const clientCount = { raw: 0 };
+  async function pollClient() {
+    if (!acct || !cur || !cur.portal || document.hidden) { if (clientBadge) { clientBadge = 0; renderTabs(); } return; }
+    try { const j = await api('portal/' + cur.portal.token + '/status');
+      const raw = (j.answers || []).length + j.thread.filter(m => m.from === 'client').length + j.files.length + j.changes.length + Object.values(j.payments || {}).filter(x => x.status === 'claimed').length + (j.signed ? 1 : 0) + Object.values(j.reviews || {}).length;
+      clientCount.raw = raw; const urgent = j.changes.filter(c => c.status === 'pending').length + Object.values(j.payments || {}).filter(x => x.status === 'claimed').length;
+      const nb = tab === 9 ? 0 : Math.max(urgent, raw - (cur.seenClient || 0)); if (tab === 9) { cur.seenClient = raw; }
+      if (nb !== clientBadge) { clientBadge = nb; renderTabs(); }
+    } catch (e) {}
+  }
+  setInterval(pollClient, 30000);
   function speak(text) { if (!window.speechSynthesis) return toast('Read-aloud is not supported in this browser', 'warn'); const u = new SpeechSynthesisUtterance(text); u.lang = I.voice(); speechSynthesis.cancel(); speechSynthesis.speak(u); }
   // ---------------- client portal: the client answers questions on a link ----------------
   // the brief lines the client reviews: only what is settled or half-settled, with the client's own words (private labels, risks and notes are never shared)
   function portalLines() { if (!res) return []; return res.brief.filter(f => cur.edits[f.slot] != null || f.confirmed || (f.unclear && f.unclear.length)).map(f => ({ slot: f.slot, label: f.label, value: cur.edits[f.slot] != null ? cur.edits[f.slot] : f.confirmed ? f.value : '“' + f.unclear[0] + '”', status: cur.edits[f.slot] != null || f.confirmed ? 'confirmed' : 'unclear', quote: (f.cites[0] || (f.unclear || [])[0] || '') })); }
-  function portalPay() { if (!res) return null; try { const c = propCalc(); return { currency: c.pr.currency, upi: c.pr.currency === 'INR' ? c.pr.upi : '', name: c.pr.name || sess.name || '', items: c.ms.map(m => ({ label: m[0], amount: Math.round(c.total * m[1]), due: E.ymd(m[2]) })) }; } catch (e) { return null; } }
+  function portalPay() { if (!res) return null; try { const c = propCalc(); return { currency: c.pr.currency, upi: c.pr.currency === 'INR' ? c.pr.upi : '', bank: c.pr.bank || '', name: c.pr.name || sess.name || '', items: c.ms.map(m => ({ label: m[0], amount: Math.round(c.total * m[1]), due: E.ymd(m[2]) })) }; } catch (e) { return null; } }
   const STAGE = { needs_answers: 'Needs the client\'s answers', in_review: 'In review', agreed: 'Agreed', in_progress: 'In progress', delivered: 'Delivered' };
   function portalBox(qs) {
     const box = el('div', { class: 'stack' }, el('p', { class: 'kicker', text: 'Client workspace · the client answers, reviews every line and asks for changes on one link' }));
@@ -408,7 +455,7 @@
   // ---------------- progress + documents (shared by ticks, sidebar, PDFs) ----------------
   function progress(r) { r = r || res; if (!r || !cur) return { done: 0, total: 0, pct: 0 }; const items = r.checklist.filter(c => !c.tbc); const done = items.filter(c => cur.checks[c.text]).length; return { done, total: items.length, pct: items.length ? Math.round(done / items.length * 100) : 0 }; }
   function propCalc() {
-    const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', name: sess.name || '' }, cur.proposal || {});
+    const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', bank: '', name: sess.name || '' }, cur.proposal || {});
     const hours = cur.quote || res.effort.p50, sub = hours * pr.rate * (1 - pr.discount / 100), tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0, total = sub + tax;
     const ms = milestones(); const paid = cur.paid || {}; const received = ms.reduce((a, m) => a + (paid[m[0]] ? total * m[1] : 0), 0);
     return { pr, hours, sub, tax, total, ms, paid, received };
@@ -471,7 +518,7 @@
     return [['Advance — brief signed', .30, start], ['Design approved', .40, at(.45)], ['Launch & handover', .30, end]]; }
   function paneProposal(p) {
     if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
-    const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = cur.proposal = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', name: sess.name || '' }, cur.proposal || {});
+    const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = cur.proposal = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', bank: '', name: sess.name || '' }, cur.proposal || {});
     const hours = cur.quote || res.effort.p50; const sub = hours * pr.rate * (1 - pr.discount / 100); const tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0; const total = sub + tax;
     const ms = milestones(); const bItem = res.items.find(i => i.slot === 'budget' && i.amount);
     const inp = (k, attrs, lab) => { const i = el('input', Object.assign({ class: 'inp', value: pr[k], 'aria-label': lab }, attrs)); i.addEventListener('change', () => { pr[k] = attrs.type === 'number' ? +i.value : i.value; persist(); render(); }); return el('label', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'mono dim', text: lab }), i); };
@@ -486,7 +533,7 @@
       el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Price it · from the effort band you chose' }),
         el('div', { class: 'grid3' }, inp('rate', { type: 'number', min: 1 }, 'Hourly rate'), el('label', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'mono dim', text: 'Currency' }), curSel), inp('discount', { type: 'number', min: 0, max: 50 }, 'Discount %')),
         el('label', { for: 'gstCk', class: 'mono' }, gst, ' add GST 18% (India, registered businesses)'),
-        el('div', { class: 'grid3' }, inp('name', { type: 'text' }, 'Your name / business'), inp('upi', { type: 'text', placeholder: 'name@okbank' }, 'Your UPI ID (optional)')),
+        el('div', { class: 'grid3' }, inp('name', { type: 'text' }, 'Your name / business'), inp('upi', { type: 'text', placeholder: 'name@okbank' }, 'Your UPI ID (optional)'), inp('bank', { type: 'text', placeholder: 'A/c name · number · IFSC · bank' }, 'Bank transfer details (optional)')),
         el('div', { class: 'gauges' }, gauge('hours quoted', Math.min(100, Math.round(hours / res.effort.p90 * 100)), false, '', hours + ' h'), el('div', { class: 'g money' }, el('b', { text: money(sub, pr.currency) }), el('span', { text: 'subtotal' })), el('div', { class: 'g money' }, el('b', { text: money(tax, pr.currency) }), el('span', { text: 'GST' })), el('div', { class: 'g money' }, el('b', { text: money(total, pr.currency) }), el('span', { text: 'total' }))),
         bItem ? el('p', { class: 'note ' + (bItem.amount.currency === pr.currency && total > bItem.amount.value ? 'warn' : 'ok'), text: 'Client budget stated: ' + bItem.value + (bItem.amount.currency === pr.currency ? (total > bItem.amount.value ? ' — your total is ' + money(total - bItem.amount.value, pr.currency) + ' above it. Trim scope or explain the gap.' : ' — your total fits inside it.') : ' (different currency — see Timeline for live rates).') }) : el('p', { class: 'note warn', text: 'The client has not stated a budget — send the proposal as a range or ask first.' })),
       el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Milestones & payments' }),
@@ -715,7 +762,7 @@
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
   }
   $('briefSearch').addEventListener('input', renderList);
-  function open(b) { if (dirty.size) flush(); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); if (cur.portal) setTimeout(() => pullPortal(true), 800); }
+  function open(b) { if (dirty.size) flush(); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
   $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
 
   // ---------------- command palette ----------------

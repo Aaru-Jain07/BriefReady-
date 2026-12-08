@@ -87,6 +87,18 @@ let pass = 0; const ok = (name, f) => Promise.resolve().then(f).then(() => { pas
     const pub = (await call('portal/' + pt + '?poll=1')).j; assert.strictEqual(pub.payments['Advance — brief signed'].status, 'confirmed'); assert.deepStrictEqual(pub.thread.map(x => x.from), ['client', 'freelancer']); assert.strictEqual(pub.files.length, 2);
     const st = (await call('portal/' + pt + '/status', null, t2)).j; assert.strictEqual(st.opened, 0, 'a polling refresh is not a visit');
     await call('portal/' + pt + '/lines', { lines: [{ slot: 'scope', label: 'Pages / screens', value: '6 pages', status: 'confirmed', quote: '6 pages' }] }, t2); assert((await call('portal/' + pt + '?poll=1')).j.signed.stale, 'a changed brief makes the old signature stale'); });
+  await ok('account: export returns my data; delete needs my email, then removes account, sessions, briefs and client links', async () => {
+    const r = await call('auth/register', { name: 'Gone', email: 'gone@team.dev', password: 'delete-me-123' }); const tk = r.j.token;
+    await call('briefs/gone1', { id: 'gone1', title: 'Mine', original: 'Need a site', updated: Date.now() }, tk, 'PUT'); const pt = (await call('portal', { briefId: 'gone1', title: 'Mine', questions: ['When?'], pay: { currency: 'INR', bank: 'A/c Gone · 1234 · IFSC TEST0001', items: [{ label: 'Advance', amount: 5000, due: '2027-01-01' }] } }, tk)).j.token;
+    assert.strictEqual((await call('portal/' + pt)).j.pay.bank, 'A/c Gone · 1234 · IFSC TEST0001');
+    const ex = (await call('account/export', null, tk)).j; assert.strictEqual(ex.user.email, 'gone@team.dev'); assert(JSON.stringify(ex.briefs).includes('Mine')); assert.strictEqual(ex.clientWorkspaces.length, 1);
+    assert.strictEqual((await call('account/export')).status, 401);
+    assert.strictEqual((await call('account/delete', { confirm: 'wrong@x.dev' }, tk)).status, 400);
+    assert.strictEqual((await call('account/delete', { confirm: 'GONE@team.dev' }, tk)).status, 200);
+    assert.strictEqual((await call('briefs', null, tk)).status, 401); assert.strictEqual((await call('portal/' + pt)).status, 404); assert.strictEqual((await call('auth/login', { email: 'gone@team.dev', password: 'delete-me-123' })).status, 401);
+    const d = (await call('auth/login', { email: 'demo@briefready.app', password: 'BriefReady@2026' })).j.token; assert.strictEqual((await call('account/delete', { confirm: 'demo@briefready.app' }, d)).status, 400);
+  });
+  await ok('legal pages are served', async () => { for (const f of ['terms', 'privacy', 'refund']) { const r = await fetch(base + '/' + f + '.html'); assert.strictEqual(r.status, 200); assert(/Last updated/.test(await r.text())); } });
   await ok('user guide covers every tool tab and is served as a page', async () => { const G = require('../public/assets/js/userguide.js'); const opens = G.SECTIONS.map(x => x.open).filter(x => typeof x === 'number'); for (let k = 0; k <= 8; k++) assert(opens.includes(k), 'tab ' + k + ' has no guide section'); for (const x of G.SECTIONS) assert(x.what && x.steps.length && x.how.length, x.id); assert(/User guide/.test(G.markdown())); assert.strictEqual((await fetch(base + '/guide.html')).status, 200); });
   await ok('translate endpoint answers (empty map when offline) and rejects bad input', async () => { assert.strictEqual((await call('translate', { lang: 'hi', texts: ['Hello'] })).status, 200); assert.strictEqual((await call('translate', { lang: '../x', texts: [] })).status, 400); });
   S.server.close(); console.log('\n' + pass + ' checks passed' + (process.exitCode ? ' — SOME FAILED' : '') + '\n'); process.exit(process.exitCode || 0);

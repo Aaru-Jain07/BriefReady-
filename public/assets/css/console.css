@@ -227,3 +227,46 @@ ul.why li.bad{color:var(--bad)}
 .pthread li{max-width:85%;border:1px solid var(--line2);padding:6px 10px}
 .pthread li.freelancer{align-self:flex-end;border-color:var(--c)}
 .pthread li small{display:block;font:11px var(--mono)}
+
+/* =========== v25: Client tab, start screen, decluttered Analyze, Round 3 panels, readability =========== */
+.tabs .ctab{color:var(--c2)}.tabs .ctab i{color:var(--c2)}
+.tabs .ctab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--c2)}
+.tbadge{font:700 10px var(--mono);letter-spacing:0;background:var(--bad);color:#fff;border-radius:9px;padding:1px 7px;margin-left:2px;animation:tb 1.6s cubic-bezier(.45,0,.55,1) 2}
+@keyframes tb{50%{transform:scale(1.18)}}
+.startcard{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center;margin-bottom:14px;padding:22px;border-color:#22e5ff55!important;background:radial-gradient(circle at 0 0,#9b4dff22,transparent 60%),linear-gradient(180deg,#140c2e,#0b0718)}
+.startcard h2{font:700 clamp(22px,2.2vw,30px)/1.15 var(--disp);margin:.2em 0 .35em}
+.startcard .dim{font-size:15px;line-height:1.55;margin:0}
+.startopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sopt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:14px;min-height:76px;border:1px solid var(--line2);background:#05030c;color:var(--ink);cursor:pointer;transition:border-color .2s,transform .3s cubic-bezier(.22,1,.36,1),background .2s}
+.sopt b{font:700 15px var(--disp)}.sopt small{font-size:12.5px;color:var(--dim)}
+.sopt:hover,.sopt:focus-visible{border-color:var(--c);background:#22e5ff0d;transform:translate3d(0,-2px,0)}
+@media(max-width:760px){.startcard{grid-template-columns:1fr}.startopts{grid-template-columns:1fr}}
+.morechecks{margin-top:14px;border:1px solid var(--line2);background:#0b0718;padding:12px 14px}
+.morechecks>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px}
+.morechecks>summary::before{content:"▸";color:var(--c2);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.morechecks[open]>summary::before{transform:rotate(90deg)}
+.morechecks>summary::-webkit-details-marker{display:none}
+.cflow{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;counter-reset:cf}
+.cflow li{counter-increment:cf;position:relative;padding:12px 12px 12px 44px;border:1px solid var(--line2);background:#0b0718;display:flex;flex-direction:column;gap:2px}
+.cflow li::before{content:counter(cf);position:absolute;left:12px;top:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--mono);border:1px solid var(--line2)}
+.cflow li b{font-size:14px}.cflow li small{font-size:12px;color:var(--dim);line-height:1.35}
+.cflow li.on{border-color:var(--c)}.cflow li.on::before{border-color:var(--c);box-shadow:0 0 0 3px #22e5ff33}
+.cflow li.done::before{content:"✓";background:var(--ok);color:#05030c;border-color:transparent}
+@media(max-width:900px){.cflow{grid-template-columns:1fr 1fr}}
+/* Round 3 panels: one family — tinted header strip, left accent, roomy quotes */
+.conflicts,.langnote,.updbox{position:relative;padding:16px 18px!important;border-radius:4px;overflow:hidden}
+.conflicts{background:linear-gradient(90deg,#ff3d6e14,#0b0718 40%)!important;border:1px solid #ff3d6e55!important;border-left:4px solid var(--bad)!important}
+.langnote{background:linear-gradient(90deg,#22e5ff12,#0b0718 40%)!important;border:1px solid #22e5ff44!important;border-left:4px solid var(--c)!important;font-size:14.5px;line-height:1.55}
+.updbox{background:linear-gradient(90deg,#2bff9a12,#0b0718 40%)!important;border:1px solid #2bff9a44!important;border-left:4px solid var(--ok)!important}
+.updbox .kicker{color:var(--ok)}
+.cfq{background:#05030c;border-radius:3px}
+.cfq q{font-size:22px;line-height:1.25}
+.cfq q::before,.cfq q::after{color:var(--bad)}
+.pstat{display:grid;gap:12px}
+.pstat .chk li{padding:8px 10px;border:1px solid var(--line);margin:4px 0;background:#05030c}
+.pstat>.stack{border-top:1px solid var(--line);padding-top:10px}
+/* readability: body copy a touch larger, longer line height in panes */
+.pane{font-size:15px;line-height:1.6}
+.pane .dim,.pane small{color:#b6aedb}
+.note{line-height:1.5}
+.btn.bad{border-color:var(--bad);background:#ff3d6e1f;color:#ffd0dc}.btn.bad:hover{background:#ff3d6e33}
