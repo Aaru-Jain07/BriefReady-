@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady · User guide</title>
+<meta name="description" content="Every BriefReady tool: what it does, how to use it and how it works.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=23">
+<link rel="stylesheet" href="assets/css/userguide.css?v=23">
+<style>
+body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#1d0f45 0%,#05030c 60%);font-family:"Space Grotesk","Noto Sans Devanagari",system-ui,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(4vw,14px);flex-wrap:wrap}
+.top b{font:700 20px var(--disp)}
+main{max-width:1180px;margin:0 auto;padding:0 16px 60px}
+h1{font:700 clamp(30px,5vw,48px)/1.1 var(--disp);margin:.1em 0 .2em}
+.ugp{display:grid;grid-template-columns:280px 1fr;gap:22px;margin-top:18px}
+.ugp .ug-nav{position:sticky;top:12px;max-height:calc(100vh - 24px)}
+.ugp .ug-body{overflow:visible}
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html" class="notranslate" translate="no" style="text-decoration:none;color:inherit"><b>Brief<span class="grad">Ready</span></b></a>
+  <div class="row"><a class="btn ghost sm" href="signin.html">Try it · demo login</a><a class="btn sm" href="console.html">Open the command centre</a></div></div>
+<main>
+  <p class="kicker">User guide</p>
+  <h1>Every tool, how to use it, and how it works</h1>
+  <p class="dim">The same guide is inside the app: press <b>📖 User guide</b> in the top bar.</p>
+  <div class="ugp card" id="ug"></div>
+</main>
+<script src="assets/js/userguide.js?v=23"></script>
+<script>
+{ const box = document.getElementById('ug'); const start = location.hash.slice(1) || 'start'; let first = true;
+  BRGuide.render(box, { start, onShow: id => { history.replaceState(null, '', '#' + id); if (first) { first = false; return; } if (innerWidth < 760) box.querySelector('.ug-body').scrollIntoView({ block: 'start' }); } }); }
+</script>
+</body>
+</html>

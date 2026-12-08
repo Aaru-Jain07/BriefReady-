@@ -1,0 +1,397 @@
+# BriefReady — user guide
+
+Every tool in BriefReady: what it is for, how to use it, and how it works inside. The same guide is in the app (📖 User guide) and at `/guide.html`.
+
+## Start here
+
+### ◎ How BriefReady works (the one rule)
+
+BriefReady turns a messy client message into a project brief you can build from. The one rule: nothing becomes "Confirmed" unless the client's own words say it. Everything else is "Unclear" (said, but vaguely) or "Missing" (never said) — and each of those becomes a question for the client.
+
+**How to use it**
+
+1. Paste the client's message (or pick a sample / demo).
+2. Read the three columns: Confirmed · Unclear · Missing.
+3. Fix the brief, send the questions, let the client answer and review on their own link.
+4. Price it, sign it off, and track every later change.
+
+**How it works**
+
+- The review runs in your browser with a rules engine: no AI is needed and nothing is invented.
+- It checks 14 decisions every project must settle (type, pages, features, deadline, content owner, definition of done, budget, devices, design, hosting, audience, approver, revisions, support).
+- Every finding keeps the exact position of the words it came from, so you can always click through to the evidence.
+
+### ⎆ Sign in, demo account and your data
+
+Use your own account, or press "Log in with the demo account" to explore with four ready-made projects.
+
+**How to use it**
+
+1. On the sign-in page press "Log in with the demo account" — you get your own private copy, so nobody else sees your edits.
+2. Or create an account with email and password.
+3. Or press "Just trying it? Continue without an account" — everything then stays in this browser only.
+
+**How it works**
+
+- Signed-in briefs are stored on the server (shared storage), so they survive a refresh and work on any device.
+- Passwords are hashed (PBKDF2) and sessions are stored only as hashes.
+- Demo copies are deleted automatically after 3 days.
+
+### ▦ The command centre at a glance
+
+Left: your briefs and the sidebar panels. Middle: the tools for the open brief, as tabs. Right: the CLARA thread (assistant and activity). Top: search, language, sound, alerts, guided tour, shortcuts and your account.
+
+**How to use it**
+
+1. Tabs 1–3 are the core: Analyze → Brief → Client questions.
+2. Press "More tools" to show tabs 4–9: Timeline & effort, Proposal & invoice, Map, Change log, Sign-off, Test lab.
+3. Press 1–9 on the keyboard to jump between tabs.
+
+**How it works**
+
+- Every tab works on the brief that is open on the left. Switching brief switches every tab.
+
+## Core workflow
+
+### 1 Analyze request
+
+Paste a client message and get the three-colour review, risk gauges, red flags and "usually needed" items.
+
+**How to use it**
+
+1. Paste the message into the box (it analyses automatically on paste), or press a sample chip, or "Import file".
+2. Optional: add the client's name and city (used for questions, time zones and holidays).
+3. Read the gauges: Clarity (how much is decided) and three risks — scope, timeline, money.
+4. Click any highlighted words in "Original wording" to see the evidence for that label.
+5. On an Unclear or Missing item press "✓ Client confirmed…" to record what the client told you on a call.
+6. Check "Red flags for you" and "Usually needed — not in the request", tick what you have handled, or add a suggested question.
+
+**How it works**
+
+- Vague words ("modern", "ASAP", "सस्ता") are matched from a list of 280+ vague words and 40+ hedges in English, Hinglish, Hindi and Marathi; each one makes its decision Unclear and adds a question.
+- Hedges ("maybe", "शायद") downgrade a Confirmed item to Unclear — a maybe is not a commitment.
+- Red flags are risky terms for you (unlimited revisions, payment only after launch, "exposure", equity instead of fee, free sample work, outcome guarantees, big product + small budget, rush, open-ended scope).
+- "Usually needed" items (domain, hosting, SSL, privacy policy, DPDP consent, payment KYC, backups, analytics, accessibility) are suggestions only — they never become Confirmed.
+
+### 2 Brief
+
+The editable brief and the deliverables checklist.
+
+**How to use it**
+
+1. Click any value to edit it — edits save automatically and show "edited by you" (press "revert" to undo).
+2. Tick deliverables on the checklist as you build them; the progress bar and the sidebar update.
+3. Red checklist lines are decisions the client still owes: press "✓ Client confirmed…" to settle them.
+4. Export: "⬇ PDF", "⬇ Designed HTML", "Copy full draft brief", plain text, .md or .json.
+
+**How it works**
+
+- Only confirmed values are pre-filled; everything else reads "To be confirmed" until the client settles it.
+- The checklist is built from confirmed type, pages, features, devices, content, design and hosting.
+
+### 3 Client questions and the answers loop
+
+The questions to send, a ready message, and the loop that checks the client's answers.
+
+**How to use it**
+
+1. Untick any question you do not want to send. "Must ask" questions come first.
+2. Pick a tone — Friendly, Formal or WhatsApp short — and, for Hindi or Marathi requests, the language of the message.
+3. Copy it, read it aloud, or open it in WhatsApp or email.
+4. When the client replies, paste the answers into "Client answers loop" and press "Apply answers & re-check".
+5. Answers that are not real answers ("idk", "ASAP", a past date, ₹50) are held back; press "Copy follow-up for the client" to ask again politely.
+6. "History" shows every version of the brief and what changed.
+
+**How it works**
+
+- Each answer line is matched to a decision and validated (a deadline must be a real future date, a budget must be a sensible number, a page answer needs a count or a list) before it can confirm anything.
+- A newer answer replaces an older value, and the old value is kept as history.
+
+## Round 3 improvements
+
+### ⚖ Evidence Engine: contradictions and "why this label"
+
+Catches a client saying two different things — two budgets, two deadlines, two page counts — and shows the reason behind every line.
+
+**How to use it**
+
+1. Open Demo 4 (or the "two budgets" sample).
+2. The card "The client said two different things" shows both quotes side by side, with the words around them.
+3. If you already know which is final, press "✓ This one is final". Otherwise the question goes first in the client message.
+4. Click any line to open its evidence: Source (the request, the client's answer, AI, or you), Rule, Evidence, and any contradiction.
+5. When the client later answers with a new value, "Updated by the client's answers" shows old → new.
+
+**How it works**
+
+- The engine collects every amount (₹, $, k, lakh, हज़ार), every delivery date and every page count, and compares them.
+- Two different values inside the request = a contradiction: both stay Unclear, nothing is guessed.
+- A different value inside the client's answers = an update: the newer one wins and the old one is kept as history.
+- Hosting costs, monthly fees, percentages and ranges are not mistaken for a second budget (0 false alarms on the test set).
+
+### अ Hindi and Marathi requests
+
+Requests written in Devanagari are understood — and the questions go back in the client's language.
+
+**How to use it**
+
+1. Paste a Hindi or Marathi message (or press the "हिन्दी" / "मराठी" sample).
+2. A note says which language was detected. Quotes stay in the client's own script.
+3. On Client questions, switch the message between English and हिन्दी / मराठी.
+4. The client workspace link opens in that language too.
+
+**How it works**
+
+- Reads dates like "15 मार्च 2027 तक" and "अगले शुक्रवार तक", amounts like "40 हज़ार", "डेढ़ लाख", "30-40 हज़ार", Devanagari digits (५), pages ("5 पेजची"), features, who provides content, approver and revisions.
+- 150 Hindi/Marathi vague words and hedges ("जल्दी", "सस्ता", "शायद", "लवकर").
+- Tamil, Bengali, Gujarati and other scripts are detected and named honestly; their numbers and ₹ amounts are read, but their words are not understood yet.
+
+### ⇄ Client workspace — your side
+
+Give the client their own link, then follow everything they do from the Client questions tab.
+
+**How to use it**
+
+1. On Client questions, scroll to "Client workspace" and press "Create client workspace link" (Demo 4 already has one).
+2. Send it with "Copy link" or "Send on WhatsApp". Press "Open as the client ↗" to see their side.
+3. Watch the status: opened (how many times), answered, and the line-by-line review (agreed / questions / changes).
+4. "The client asked about these lines" lists their questions and change notes.
+5. Change requests: press "✓ Accept (+hours)" or "✕ Decline" (with a reason the client sees). Accepted hours go into the Change log.
+6. Set the shared status: "Mark In progress", "Mark Delivered" or "Automatic".
+7. After you edit the brief, press "Share latest brief" — any line that changed must be reviewed again.
+
+**How it works**
+
+- The status the client sees is computed: Needs answers → In review (they answered or reviewed) → Agreed (every line agreed and no change pending) → In progress → Delivered (set by you).
+- The client never sees your private labels, red flags or notes — only the brief values and their own words.
+- You get a live alert when the client opens, answers, reviews or asks for a change. The panel also refreshes every 30 seconds.
+- Links last 30 days; each answer, review and change request is rate-limited.
+
+### ☺ Client workspace — the client's side
+
+What your client sees when they open the link. No account and no app needed.
+
+**How to use it**
+
+1. A status tracker at the top: Needs your answers → In review → Agreed → In progress → Delivered.
+2. 1 · Answer the questions — by typing, by speaking (🎙), or with "I don't know yet", which stays open instead of being guessed.
+3. 2 · Check the brief, line by line — ✓ Agree, ? Question or ✎ Change (a note is required for a question or change).
+4. 3 · Ask for a change — they see straight away "about N h of extra work", then whether you accepted or declined it.
+
+**How it works**
+
+- The page is written in English, Hindi or Marathi (the client can switch language at the top).
+- The extra-work estimate uses the same engine: named features carry hours; otherwise a page adds about 6 h and anything else about 4 h.
+
+## More tools
+
+### 4 Timeline & effort
+
+Is the deadline realistic, how many hours should you quote, and what is the budget in your currency?
+
+**How to use it**
+
+1. Set the client's city on the Analyze tab (for their country's public holidays).
+2. "Deadline reality check" shows working days until the deadline, holidays in between, and whether your hours fit.
+3. Choose the hours to quote with − / +, by typing, or with the slider: Lean = best case, Plan = most likely, Safe = with a buffer.
+4. "Budget · live exchange rates" converts the client's budget into other currencies.
+
+**How it works**
+
+- Effort band: a base for the project type + extra pages + each named feature, widened for every Unclear or Missing decision. Lean is the optimistic end, Plan the most likely, Safe includes a buffer.
+- Capacity = working days × 6 focused hours. Weekends and public holidays (from date.nager.at, for the client's country) are skipped.
+- It warns if the deadline is on a weekend or a holiday, already past, or too tight for the likely hours.
+- Exchange rates are live (open.er-api.com, frankfurter.app); with no internet it says so instead of guessing.
+
+### 5 Proposal & invoice
+
+Turn the brief into a priced proposal with GST, three payment milestones and a scan-to-pay UPI code.
+
+**How to use it**
+
+1. Enter your hourly rate, currency and any discount; tick GST 18% if you are GST-registered.
+2. Add your name and UPI ID (for example name@okbank) to get a QR code for the advance.
+3. Check the milestones table: Advance (30%) when the brief is signed, Design approved (40%), Launch & handover (30%) on the deadline.
+4. Tick a milestone when the client pays — you get a "Payment received" alert and the progress bar moves.
+5. Add milestones to Google Calendar or download them as a calendar file (.ics).
+6. Export: "⬇ PDF", "⬇ Designed HTML", "Copy proposal".
+
+**How it works**
+
+- Total = hours (from Timeline) × rate − discount, + 18% GST when INR and ticked.
+- It warns when your total is above the budget the client stated, so you can trim scope or explain the gap.
+- The proposal lists only confirmed scope; everything else is listed as "Not included until confirmed".
+- The UPI QR is a standard upi:// payment link that any UPI app can open. (Automatic payment confirmation through Razorpay is planned once keys are added.)
+
+### 6 Client time zones — map and best call times
+
+See where your clients are, who you can call right now, and the best times for a call this week.
+
+**How to use it**
+
+1. The world map plots cities on every continent, plus any city you pick for a client on the Analyze tab.
+2. "Clients you can call right now" lists clients currently inside their working hours.
+3. "Best times to call" gives the next three one-hour slots inside both working days.
+4. "Change since yesterday" shows whether today is a better or worse day to reach each client.
+
+**How it works**
+
+- Call score = the overlap between your working day (9:00–19:00) and theirs (9:00–18:00), from 0 to 100.
+- Weekends and public holidays in the client's country cut the score to a quarter.
+- Time zones come from the browser's own time-zone data, so daylight-saving changes are handled.
+
+### 7 Change log — scope creep and hours
+
+After the brief is signed, check every new client request against it, and keep a tamper-proof log of extra hours.
+
+**How to use it**
+
+1. Paste a new client message into "Is this new request extra work?" and press "Check against the signed brief".
+2. Anything new (a feature, pages, a device) is listed with an hours estimate. Press "+ post change request" to log it.
+3. Accepted change requests from the client workspace are logged automatically.
+4. "Check nothing was altered" verifies the whole log; "Download CSV" exports it.
+
+**How it works**
+
+- Signing the brief posts the baseline hours; every later change is a new entry.
+- Each entry is recorded twice — where the hours went and who approved them — so the totals always balance.
+- Each entry also stores a SHA-256 hash of the entry before it. Editing any old line breaks the chain, and the check shows exactly where.
+
+### 8 Sign-off — proof of agreement
+
+Approve the agreed brief and get a fingerprint that proves later that nothing changed.
+
+**How to use it**
+
+1. Check the readiness note: it warns if any must-ask decision is still open.
+2. Hold "Hold to approve" for 1.2 seconds (or hold the A key). Letting go early cancels, so nothing is approved by accident.
+3. Download the sign-off certificate (PDF or designed HTML), or copy the sign-off text.
+4. Later, press "Verify fingerprint" to prove the brief is unchanged.
+
+**How it works**
+
+- The fingerprint is a SHA-256 hash of the title, the request, the answers, the brief values and your edits.
+- Changing even one character gives a completely different fingerprint, so any later edit is detected.
+- Signing also posts the baseline hours to the Change log. (Client e-sign with a one-time code is planned once an email service is connected.)
+
+### 9 Test lab — proof the engine works
+
+Runs 100 hand-labelled client messages (English, Hinglish, Hindi, Marathi) live in your browser and shows the scores.
+
+**How to use it**
+
+1. Read the gauges: vague words flagged correctly / caught, missing details caught, contradictions caught, stated details found, and speed.
+2. "Accuracy by language" splits the same tests by the language of the message.
+3. The table shows every test message with its results.
+4. Try the Assumption Firewall: type a detail the client never said and press "Inject" — it is blocked.
+
+**How it works**
+
+- Each test message has the correct answers written by hand. The engine's output is compared with them every time you open the tab.
+- Honest note: the tests were also used to improve the rules. The last 55 were labelled before the engine saw them, and their first unseen score is shown separately.
+- The Firewall accepts a proposed detail only if its quote is found word for word in the request.
+
+## Helpers
+
+### ☻ CLARA, the assistant
+
+The robot in the corner (and the box on the right). Ask it about the open brief in plain words.
+
+**How to use it**
+
+1. Press the robot or "/" and ask, for example: "what is missing?", "vague words?", "effort?", "deadline?", "first question?".
+2. Its answers and the app's activity appear in the CLARA thread on the right.
+
+**How it works**
+
+- CLARA only answers with numbers the engine computed. A built-in critic rejects any reply that contains a number the engine did not produce.
+- It answers in English or Hindi, following the interface language.
+
+### ⌘ Command palette and keyboard shortcuts
+
+Do almost anything from the keyboard.
+
+**How to use it**
+
+1. Ctrl/⌘ K opens the palette: paste a long request to analyse it at once, or type to find an action — go to a tab, load a sample, open a brief, copy the client questions, new or delete brief, download the brief / proposal / sign-off PDF, ask CLARA, change language, toggle sound, replay the tour.
+2. Shortcuts: 1–9 switch tabs · / ask CLARA · j / k move through findings · Enter open the evidence · hold A to approve on Sign-off · Esc close · ? show the list.
+
+**How it works**
+
+- The "⌨ Shortcuts" button in the top bar shows the same list.
+
+### ⇪ Import a WhatsApp chat, email or file
+
+Bring in a real conversation instead of copying it by hand.
+
+**How to use it**
+
+1. Press "Import file" (Analyze tab) or "⇪ Import chat / email file" (sidebar), or drop a file anywhere on the page.
+2. WhatsApp: in the chat, choose "Export chat" (without media) and import the .txt.
+3. Email: import the .eml file. Plain .txt and .md also work.
+
+**How it works**
+
+- For a WhatsApp export, timestamps are removed and only the client's messages are kept (yours are dropped); the client's name is filled in.
+- For an email, the subject and body are kept and HTML is stripped.
+
+### ✦ Samples, templates and demos
+
+Ways to start without a real client message.
+
+**How to use it**
+
+1. Sample chips on the Analyze tab: vague, clear, app, hinglish, हिन्दी, मराठी, two budgets.
+2. "✦ Start from a template" in the sidebar creates a new brief from a typical request: Restaurant website, Clinic booking site, Online store, Portfolio, Mobile app.
+3. The demo account includes four complete projects: Sweet Crumbs (answers loop), Dr. Mehta (Hinglish app), Thread & Wick (signed, with a change log) and Sharma Sweets (Hindi, two budgets, client workspace in use).
+
+**How it works**
+
+- Demo projects are added once per account. A demo you delete stays deleted.
+
+### ☰ Sidebar panels
+
+Live summaries of your work, under the brief list.
+
+**How to use it**
+
+1. Workspace: number of briefs, average clarity, signed briefs, urgent questions.
+2. Your clients usually forget: the decisions most often missing across all your briefs — worth asking every new client up front.
+3. Upcoming deadlines: days left for each brief with an exact deadline.
+4. This brief: delivered, paid, questions answered, warnings dealt with, signed.
+5. Client's local time: their time now and the working hours you share today.
+6. Quick actions and Activity (recent analyses with their clarity).
+
+**How it works**
+
+- Everything is recalculated from your briefs whenever something changes.
+
+### 🔔 Alerts and notifications
+
+Know when something happens without watching the screen.
+
+**How to use it**
+
+1. Press the bell to open the Notification centre: recent alerts (client opened the link, answered, reviewed the brief, asked for a change, payment received, all deliverables done) and which delivery channels are on.
+2. When the server has push keys, press "Enable phone alerts" to get alerts even when the tab is closed (web push).
+
+**How it works**
+
+- In-app alerts arrive live while the app is open; push messages are encrypted to your browser (Web Push standard).
+- Email alerts and a signed webhook (Slack, Discord or any URL) switch on when their keys are added on the server.
+
+### 🌐 Language, voice and sound
+
+Use the app in your language and by voice.
+
+**How to use it**
+
+1. The language selector (top bar) switches the interface between 17 languages; Urdu reads right to left.
+2. Press 🎙 to dictate a request in any language your browser supports.
+3. "🔊 Read aloud" (Client questions) reads the message out loud.
+4. ♪ turns the interface sounds on or off.
+
+**How it works**
+
+- Interface translations are stored per language; anything not yet translated falls back to English instead of showing a broken label.
+- Client quotes are never translated — they always stay in the client's own words.
+

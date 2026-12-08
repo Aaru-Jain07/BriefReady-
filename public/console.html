@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="assets/css/common.css?v=23">
 <link rel="stylesheet" href="assets/css/console.css?v=23">
+<link rel="stylesheet" href="assets/css/userguide.css?v=23">
 </head>
 <body>
 <canvas id="lattice" aria-hidden="true"></canvas>
@@ -19,7 +20,7 @@
     <select class="lang" id="langSel" aria-label="Choose a language"></select>
     <button class="ibtn" id="sndBtn" type="button" aria-pressed="true" aria-label="Sound">♪</button>
     <button class="ibtn bell" id="bellBtn" type="button" aria-label="Notifications">🔔<i id="bellN" class="hidden">0</i></button>
-    <button class="kbtn mono gbtn" id="guideBtn" type="button">▶ Guided tour</button><button class="kbtn mono" id="kbBtn" type="button" aria-expanded="false" aria-controls="keysBar">⌨ Shortcuts</button>
+    <button class="kbtn mono gbtn" id="ugBtn" type="button" title="Every tool: what it does and how it works">📖 User guide</button><button class="kbtn mono gbtn" id="guideBtn" type="button">▶ Guided tour</button><button class="kbtn mono" id="kbBtn" type="button" aria-expanded="false" aria-controls="keysBar">⌨ Shortcuts</button>
     <button class="btn ghost sm" id="userBtn" type="button">—</button>
   </div>
 </header>
@@ -55,6 +56,7 @@
 <script src="assets/js/robot.js?v=23"></script>
 <script src="assets/js/cities.js?v=23"></script>
 <script src="assets/js/doctpl.js?v=23"></script>
+<script src="assets/js/userguide.js?v=23"></script>
 <script src="assets/js/console.js?v=23"></script>
 </body>
 </html>

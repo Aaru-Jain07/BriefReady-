@@ -213,14 +213,14 @@ async function api(req, res, url) {
   if (p === 'config') return send(res, 200, { providers: { google: oauthOn('google'), microsoft: oauthOn('microsoft'), github: oauthOn('github'), apple: false }, llm: activeProviders().map(x => x.id).join(' → ') || null, push: true, vapidPublicKey: vapid.pub, email: smtpConfigured(), webhook: !!env('WEBHOOK_URL'), sms: !!env('TWILIO_SID') });
 
   // --- auth ---
-  if (p.startsWith('auth/') && m === 'POST' && limited('auth' + ip, 30, 600e3)) return send(res, 429, { error: 'Too many attempts. Wait a few minutes.' });
+  if (p.startsWith('auth/') && p !== 'auth/demo' && m === 'POST' && limited('auth' + ip, 30, 600e3)) return send(res, 429, { error: 'Too many attempts. Wait a few minutes.' });
   if (p === 'auth/register' && m === 'POST') { const b = await body(req); const email = String(b.email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || String(b.password || '').length < 8) return send(res, 400, { error: 'Valid email and an 8+ character password are required.' }); if (db.byEmail[email]) return send(res, 409, { error: 'An account with this email exists — sign in instead.' }); const salt = crypto.randomBytes(16).toString('hex'); const u = createUser(String(b.name || '').slice(0, 80), email, { salt, hash: hashPw(b.password, salt) }); return send(res, 200, { token: newSession(u), user: pub(u) }); }
   if (p === 'auth/login' && m === 'POST') { const b = await body(req); const email = String(b.email || '').trim().toLowerCase(); const u = db.users[db.byEmail[email]]; if (!u || !u.hash || !safeEq(hashPw(String(b.password || ''), u.salt), u.hash)) return send(res, 401, { error: 'Email or password is incorrect.' }); return send(res, 200, { token: newSession(u), user: pub(u) }); }
   if (p === 'auth/logout' && m === 'POST') { const h = (req.headers.authorization || '').slice(7); delete db.sessions[sha(h)]; save(); return send(res, 200, { ok: true }); }
   // demo login: every visitor gets a PRIVATE copy of the demo account (the app fills it with the three sample projects),
   // so one judge's edits never show up for the next. Copies older than 3 days are cleaned up.
   if (p === 'auth/demo' && m === 'POST') {
-    if (limited('demo' + ip, 20, 3600e3)) return send(res, 429, { error: 'Too many demo accounts from this network. Try again later.' });
+    if (limited('demo' + ip, 100, 3600e3)) return send(res, 429, { error: 'Too many demo accounts from this network. Try again later.' });
     const cut = Date.now() - 3 * 864e5;
     for (const [id, u] of Object.entries(db.users)) if (u.demoCopy && u.created < cut) { delete db.users[id]; delete db.byEmail[u.email]; delete db.briefs[id]; for (const k of Object.keys(db.sessions)) if (db.sessions[k].uid === id) delete db.sessions[k]; }
     const u = createUser('Demo Judge', 'demo-' + crypto.randomBytes(4).toString('hex') + '@briefready.app', { demo: true, demoCopy: true }); db.briefs[u.id] = {}; save();

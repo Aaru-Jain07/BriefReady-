@@ -219,3 +219,7 @@ ul.why li.bad{color:var(--bad)}
 .pstat{margin-top:6px}
 .pstages{flex-wrap:wrap;gap:6px}
 .pstat .chip[aria-pressed="true"]{background:var(--c);color:#05030c}
+
+/* ---------- user guide ---------- */
+.modal.ug>.card{width:min(1100px,96vw);height:min(86vh,900px);display:flex;flex-direction:column;gap:10px}
+.ugw{flex:1;min-height:0;display:grid;grid-template-columns:270px 1fr;gap:18px}

@@ -640,8 +640,9 @@
     const ltbl = el('table', { class: 'bt' }, el('thead', null, el('tr', null, ['Language', 'Test messages', 'Vague words (F1)', 'Missing details caught'].map(h => el('th', { text: h })))), el('tbody', null, Object.entries(b.langs).map(([k, L]) => el('tr', null, el('td', { text: LN[k] || k }), el('td', { text: L.n }), el('td', { text: L.vagueF1 + '%' }), el('td', { text: L.missingRecall + '%' })))));
     const fw = res && res.firewall.length ? el('ul', { class: 'chk' }, res.firewall.map(f => el('li', null, el('span', { text: '[BLOCK] ' + f.slot + ' · "' + f.value + '" — ' + f.why })))) : el('p', { class: 'dim', text: 'No blocked proposals for this brief.' });
     const trap = el('input', { class: 'inp', value: 'Client wants 10 pages', 'aria-label': 'Assumption to inject' });
-    p.append(el('div', { class: 'gauges' }, gauge('vague words flagged correctly', b.vaguePrecision, false, '%', null, 'Of the words it flagged as vague, how many really were (precision)'), gauge('vague words caught', b.vagueRecall, false, '%', null, 'Of all vague words in the tests, how many it found (recall)'), gauge('missing decisions caught', b.missingRecall, false, '%', null, 'Of the decisions the tests leave out, how many it flagged as Missing'), gauge('contradictions caught', b.conflictRecall, false, '%', null, b.conflictCases + ' tests check contradictions; false alarms: ' + b.conflictFalseAlarms), gauge('milliseconds for all ' + b.n + ' tests', Math.min(100, b.ms), true, '', b.ms + ' ms')),
-      el('div', { class: 'card', style: 'margin-top:14px' }, el('p', { class: 'kicker', text: 'Accuracy by language · the same tests, split by the language the client wrote in' }), ltbl, el('p', { class: 'mono dim', text: 'Contradictions: ' + b.conflictRecall + '% caught in ' + b.conflictCases + ' tests, ' + b.conflictFalseAlarms + ' false alarm(s). Round 2 baseline: 22 tests, English + Hinglish only, missing details 89%.' })),
+    p.append(el('div', { class: 'gauges' }, gauge('vague words flagged correctly', b.vaguePrecision, false, '%', null, 'Of the words it flagged as vague, how many really were (precision)'), gauge('vague words caught', b.vagueRecall, false, '%', null, 'Of all vague words in the tests, how many it found (recall)'), gauge('missing decisions caught', b.missingRecall, false, '%', null, 'Of the decisions the tests leave out, how many it flagged as Missing'), gauge('contradictions caught', b.conflictRecall, false, '%', null, b.conflictCases + ' tests check contradictions; false alarms: ' + b.conflictFalseAlarms), gauge('stated details found', b.statedFound, false, '%', null, 'Of the must-know details the client DID write, how many it found (not reported as Missing)'), gauge('milliseconds for all ' + b.n + ' tests', Math.min(100, b.ms), true, '', b.ms + ' ms')),
+      el('div', { class: 'card', style: 'margin-top:14px' }, el('p', { class: 'kicker', text: 'Accuracy by language · the same tests, split by the language the client wrote in' }), ltbl, el('p', { class: 'mono dim', text: 'Contradictions: ' + b.conflictRecall + '% caught in ' + b.conflictCases + ' tests, ' + b.conflictFalseAlarms + ' false alarm(s). Round 2 baseline: 22 tests, English + Hinglish only, missing details 89%.' }),
+        el('p', { class: 'note', text: 'Honest note: these ' + b.n + ' tests were also used to improve the rules, so the scores above are on familiar messages. The last ' + b.unseen.n + ' were labelled before the engine ever saw them — on that first, unseen run it scored: vague words ' + b.unseen.vagueF1 + '% · missing details ' + b.unseen.missingRecall + '% · stated details found ' + b.unseen.statedFound + '% · contradictions ' + b.unseen.conflicts + ' · false alarms ' + b.unseen.falseAlarms + '.' })),
       el('div', { class: 'grid2', style: 'margin-top:14px' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Test results · ' + b.n + ' sample requests with known answers, run live just now' }), tbl),
         el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Blocked guesses (Assumption Firewall)' }), fw, el('p', { class: 'kicker', text: 'Try it: type a detail the client never said' }), el('div', { class: 'row' }, trap, el('button', { class: 'btn', type: 'button', text: 'Inject', onclick: () => { if (!res) return; res = E.mergeProposals(res, [{ slot: 'scope', value: trap.value, status: 'confirmed', quote: trap.value }]); const blocked = res.firewall.length && res.firewall[res.firewall.length - 1].value === trap.value; toast(blocked ? 'Blocked: not in the request' : 'Accepted: quote exists verbatim', blocked ? 'bad' : 'ok'); render(); } })),
           el('p', { class: 'mono dim', text: 'Honest limits: understanding covers English, Hinglish, Hindi and Marathi. Other Indian scripts (Tamil, Bengali, Gujarati…) are detected and their numbers, ₹ amounts and dates are read, but their words are not understood yet. Scores are transparent rules, not probabilities.' }))));
@@ -708,7 +709,7 @@
   function palette() {
     if (document.querySelector('.palette')) return;
     const acts = [...TABS.map((x, i) => ['Go to ' + (x[0] ? t(x[0]) : x[1]), String(i + 1), () => go(i)]), ...Object.keys(E.SAMPLES).map(k => ['Load sample: ' + k, '', () => loadSample(k)]),
-      ['Copy client questions', '', () => copy(E.questionsMessage(res, cur.tone, cur.client.name))], ['New brief', '', () => $('newBrief').click()], ['Delete this brief', '', () => delBrief(cur)], ['Download brief PDF', '', () => makeDoc('brief', 'pdf')], ['Download proposal PDF', '', () => makeDoc('proposal', 'pdf')], ['Download sign-off certificate', '', () => makeDoc('signoff', 'pdf')], ['Replay the tour', '', () => tour(true)], ['Toggle sound', '', () => sb.click()], ['Ask CLARA', '/', () => volt.toggle(true)],
+      ['Copy client questions', '', () => copy(E.questionsMessage(res, cur.tone, cur.client.name))], ['New brief', '', () => $('newBrief').click()], ['Delete this brief', '', () => delBrief(cur)], ['Download brief PDF', '', () => makeDoc('brief', 'pdf')], ['Download proposal PDF', '', () => makeDoc('proposal', 'pdf')], ['Download sign-off certificate', '', () => makeDoc('signoff', 'pdf')], ['Open the user guide', '', () => userGuide()], ['Replay the tour', '', () => tour(true)], ['Toggle sound', '', () => sb.click()], ['Ask CLARA', '/', () => volt.toggle(true)],
       ...I.LANGS.map(l => ['Language: ' + l[1], '', () => I.set(l[0])]), ...briefs.map(b => ['Open brief: ' + b.title, '', () => open(b)])];
     const inp = el('input', { placeholder: 'Type a command, or paste a client request to analyse it', 'aria-label': 'Command palette' }); const ul = el('ul', { role: 'listbox' }); let on = 0, shown = [];
     const fz = (q, s) => { q = q.toLowerCase(); s = s.toLowerCase(); let i = 0, sc = 0; for (const c of s) { if (c === q[i]) { i++; sc++; } } return i === q.length ? sc - s.length * .01 : -1; };
@@ -731,6 +732,17 @@
     else if ((e.key === 'j' || e.key === 'k') && tab === 0) { const its = [...document.querySelectorAll('.it')]; if (!its.length) return; selIdx = Math.max(0, Math.min(its.length - 1, selIdx + (e.key === 'j' ? 1 : -1))); its.forEach((x, i) => x.classList.toggle('sel', i === selIdx)); its[selIdx].focus(); }
     else if (e.key.toLowerCase() === 'a' && tab === 7) { const b = document.querySelector('.hold'); if (b) { b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); const up = () => { b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' })); removeEventListener('keyup', up); }; addEventListener('keyup', up); } }
   });
+  // ---------------- user guide: every tool, what it does and how it works (shared with guide.html and docs/USER-GUIDE.md) ----------------
+  function userGuide(start) {
+    if (!window.BRGuide) return toast('Guide unavailable', 'warn');
+    const body = el('div', { class: 'ugw' }); const close = () => { m.remove(); document.removeEventListener('keydown', esc); }; const esc = e => { if (e.key === 'Escape') close(); };
+    const m = el('div', { class: 'modal ug', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'User guide', onclick: e => { if (e.target === m) close(); } },
+      el('div', { class: 'card' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: '📖 User guide · every tool, how to use it and how it works' }), el('div', { class: 'row' }, el('a', { class: 'btn ghost sm', href: 'guide.html', target: '_blank', rel: 'noopener', text: 'Open as a page ↗' }), el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Close', text: '×', onclick: close }))), body));
+    document.body.appendChild(m); document.addEventListener('keydown', esc);
+    BRGuide.render(body, { start: start || store.get('ugAt', 'start'), onShow: id => store.set('ugAt', id), onOpen: k => { close();
+      if (typeof k === 'number') { if (!cur) return toast('Open or create a brief first', 'warn'); if (k > 2) { moreOpen = true; store.set('moreTools', true); } go(k); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else if (k === 'clara') volt.toggle(true); else if (k === 'palette') palette(); else if (k === 'bell') $('bellBtn').click(); } });
+  }
   function shortcuts() { const m = el('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Keyboard' }), el('table', { class: 'bt' }, el('tbody', null, [['1–9', 'switch tabs'], ['Ctrl/⌘ K', 'command palette (paste a request to analyse it)'], ['/', 'ask CLARA'], ['j / k', 'move through findings'], ['Enter', 'open evidence'], ['A (hold)', 'approve on the Sign-off tab'], ['Esc', 'close'], ['?', 'this list']].map(r => el('tr', null, el('th', { text: r[0] }), el('td', { text: r[1] }))))))); document.body.appendChild(m); }
 
   // ---------------- first-run tour (new accounts only, once) ----------------
@@ -811,7 +823,14 @@
       if (d.sign) { const fp = await FX.sha256(canonical()); cur.signed = { at: new Date(t0 - 864e5).toISOString(), by: d.sign, fp, clarity: res.scores.clarity, openP1: res.questions.filter(q => q.pri === 1).length };
         await post('Baseline scope at sign-off', cur.quote, 'Scope:Baseline', 'Client:Approved hours');
         for (const [m, h, ok] of d.changes || []) await post((ok ? '' : '[pending] ') + m, h, 'Scope:Change requests', ok ? 'Client:Approved hours' : 'Client:Pending'); }
-      if (d.qlang) cur.qlang = d.qlang; cur.updated = t0 - (k + 1) * 60e3; out.push(cur); await DB.save(cur);
+      if (d.qlang) cur.qlang = d.qlang;
+      // a ready-made client workspace link, with the client's side already used: opened, one answer, a line-by-line review and a change request
+      if (d.client2 && acct) { try { const qs = res.questions.slice(0, 8).map(q => (d.qlang && q.loc && q.loc[d.qlang]) || q.q);
+        const pt = (await api('portal', { briefId: cur.id, title: cur.title, client: cur.client.name, questions: qs, lang: d.qlang || 'en', lines: portalLines() })).token; const P = 'api/portal/' + pt, post2 = (u, b) => fetch(P + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+        await fetch(P); const ans = d.client2.answers.map(([i, a]) => ({ q: qs[i], a })).filter(x => x.q); if (ans.length) await post2('/answers', { answers: ans });
+        await post2('/review', { reviews: d.client2.reviews }); for (const c of d.client2.changes) await post2('/change', { text: c });
+        cur.portal = { token: pt, at: t0 }; } catch (e) { console.warn('demo client link', e); } }
+      cur.updated = t0 - (k + 1) * 60e3; out.push(cur); await DB.save(cur);
     };
     const DEMOS = [
       { title: 'Demo 1 · Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
@@ -828,7 +847,8 @@
         changes: [['Gift-wrap option at checkout (approved by Emma)', 6, true], ['Add a blog section — from client email', 8, false]] },
       { title: 'Demo 4 · Sharma Sweets (Hindi request, two budgets)', client: { name: 'शर्मा जी', place: 'Delhi' }, tone: 'friendly', qlang: 'hi',
         original: 'नमस्ते! हमारी मिठाई की दुकान शर्मा स्वीट्स के लिए वेबसाइट चाहिए, सुंदर और आधुनिक। 5 पेज, ऑनलाइन ऑर्डर और व्हाट्सएप। बजट 40 हज़ार है। फोटो हम देंगे। होली से पहले चाहिए। बाद में सोचा, बजट 30 हज़ार से ज़्यादा नहीं।',
-        proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'sharmasweets@okaxis', name: 'Table For Two Studio' } }
+        proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'sharmasweets@okaxis', name: 'Table For Two Studio' },
+        client2: { answers: [[5, 'मोबाइल और कंप्यूटर दोनों पर चलनी चाहिए।']], reviews: { type: { v: 'agree' }, features: { v: 'agree' }, scope: { v: 'question', note: 'क्या 5 पेज में मेनू और रेट लिस्ट का पेज भी शामिल है?' } }, changes: ['दिवाली ऑफ़र के लिए होम पेज पर एक बैनर भी जोड़ दें'] } }
     ];
     for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // saved last = newest, so Demo 1 lists first
     out.reverse();
@@ -872,6 +892,8 @@
     if (handed) setTimeout(() => analyze(), 120);
     else if (location.hash === '#guide') setTimeout(guide, 500);
     $('guideBtn') && $('guideBtn').addEventListener('click', guide);
+    $('ugBtn') && $('ugBtn').addEventListener('click', () => userGuide());
+    if (location.hash === '#userguide') setTimeout(() => userGuide(), 600);
     if (location.hash === '#welcome' && store.get('tour_seen_' + sess.email, false)) history.replaceState(null, '', 'console.html');
   })();
 })();

@@ -28,26 +28,26 @@
   const V = (terms, slot, why, q) => ({ terms, slot, why, q });
   const VAGUE = [
     V(['modern', 'contemporary', 'trendy', 'fresh look', 'latest', 'आधुनिक', 'मॉडर्न', 'ट्रेंडी', 'नया लुक', 'फ्रेश'], 'design', 'Means different things to different people.', 'Can you share 2–3 websites whose look you like, and what exactly you like about each?'),
-    V(['simple', 'basic', 'minimal', 'minimalist', 'clean', 'simple sa', 'सिंपल', 'साधारण', 'सरल', 'बेसिक', 'साधा', 'साधं', 'सिंपल सा'], 'scope', 'Does not fix the number of pages or features.', 'When you say "simple", how many pages and which features does that mean?'),
+    V(['simple', 'basic', 'minimal', 'minimalist', 'clean', 'simple sa', 'सिंपल', 'साधारण', 'सरल', 'बेसिक', 'साधा', 'साधं', 'सिंपल सा', 'साफ़-सुथरा', 'साफ सुथरा', 'क्लीन', 'सिंपल सी'], 'scope', 'Does not fix the number of pages or features.', 'When you say "simple", how many pages and which features does that mean?'),
     V(['sleek', 'beautiful', 'attractive', 'nice', 'pretty', 'eye-catching', 'stunning', 'cool', 'fancy', 'premium', 'classy', 'sundar', 'accha', 'mast', 'badhiya', 'सुंदर', 'अच्छा', 'अच्छी', 'अच्छे', 'बढ़िया', 'बढिया', 'शानदार', 'आकर्षक', 'फैंसी', 'प्रीमियम', 'मस्त', 'छान', 'झकास'], 'design', 'A taste word, not a checkable requirement.', 'What would make you say the design is right — a reference, colours, or a style to avoid?'),
     V(['professional', 'world-class', 'best', 'high quality', 'high-quality', 'top notch', 'top-notch', 'प्रोफेशनल', 'प्रोफ़ेशनल', 'बेहतरीन', 'सबसे अच्छा', 'वर्ल्ड क्लास', 'उत्तम', 'हाई क्वालिटी'], 'done', 'Cannot be tested on delivery.', 'What specific standard should the finished work meet for you to approve it?'),
     V(['asap', 'quickly', 'quick', 'fast delivery', 'urgent', 'urgently', 'soon', 'right away', 'immediately', 'jaldi', 'jald', 'at the earliest', 'as soon as possible', 'जल्दी', 'जल्द', 'जल्द से जल्द', 'जितनी जल्दी हो सके', 'तुरंत', 'फ़ौरन', 'फौरन', 'लवकर', 'लगेच', 'अर्जेंट', 'लवकरात लवकर'], 'deadline', 'No date is stated.', 'What is the latest date this must be live, and why that date?'),
     V(['fast', 'speedy', 'lightning fast', 'blazing', 'तेज़', 'फास्ट'], 'done', 'Performance target not measurable as written.', 'Is there a measurable speed target, e.g. page loads under 2 seconds on 4G?'),
     V(['user-friendly', 'user friendly', 'easy to use', 'intuitive', 'easy', 'आसान', 'यूज़र फ्रेंडली', 'यूजर फ्रेंडली', 'सोपे', 'सोपं', 'सोपी'], 'done', 'Usability goal without a test.', 'Who must be able to do what, in how many steps, for it to count as easy to use?'),
-    V(['cheap', 'affordable', 'low budget', 'low-budget', 'reasonable', 'budget-friendly', 'sasta', 'not too expensive', 'thoda kam', 'budget kam', 'kam budget', 'kam paise', 'tight budget', 'budget tight', 'limited budget', 'small budget', 'सस्ता', 'सस्ती', 'सस्ते', 'कम बजट', 'कम खर्च', 'कम पैसे', 'किफायती', 'किफ़ायती', 'स्वस्त', 'कमी बजेट', 'कमी खर्च'], 'budget', 'No amount is stated.', 'What is the maximum you can spend, in rupees or dollars?'),
+    V(['cheap', 'affordable', 'low budget', 'low-budget', 'reasonable', 'budget-friendly', 'sasta', 'not too expensive', 'thoda kam', 'budget kam', 'kam budget', 'kam paise', 'tight budget', 'budget tight', 'limited budget', 'small budget', 'सस्ता', 'सस्ती', 'सस्ते', 'कम बजट', 'कम खर्च', 'कम पैसे', 'किफायती', 'किफ़ायती', 'स्वस्त', 'कमी बजेट', 'कमी खर्च', 'बजट कम', 'बजट थोड़ा कम', 'बजेट कमी', 'कम दाम', 'कम कीमत'], 'budget', 'No amount is stated.', 'What is the maximum you can spend, in rupees or dollars?'),
     V(['some', 'a few', 'few', 'several', 'many', 'a lot of', 'lots of', 'multiple', 'various', 'कुछ', 'थोड़े', 'कई', 'बहुत सारे', 'बहुत से', 'काही', 'बरेच'], 'scope', 'Quantity not specified.', 'Exactly how many do you need?'),
-    V(['etc', 'etc.', 'and so on', 'and more', 'stuff like that', 'things like that', 'whatever', 'everything', 'all features', 'all the features', 'and all', 'वगैरह', 'वगैरा', 'आदि', 'इत्यादि', 'सब कुछ', 'सगळं', 'वगैरे'], 'features', 'Open-ended list — scope can grow without limit.', 'Please list every item you expect; anything not listed will be quoted separately.'),
+    V(['etc', 'and so on', 'and more', 'stuff like that', 'things like that', 'whatever', 'everything', 'all features', 'all the features', 'and all', 'वगैरह', 'वगैरा', 'आदि', 'इत्यादि', 'सब कुछ', 'सगळं', 'वगैरे'], 'features', 'Open-ended list — scope can grow without limit.', 'Please list every item you expect; anything not listed will be quoted separately.'),
     V(['make it pop', 'site pop', 'it pop', 'go viral', 'viral', 'wow factor', 'work your magic', 'your magic', 'like a movie', 'add more stuff', 'more stuff', 'धमाकेदार', 'वायरल', 'जलवा'], 'design', 'An effect, not a requirement — it cannot be checked on delivery.', 'What should a visitor feel or do in the first 10 seconds? Please share 2–3 examples you like.'),
     V(["know it when i see it", "know it when I see", "i dont know what i want", "i don't know what i want", 'not sure what i want', 'देखकर बताऊंगा', 'देख के बताऊंगा', 'देखकर बताएंगे', 'बघून सांगतो'], 'done', 'Approval has no criteria — the project cannot be finished on a checklist.', 'Before we start, which 3 things must the finished work do for you to approve it?'),
-    V(['budget not an issue', 'budget is not an issue', 'money is not an issue', 'discuss price later', 'price later', 'same budget as last time', 'same budget', 'बजट की चिंता नहीं', 'पैसे की चिंता नहीं', 'पैसों की कोई दिक्कत नहीं', 'पैसे बाद में', 'बजेटची काळजी नाही'], 'budget', 'No number is stated.', 'What budget range should I plan for, as a number?'),
+    V(['budget not an issue', 'budget is not an issue', 'money is not an issue', 'discuss price later', 'price later', 'same budget as last time', 'same budget', 'बजट की चिंता नहीं', 'पैसे की चिंता नहीं', 'पैसों की कोई दिक्कत नहीं', 'पैसे बाद में', 'बजेटची काळजी नाही', 'पैसे की कोई दिक्कत नहीं', 'पैसे की दिक्कत नहीं', 'पैसों की चिंता नहीं', 'बजट की कोई चिंता नहीं', 'बजेटची चिंता नाही', 'budget flexible', 'flexible budget', 'budget is flexible'], 'budget', 'No number is stated.', 'What budget range should I plan for, as a number?'),
     V(['timeline flexible', 'flexible timeline', 'no rush', 'whenever', 'कोई जल्दी नहीं', 'जब भी हो', 'घाई नाही', 'आराम से'], 'deadline', 'No date is stated.', 'Is there any date it must be live by, even a rough one?'),
     V(['standard', 'normal', 'usual', 'typical', 'regular', 'नॉर्मल', 'सामान्य', 'स्टैंडर्ड'], 'features', 'Assumes a shared default that may not exist.', 'What do you consider "standard" here — please list it.'),
     V(['scalable', 'secure', 'robust', 'future-proof', 'flexible', 'dynamic', 'सुरक्षित', 'स्केलेबल', 'मजबूत'], 'tech', 'Technical goal without a measurable target.', 'What scale or security requirement should we design for (users, data, compliance)?'),
-    V(['engaging', 'interactive', 'unique', 'creative', 'innovative', 'pop', 'wow', 'stand out', 'अनोखा', 'अनोखी', 'यूनिक', 'क्रिएटिव', 'इंटरैक्टिव', 'हटके'], 'design', 'An outcome feeling, not a feature.', 'What specific interaction or element would make it feel that way to you?'),
+    V(['engaging', 'interactive', 'unique', 'creative', 'innovative', 'pop', 'wow', 'stand out', 'अनोखा', 'अनोखी', 'यूनिक', 'क्रिएटिव', 'क्रिएटिव्ह', 'इंटरैक्टिव', 'हटके', 'जबरदस्त', 'ज़बरदस्त'], 'design', 'An outcome feeling, not a feature.', 'What specific interaction or element would make it feel that way to you?'),
     V(['seo friendly', 'seo-friendly', 'good seo', 'rank on google'], 'features', 'SEO scope undefined.', 'Is SEO limited to on-page basics, or do you expect keyword research and ongoing work?'),
     V(['like amazon', 'like apple', 'like airbnb', 'like flipkart', 'like zomato', 'like swiggy', 'like uber', 'like netflix', 'like instagram', 'ज़ोमैटो जैसा', 'ज़ोमैटो जैसी', 'जोमैटो जैसा', 'जोमैटो जैसी', 'अमेज़न जैसा', 'अमेज़न जैसी', 'अमेजन जैसी', 'फ्लिपकार्ट जैसा', 'फ्लिपकार्ट जैसी', 'उबर जैसा', 'स्विगी जैसा', 'झोमॅटो सारखं', 'ॲमेझॉन सारखी'], 'scope', 'Reference to a huge product — only some parts are realistic.', 'Which specific parts of that product do you actually need?')
   ];
-  const HEDGES = ['maybe', 'might', 'possibly', 'perhaps', 'probably', 'could also', 'would be nice', 'nice to have', 'if possible', 'optional', 'not sure', 'i think', 'ideally', 'or something', 'kind of', 'sort of', 'shayad', 'dekh lena', 'tbd', 'later we can', 'around', 'approx', 'approx.', 'approximately', 'roughly', 'lagbhag', 'ish', 'शायद', 'लगभग', 'करीब', 'क़रीब', 'अंदाज़न', 'अंदाजन', 'देख लेना', 'हो सके तो', 'अगर हो सके', 'सोचेंगे', 'बाद में देखेंगे', 'कदाचित', 'जवळपास', 'अंदाजे', 'बघू'];
+  const HEDGES = ['maybe', 'might', 'possibly', 'perhaps', 'probably', 'could also', 'would be nice', 'nice to have', 'if possible', 'optional', 'not sure', 'i think', 'ideally', 'or something', 'kind of', 'sort of', 'shayad', 'dekh lena', 'tbd', 'later we can', 'around', 'approx', 'approx.', 'approximately', 'roughly', 'lagbhag', 'ish', 'शायद', 'लगभग', 'करीब', 'क़रीब', 'अंदाज़न', 'अंदाजन', 'देख लेना', 'हो सके तो', 'अगर हो सके', 'सोचेंगे', 'बाद में देखेंगे', 'कदाचित', 'जवळपास', 'अंदाजे', 'बघू', 'साधारण'];
 
   const PROJECT_TYPES = [
     ['e-commerce store', /\b(e-?commerce|online (store|shop)|webshop|shopify store|sell (products|online))\b/i, 80],
@@ -62,7 +62,7 @@
   ];
   const PAGE_NAMES = ['home', 'homepage', 'about', 'about us', 'contact', 'contact us', 'services', 'pricing', 'blog', 'gallery', 'portfolio', 'faq', 'shop', 'store', 'checkout', 'cart', 'careers', 'team', 'testimonials', 'menu', 'products', 'product page', 'login', 'signup', 'dashboard', 'privacy policy', 'terms'];
   const FEATURES = [
-    ['contact form', /\b(contact|enquiry|inquiry|lead) form\b/i, 3], ['online ordering', /\b(online orders?|order online|ordering|order food)\b/i, 14], ['booking / appointments', /\b(book(ing)?s?|appointment|reservation|scheduling)\b/i, 14],
+    ['contact form', /\b(contact|enquiry|inquiry|lead) form\b/i, 3], ['online ordering', /\b(online orders?|order online|ordering|order food)\b/i, 14], ['booking / appointments', /\b(bookings?|book (?:a |an |your )?(?:table|appointment|slot|session|class|room|ticket|demo|consultation)s?|appointments?|reservations?|scheduling)\b/i, 14],
     ['online payments', /\b(payments?(?!\s+(?:after|on|upon|in|terms|will|once|when|is|of|by|before|\d))|razorpay|stripe|paypal|upi|checkout)\b/i, 14], ['user login / accounts', /\b(log ?in|sign ?up|sign ?in|accounts?|registration|otp)\b/i, 12],
     ['search', /\bsearch\b/i, 6], ['live chat / WhatsApp', /\b(live chat|chatbot|whatsapp)\b/i, 5], ['newsletter', /\b(newsletter|mailing list|subscribe)\b/i, 3],
     ['photo gallery', /\bgallery\b/i, 4], ['map / location', /\b(google maps?|map|location)\b/i, 2], ['blog / CMS', /\b(blog|cms|edit (the )?content)\b/i, 8],
@@ -136,6 +136,8 @@
       for (const m of findAll(text, new RegExp('(^|[^a-z\u0900-\u0963\u0971-\u097F])(' + esc(term) + ')(?![a-z\u0900-\u0963\u0971-\u097F])', 'gi'))) {
         const s = m.index + m[1].length, e = s + m[2].length;
         if (vague.some(x => s < x.end && e > x.start)) continue;
+        if (/^(best|अच्छा|अच्छी|बढ़िया|छान)$/i.test(m[2]) && /(?:^|\s)(to|toh|तो|तर)\s*$/i.test(text.slice(Math.max(0, s - 6), s))) continue;   // "…ho jaye to best" = would be nice, not a requirement
+        if (/^(साधारण|around)$/i.test(m[2]) && /^\s*\d/.test(text.slice(e, e + 3))) continue;   // "साधारण 40" = about 40
         vague.push({ term: m[2], start: s, end: e, slot: v.slot, why: v.why, q: v.q, g: VAGUE.indexOf(v) });
       }
     }
@@ -189,7 +191,7 @@
       if (d) { deadline = d; add('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', quote(text, dm.index, dm.index + dm[0].length), isDeadline ? 'confirmed' : 'unclear', isDeadline ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d) }); }
     } else {
       const rel = text.match(/\b(by|before|within|in)\s+(next\s+(week|month)|(\d+|one|two|three|four|a)\s+(days?|weeks?|months?)|(this|next)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)|end of (the )?(month|week|year)|diwali|holi|christmas|new year)\b/i);
-      const rel2 = rel || text.match(/\b(tomorrow|today|tonight|this week|next week|kal tak|parso tak|\d+\s*(?:din|days?)\s*(?:me|mein|main|ke andar)|by next \w+|(?:next|this|agle|is)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|hafte|mahine)(?:\s+(?:tak|se pehle|ke andar))?|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+tak)\b/i);
+      const rel2 = rel || text.match(/\b(tomorrow|today|tonight|this week|next week|kal tak|parso tak|\d+\s*(?:din|days?|hafte|hafton|haftay|mahine|weeks?)\s*(?:me|mein|main|ke andar)|end of (?:jan(?:uary)?|feb(?:ruary)?|march|april|may|june|july|august|sept(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)|by next \w+|(?:next|this|agle|is)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|hafte|mahine)(?:\s+(?:tak|se pehle|ke andar))?|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+tak)\b/i);
       if (rel2) add('deadline', rel2[0], quote(text, rel2.index, rel2.index + rel2[0].length), 'unclear', 'Relative timeframe — the exact date depends on when work starts.');
     }
 
@@ -200,6 +202,8 @@
       if (br) { const st = br.index + br[0].length - br[2].length; bm = [br[2]]; bm.index = st; bRange = true; } }
     if (!bm) { const bw = text.match(/\b(budget|cost|price|pay|spend|kharcha)\b[^.?!\d\n]{0,25}?(\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand)\b|\d{4,}[\d,]*)/i);
       if (bw) { const st = bw.index + bw[0].length - bw[2].length; bm = [bw[2]]; bm.index = st; } }
+    if (!bm) { const bh = text.match(/\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac)\b(?=\s*(?:budget|me|mein|main|tak|chalega|ka budget|max|total)\b)/i);   // "10k budget", "15k me ho jaye"
+      if (bh) { bm = [bh[0]]; bm.index = bh.index; } }
     if (bm) { const ctx = sentenceAt(sents, bm.index).text; const range = /\b(to|-|–|around|approx|about|upto|up to|max|maximum)\b/i.test(ctx); add('budget', bm[0].trim(), quote(text, bm.index, bm.index + bm[0].length), bRange ? 'unclear' : 'confirmed', bRange ? 'A range, not a fixed amount — agree the final figure.' : range ? 'Amount given (check whether it is a cap or an estimate).' : 'Amount given.', { amount: parseMoney(bm[0]) }); }
 
     // responsibilities
@@ -270,20 +274,23 @@
       const first = (src) => { const m = text.match(H(src)); return m ? m : null; };
       const HNUM = { 'एक': 1, 'दो': 2, 'दोन': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'पाच': 5, 'छह': 6, 'छः': 6, 'सहा': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'नऊ': 9, 'दस': 10, 'दहा': 10, 'बारह': 12, 'बारा': 12, 'पंद्रह': 15, 'पंधरा': 15, 'बीस': 20, 'वीस': 20 };
       const NUMS = '\\d{1,3}|' + Object.keys(HNUM).join('|'); const num = x => /\d/.test(x) ? +x : HNUM[x];
+      const AMW = { 'डेढ़': 1.5, 'डेढ': 1.5, 'दीड': 1.5, 'ढाई': 2.5, 'अडीच': 2.5, 'सवा': 1.25, 'साढ़े तीन': 3.5, 'तीस': 30, 'चालीस': 40, 'चाळीस': 40, 'पच्चीस': 25, 'पंचवीस': 25, 'पचास': 50, 'पन्नास': 50, 'साठ': 60, 'सत्तर': 70, 'अस्सी': 80, 'ऐंशी': 80, 'नब्बे': 90, 'नव्वद': 90, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'पाच': 5, 'दस': 10, 'दहा': 10, 'पंद्रह': 15, 'पंधरा': 15, 'बीस': 20, 'वीस': 20, 'एक': 1, 'दो': 2, 'दोन': 2 };
+      const AMT = '(?:\\d[\\d,]*(?:\\.\\d+)?|' + Object.keys(AMW).sort((a, b) => b.length - a.length).join('|') + ')';
+      const money = v => { const w = Object.keys(AMW).sort((a, b) => b.length - a.length).find(k => v.includes(k)); return w && !/\d/.test(v) ? { value: AMW[w] * (/लाख/.test(v) ? 1e5 : /करोड़|कोटी/.test(v) ? 1e7 : /हज़ार|हजार/.test(v) ? 1e3 : 1), currency: 'INR' } : parseMoney(v); };
       const ADD = (slot, value, m, st, why, extra) => add(slot, value, quote(text, m.index, m.index + m[0].length), st, why, extra);
       // project type
       if (!has('type')) { let best = null;
-        for (const [name, src] of [['e-commerce store', 'ऑनलाइन\\s*(?:स्टोर|दुकान|शॉप)|ई-?कॉमर्स'], ['mobile app', 'मोबाइल\\s*(?:ऐप|एप)|मोबाईल\\s*(?:ॲप|अ‍ॅप|ऐप)|एंड्रॉइड\\s*ऐप'], ['landing page', 'लैंडिंग\\s*पेज|लँडिंग\\s*पेज|एक\\s*पेज\\s*की\\s*(?:साइट|वेबसाइट)'], ['logo / branding', 'लोगो\\s*(?:डिज़ाइन|डिजाइन|बनाना|बनवाना|चाहिए|हवा|हवाय)'], ['website', 'वेबसाइट|वेब\\s*साइट|वेबसाईट|साइट|साईट'], ['app (platform not stated)', 'ऐप|एप|ॲप|अ‍ॅप|एप्लिकेशन']]) {
+        for (const [name, src] of [['e-commerce store', 'ऑनलाइन\\s*(?:स्टोर|स्टोअर|दुकान|शॉप)|ई-?कॉमर्स'], ['mobile app', 'मोबाइल\\s*(?:ऐप|एप)|मोबाईल\\s*(?:ॲप|अ‍ॅप|ऐप)|एंड्रॉइड\\s*ऐप'], ['landing page', 'लैंडिंग\\s*पेज|लँडिंग\\s*पेज|एक\\s*पेज\\s*की\\s*(?:साइट|वेबसाइट)'], ['logo / branding', 'लोगो\\s*(?:डिज़ाइन|डिजाइन|बनाना|बनवाना|चाहिए|हवा|हवाय)'], ['website', 'वेबसाइट|वेब\\s*साइट|वेबसाईट|साइट|साईट|पोर्टफोलियो|प्रोफाइल\\s*पेज'], ['app (platform not stated)', 'ऐप|एप|ॲप|अ‍ॅप|एप्लिकेशन']]) {
           const m = first(src); if (m && (!best || m.index < best.m.index)) best = { name, m }; }
         if (best) { const pt = PROJECT_TYPES.find(p => p[0] === best.name); ptype = { name: best.name, hrs: pt ? pt[2] : 32 }; ADD('type', best.name, best.m, 'confirmed', 'Stated in the request.'); } }
       // pages
-      if (!pageCount) { const m = text.match(new RegExp(L + '(' + NUMS + ')\\s*(?:पेज|पेजेस|पेजों|पन्ने|पन्नों|पृष्ठ|पानं|पाने|पानांची|स्क्रीन)' + R, 'iu'));
+      if (!pageCount) { const m = text.match(new RegExp(L + '(' + NUMS + ')\\s*(?:पेज|पेजेस|पेजों|पन्ने|पन्नों|पृष्ठ|पानं|पाने|पानांची|स्क्रीन)(?:ची|चे|चा|ांची|ांचा|ची\\s*वेबसाईट)?' + R, 'iu'));
         if (m) { pageCount = num(m[1]); ADD('scope', pageCount + (pageCount > 1 ? ' pages' : ' page'), m, 'confirmed', 'Explicit count.'); } }
-      if (!items.some(i => i.slot === 'scope' && /products|items/.test(i.value))) { const m = text.match(new RegExp('(?<![\\d,.])(\\d{1,4})(?:\\s*(?:-|–|से|ते)\\s*(\\d{1,4}))?\\s*(?:प्रोडक्ट|प्रोडक्ट्स|उत्पाद|आइटम|आइटम्स|वस्तू|डिश)[\\u0900-\\u0963\\u0971-\\u097F]*', 'u'));
+      if (!items.some(i => i.slot === 'scope' && /products|items/.test(i.value))) { const m = text.match(new RegExp('(?<![\\d,.])(\\d{1,4})(?:\\s*(?:-|–|से|ते)\\s*(\\d{1,4}))?\\s*(?:प्रोडक्ट|प्रोडक्ट्स|प्रॉडक्ट|प्रॉडक्ट्स|उत्पाद|आइटम|आइटम्स|वस्तू|डिश|प्रॉपर्टी|लिस्टिंग)[\\u0900-\\u0963\\u0971-\\u097F]*', 'u'));
         if (m) ADD('scope', (m[2] ? m[1] + '–' + m[2] : m[1]) + ' products', m, m[2] ? 'unclear' : 'confirmed', m[2] ? 'A range — the final number changes the effort.' : 'Item count stated.'); }
       // features
-      for (const [name, src] of [['contact form', '(?:संपर्क|कॉन्टैक्ट|कांटेक्ट|कॉन्टॅक्ट)\\s*(?:फ़ॉर्म|फॉर्म)'], ['online ordering', 'ऑनलाइन\\s*ऑर्डर|ऑर्डर'], ['booking / appointments', 'बुकिंग|अपॉइंटमेंट|अपॉइंटमेंट्स|अपॉईंटमेंट|आरक्षण'], ['online payments', 'ऑनलाइन\\s*(?:पेमेंट|भुगतान)|यूपीआई|पेमेंट\\s*गेटवे'], ['user login / accounts', 'लॉगिन|लॉग\\s*इन|लॉगइन|साइन\\s*अप|अकाउंट|ओटीपी'], ['search', 'सर्च|खोज'], ['live chat / WhatsApp', 'व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|व्हॉट्सअ‍ॅप|व्हाट्सअप|लाइव\\s*चैट|चैटबॉट'], ['newsletter', 'न्यूज़लेटर|न्यूजलेटर'], ['photo gallery', 'गैलरी|गॅलरी'], ['map / location', 'मैप|नक्शा|नकाशा'], ['blog / CMS', 'ब्लॉग'], ['admin panel', 'एडमिन|ॲडमिन'], ['analytics', 'एनालिटिक्स'], ['multilingual', 'हिंदी\\s*(?:और|आणि)\\s*(?:अंग्रेज़ी|अंग्रेजी|इंग्लिश|इंग्रजी)|दो\\s*भाषा|दोन\\s*भाषा'], ['notifications', 'नोटिफिकेशन|अलर्ट|एसएमएस'], ['shopping cart', 'कार्ट'], ['reviews / testimonials', 'रिव्यू|रिव्यूज़|समीक्षा|रेटिंग'], ['social media links', 'इंस्टाग्राम|इन्स्टाग्राम|फेसबुक|सोशल\\s*मीडिया'], ['inventory', 'इन्वेंटरी|स्टॉक'], ['invoices / billing', 'इनवॉइस|बिलिंग'], ['dark mode', 'डार्क\\s*मोड']]) {
-        if (feats.some(f => f.name === name)) continue; const m = first(src); if (!m) continue;
+      for (const [name, src] of [['contact form', '(?:संपर्क|कॉन्टैक्ट|कांटेक्ट|कॉन्टॅक्ट)\\s*(?:फ़ॉर्म|फॉर्म)'], ['online ordering', 'ऑनलाइन\\s*ऑर्डर|ऑर्डर'], ['booking / appointments', 'बुकिंग|अपॉइंटमेंट|अपॉइंटमेंट्स|अपॉईंटमेंट|आरक्षण'], ['online payments', 'ऑनलाइन\\s*(?:पेमेंट|भुगतान)|यूपीआई|यूपीआय|पेमेंट\\s*गेटवे|डोनेशन|देणगी|दान|पेमेंट(?!\\s*(?:काम|के\\s*बाद|बाद|पूरा|डिलीवरी|मिलने|झाल्यावर|नंतर))'], ['user login / accounts', 'लॉगिन|लॉग\\s*इन|लॉगइन|साइन\\s*अप|अकाउंट|ओटीपी|मेंबरशिप|सदस्यता'], ['search', 'सर्च|खोज'], ['live chat / WhatsApp', 'व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|व्हॉट्सअ‍ॅप|व्हाट्सअप|लाइव\\s*चैट|चैटबॉट'], ['newsletter', 'न्यूज़लेटर|न्यूजलेटर'], ['photo gallery', 'गैलरी|गॅलरी'], ['map / location', 'मैप|मॅप|नक्शा|नकाशा'], ['blog / CMS', 'ब्लॉग'], ['admin panel', 'एडमिन|ॲडमिन'], ['analytics', 'एनालिटिक्स'], ['multilingual', '(?:हिंदी|मराठी)\\s*(?:और|आणि)\\s*(?:अंग्रेज़ी|अंग्रेजी|इंग्लिश|इंग्रजी)[\\u0900-\\u0963\\u0971-\\u097F]*|दो\\s*भाषा|दोन\\s*भाषा'], ['notifications', 'नोटिफिकेशन|अलर्ट|एसएमएस'], ['shopping cart', 'कार्ट'], ['reviews / testimonials', 'रिव्यू|रिव्यूज़|रिव्ह्यू|समीक्षा|रेटिंग'], ['online form', 'फ़ॉर्म|फॉर्म'], ['social media links', 'इंस्टाग्राम|इन्स्टाग्राम|फेसबुक|सोशल\\s*मीडिया'], ['inventory', 'इन्वेंटरी|स्टॉक'], ['invoices / billing', 'इनवॉइस|बिलिंग'], ['dark mode', 'डार्क\\s*मोड']]) {
+        if (feats.some(f => f.name === name) || (name === 'online form' && feats.some(f => f.name === 'contact form'))) continue; const m = first(src); if (!m) continue;
         if (name === 'blog / CMS' && ptype && ptype.name === 'blog') continue;
         const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
       // deadline: a Hindi/Marathi date ("15 मार्च 2027 तक"), else a relative one ("अगले शुक्रवार तक")
@@ -293,21 +300,23 @@
         if (dm2) { const d = roll(new Date(dm2[3] ? +dm2[3] : now.getFullYear(), MON[dm2[2]], +dm2[1]), !dm2[3], now); const ctx = sentenceAt(sents, dm2.index).text;
           const ok = /(तक|पहले|डेडलाइन|लॉन्च|लाइव|डिलीवरी|पर्यंत|आधी|पूर्वी|हवी|हवे|हवं|चाहिए|हो\s*जाना|पूरा|by|deadline|launch)/i.test(ctx);
           deadline = d; ADD('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', dm2, ok ? 'confirmed' : 'unclear', ok ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d) }); }
-        else { const rm = text.match(new RegExp(L + '(?:(?:अगले|अगली|पुढच्या|पुढील|इस|या)\\s*(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|सोमवारी|मंगळवारी|बुधवारी|गुरुवारी|शुक्रवारी|शनिवारी|रविवारी|हफ्ते|हफ़्ते|सप्ताह|महीने|आठवड्या[\\u0900-\\u0963\\u0971-\\u097F]*|महिन्या[\\u0900-\\u0963\\u0971-\\u097F]*)(?:\\s*(?:तक|पर्यंत|से\\s*पहले|आधी))?|(?:कल|परसों|उद्या|परवा)\\s*(?:तक|पर्यंत)|(?:' + NUMS + ')\\s*(?:दिन|दिनों|हफ्ते|हफ़्ते|हफ्तों|महीने|महीनों|दिवस|दिवसांत|दिवसात|आठवड्यात|आठवडे|महिन्यात)(?:\\s*(?:में|के\\s*अंदर|के\\s*भीतर|मध्ये))?|(?:दिवाली|दीवाली|दिवाळी|होली|होळी|दशहरा|दसरा)\\s*(?:से\\s*पहले|तक|आधी|पर्यंत))' + R, 'u'));
+        else { const rm = text.match(new RegExp(L + '(?:(?:अगले|अगली|पुढच्या|पुढील|इस|या)\\s*(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|सोमवारी|मंगळवारी|बुधवारी|गुरुवारी|शुक्रवारी|शनिवारी|रविवारी|हफ्ते|हफ़्ते|सप्ताह|महीने|आठवड्या[\\u0900-\\u0963\\u0971-\\u097F]*|महिन्या[\\u0900-\\u0963\\u0971-\\u097F]*)(?:\\s*(?:तक|पर्यंत|से\\s*पहले|आधी))?|(?:कल|परसों|उद्या|परवा)\\s*(?:तक|पर्यंत)|(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)\\s*(?:तक|पर्यंत)|(?:' + NUMS + ')\\s*(?:दिन|दिनों|हफ्ते|हफ़्ते|हफ्तों|महीने|महीनों|दिवस|दिवसांत|दिवसात|आठवड्यात|आठवडे|महिन्यात)(?:\\s*(?:में|के\\s*अंदर|के\\s*भीतर|मध्ये))?|(?:दिवाली|दीवाली|दिवाळी|होली|होळी|दशहरा|दसरा)\\s*(?:से\\s*पहले|तक|आधी|पर्यंत))' + R, 'u'));
           if (rm) ADD('deadline', rm[0], rm, 'unclear', 'Relative timeframe — the exact date depends on when work starts.'); } }
       // budget: "₹40,000", "40 हज़ार", "50 हजार रुपये", "बजट 2 लाख", ranges "30-40 हज़ार" stay Unclear
       if (!has('budget')) {
         const U = '(?:k|K|हज़ार|हजार|लाख|करोड़|कोटी)';
         const rg = text.match(new RegExp('(?:बजट|बजेट|खर्च)[^.।\\n\\d]{0,25}?(\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?\\s*(?:-|–|से|ते)\\s*\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?)', 'u'));
-        const mm = rg ? null : text.match(new RegExp('(?:₹|रु\\.?|रुपये|रुपए)\\s?\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?|\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?\\s*(?:रुपये|रुपए|रुपयांपर्यंत|रुपयांचे|रुपयांत|रुपया|रु\\.?)(?![\\u0900-\\u0963\\u0971-\\u097F])|(?:बजट|बजेट|खर्च)[^.।\\n\\d]{0,20}?\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?', 'u'));
+        const mm = rg ? null : text.match(new RegExp('(?:₹|रु\\.?|रुपये|रुपए)\\s?\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?|\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?\\s*(?:रुपये|रुपए|रुपयांपर्यंत|रुपयांचे|रुपयांत|रुपया|रु\\.?)(?![\\u0900-\\u0963\\u0971-\\u097F])|(?:बजट|बजेट|खर्च)[^.।\\n\\d]{0,20}?' + AMT + '\\s*' + U + '?|' + L + AMT + '\\s*' + U + '[\\u0900-\\u0963\\u0971-\\u097F]*(?=\\s*(?:तक\\s*का\\s*|का\\s*|की\\s*)?(?:बजट|बजेट))|' + L + AMT + '\\s*(?:हज़ार|हजार|लाख|करोड़)', 'u'));
         if (rg) { const st = rg.index + rg[0].length - rg[1].length; add('budget', rg[1].trim(), quote(text, st, st + rg[1].length), 'unclear', 'A range, not a fixed amount — agree the final figure.', { amount: parseMoney(rg[1]) }); }
-        else if (mm) { let st = mm.index, v = mm[0]; const lead = v.match(/^(?:बजट|बजेट|खर्च)[^\d]*/u); if (lead) { st += lead[0].length; v = v.slice(lead[0].length); }
-          add('budget', v.trim(), quote(text, st, st + v.trim().length), 'confirmed', 'Amount given.', { amount: parseMoney(v) }); } }
+        else if (mm) { let st = mm.index, v = mm[0]; if (/^(?:बजट|बजेट|खर्च)/u.test(v)) { const am = v.match(new RegExp(AMT + '\\s*' + U + '?$', 'u')); if (am) { st += am.index; v = am[0]; } }
+          add('budget', v.trim(), quote(text, st, st + v.trim().length), 'confirmed', 'Amount given.', { amount: money(v) }); } }
       // content owner
-      const CW = 'फोटो|फ़ोटो|फोटोज़|फोटोज|तस्वीरें|तस्वीर|कंटेंट|टेक्स्ट|लोगो|सामग्री|मजकूर|माहिती|जानकारी';
+      const CW = 'फोटो|फ़ोटो|फोटोज़|फोटोज|तस्वीरें|तस्वीर|कंटेंट|टेक्स्ट|लोगो|सामग्री|मजकूर|माहिती|जानकारी|लेख|आर्टिकल';
       for (const m of findAll(text, new RegExp('(?:(' + CW + ')[^.।\\n]{0,25}?(?:हम|मैं|आम्ही|मी)[^.।\\n]{0,25}?|(?:हम|मैं|आम्ही|मी)[^.।\\n]{0,25}?(' + CW + ')[^.।\\n]{0,25}?)(?:देंगे|दूंगा|दूँगा|दूंगी|भेजेंगे|भेजूंगा|भेजूँगा|भेज\\s*देंगे|दे\\s*देंगे|देऊ|पाठवू|देतो|देईन)' + R, 'gu'))) {
         if (items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index)) continue;
         add('content', 'Client provides: ' + (m[1] || m[2]) + (/(बाद\s*में|नंतर)/.test(m[0]) ? ' (later)' : ''), quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — client side.', { owner: 'client' }); }
+      for (const m of findAll(text, new RegExp(L + '(' + CW + ')[^.।\\n]{0,12}?(?:आप|तुम्ही)\\s*(?:लिखिए|लिखें|लिखेंगे|बनाइए|बनाएं|बनाएंगे|लिहा|लिहाल|तयार\\s*करा|तयार\\s*कराल)' + R, 'gu'))) { if (!items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index))
+        add('content', 'Builder provides: ' + m[1], quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — builder side.', { owner: 'builder' }); }
       for (const m of findAll(text, new RegExp(L + '(?:आप|तुम्ही|तुम)[^.।\\n]{0,20}?(' + CW + ')[^.।\\n]{0,15}?(?:लिखें|लिखेंगे|लिखिए|लिखना|बनाएं|बनाइए|बनाना|लिहा|लिहाल|बनवा|तयार\\s*करा)' + R, 'gu')))
         add('content', 'Builder provides: ' + m[1], quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — builder side.', { owner: 'builder' });
       // platforms
@@ -348,8 +357,10 @@
       // absolute dates in a delivery sentence
       for (const m of findAll(text, new RegExp(dateRe.source, 'gi'))) { const d = parseDate(m[0], now); if (!d) continue; const ctx = sentenceAt(sents, m.index).text;
         if (!/\b(by|before|deadline|due|launch|live|deliver|ready|until|till|on|complete|date)\b|तक|पहले|पर्यंत|आधी|डेडलाइन|लॉन्च/i.test(ctx)) continue; mentions.deadline.push({ key: ymd(d), show: m[0], q: quote(text, m.index, m.index + m[0].length), date: d }); }
+      for (const m of findAll(text, /(?<!\d)\d{1,2}\s*(?:जनवरी|जानेवारी|फ़रवरी|फरवरी|फेब्रुवारी|मार्च|अप्रैल|एप्रिल|मई|जून|जुलाई|जुलै|अगस्त|ऑगस्ट|सितंबर|सितम्बर|सप्टेंबर|अक्टूबर|ऑक्टोबर|नवंबर|नवम्बर|नोव्हेंबर|दिसंबर|दिसम्बर|डिसेंबर)(?:,?\s*\d{4})?/gu)) { const d = parseDate(m[0], now); if (!d) continue;
+        if (!mentions.deadline.some(x => x.q.start === m.index)) mentions.deadline.push({ key: ymd(d), show: m[0], q: quote(text, m.index, m.index + m[0].length), date: d }); }
       // page counts
-      for (const m of findAll(text, new RegExp('(?<![\\d,.])\\b(\\d{1,3}|' + Object.keys(NUMWORDS).join('|') + ')[ \\t]*(?:-[ \\t]*)?(pages?|screens?)\\b|(?<![\\d,.])(\\d{1,3})\\s*(?:पेज|पेजेस|पन्ने|पृष्ठ|पानं|पाने)(?![\\u0900-\\u0963\\u0971-\\u097F])', 'gi'))) {
+      for (const m of findAll(text, new RegExp('(?<![\\d,.])\\b(\\d{1,3}|' + Object.keys(NUMWORDS).join('|') + ')[ \\t]*(?:-[ \\t]*)?(pages?|screens?)\\b|(?<![\\d,.])(\\d{1,3})\\s*(?:पेज|पेजेस|पन्ने|पृष्ठ|पानं|पाने)(?:ची|चे|चा)?(?![\\u0900-\\u0963\\u0971-\\u097F])', 'gi'))) {
         const n = m[3] ? +m[3] : /\d/.test(m[1]) ? +m[1] : NUMWORDS[m[1].toLowerCase()]; mentions.scope.push({ key: String(n), show: n + ' pages', q: quote(text, m.index, m.index + m[0].length), n }); }
       for (const slot of ['budget', 'deadline', 'scope']) {
         const ms = mentions[slot]; const keys = [...new Set(ms.map(x => x.key))]; if (keys.length < 2) continue;
@@ -535,28 +546,28 @@
   // ---------- benchmark corpus (Ambiguity Stress Lab) ----------
   const CORPUS = [
     { t: 'Build a modern website quickly.', vague: ['modern', 'quickly'], missing: ['scope', 'features', 'deadline', 'content', 'budget', 'done'] },
-    { t: 'Need a simple landing page for my cafe, something clean and attractive. ASAP please.', vague: ['simple', 'clean', 'attractive', 'ASAP'], missing: ['deadline', 'budget', 'done', 'content'] },
+    { t: 'Need a simple landing page for my cafe, something clean and attractive. ASAP please.', vague: ['simple', 'clean', 'attractive', 'ASAP'], missing: ['deadline', 'budget', 'done', 'content', 'features'] },
     { t: 'We want a 5 page website (Home, About, Services, Gallery, Contact) with a contact form. Launch by 15 March 2027. Budget ₹40,000. We will provide all text and photos.', vague: [], missing: ['done', 'approver', 'revisions'] },
     { t: 'Make an app like Uber for our town, with payments and login. Should be scalable and secure.', vague: ['like Uber', 'scalable', 'secure'], missing: ['deadline', 'budget', 'content', 'done'] },
     { t: 'Online store for handmade candles, maybe 20 products, Razorpay checkout, affordable.', vague: ['affordable'], missing: ['deadline', 'done', 'content'] },
-    { t: 'Logo for my startup. Professional and unique. Two rounds of revisions. Need it in 2 weeks.', vague: ['Professional', 'unique'], missing: ['budget', 'done'] },
-    { t: 'Dashboard for our sales team with some charts, a few filters, etc. Users are our managers.', vague: ['some', 'a few', 'etc'], missing: ['deadline', 'budget', 'done'] },
-    { t: 'Website for clinic, booking appointments, Hindi and English, works on mobile. Doctor will approve final design. Deadline 2027-01-31. Rs 60000.', vague: [], missing: ['revisions', 'support'] },
-    { t: 'Bhai ek website bana do jaldi, simple sa, sasta.', vague: ['jaldi', 'simple sa', 'sasta'], missing: ['scope', 'features', 'deadline', 'budget', 'done'] },
-    { t: 'Redesign our blog so it looks fresh look and loads fast. You will write the new copy.', vague: ['fresh look', 'fast'], missing: ['deadline', 'budget', 'done'] },
-    { t: 'Portfolio site, 3 pages, dark mode, done when my mentor signs off. Hosting on Vercel. $500.', vague: [], missing: ['content', 'revisions'] },
-    { t: 'Need a user-friendly booking site, standard features, beautiful design, soon.', vague: ['user-friendly', 'standard', 'beautiful', 'soon'], missing: ['budget', 'done', 'content'] },
-    { t: 'Mobile app for android and ios for our students to see timetables and notifications. Deadline 20 June 2027.', vague: [], missing: ['budget', 'done', 'content'] },
-    { t: 'Ecommerce website with cart, payments, inventory and reviews. I think 30 products. Budget around 1.5 lakh.', vague: [], missing: ['deadline', 'done'] },
+    { t: 'Logo for my startup. Professional and unique. Two rounds of revisions. Need it in 2 weeks.', vague: ['Professional', 'unique'], missing: ['budget', 'done', 'scope', 'features', 'content'] },
+    { t: 'Dashboard for our sales team with some charts, a few filters, etc. Users are our managers.', vague: ['some', 'a few', 'etc'], missing: ['deadline', 'budget', 'done', 'content'] },
+    { t: 'Website for clinic, booking appointments, Hindi and English, works on mobile. Doctor will approve final design. Deadline 2027-01-31. Rs 60000.', vague: [], missing: ['revisions', 'support', 'scope', 'content', 'done'] },
+    { t: 'Bhai ek website bana do jaldi, simple sa, sasta.', vague: ['jaldi', 'simple sa', 'sasta'], missing: ['scope', 'features', 'deadline', 'budget', 'done', 'content'] },
+    { t: 'Redesign our blog so it looks fresh look and loads fast. You will write the new copy.', vague: ['fresh look', 'fast'], missing: ['deadline', 'budget', 'done', 'scope', 'features'] },
+    { t: 'Portfolio site, 3 pages, dark mode, done when my mentor signs off. Hosting on Vercel. $500.', vague: [], missing: ['content', 'revisions', 'deadline'] },
+    { t: 'Need a user-friendly booking site, standard features, beautiful design, soon.', vague: ['user-friendly', 'standard', 'beautiful', 'soon'], missing: ['budget', 'done', 'content', 'scope'] },
+    { t: 'Mobile app for android and ios for our students to see timetables and notifications. Deadline 20 June 2027.', vague: [], missing: ['budget', 'done', 'content', 'scope'] },
+    { t: 'Ecommerce website with cart, payments, inventory and reviews. I think 30 products. Budget around 1.5 lakh.', vague: [], missing: ['deadline', 'done', 'content'] },
     { t: 'Can you make something cool and engaging for our launch, kind of interactive, whatever you think is best?', vague: ['cool', 'engaging', 'interactive', 'whatever', 'best'], missing: ['type', 'scope', 'deadline', 'budget'] },
-    { t: 'Landing page with newsletter signup and Instagram links, brand colours are black and gold, by next Friday.', vague: [], missing: ['budget', 'done', 'content'] },
+    { t: 'Landing page with newsletter signup and Instagram links, brand colours are black and gold, by next Friday.', vague: [], missing: ['budget', 'done', 'content', 'scope'] },
     // real-world-style messages (patterns freelancers report most often: "How much?", "make it pop", "I'll know it when I see it", Hinglish WhatsApp)
     { t: 'Need a website. How much?', vague: [], missing: ['scope', 'features', 'deadline', 'content', 'budget', 'done'] },
-    { t: 'hey can u make our site pop?? we want it to go viral. i dont know what i want but ill know it when i see it lol', vague: ['site pop', 'go viral', 'i dont know what i want', 'know it when i see it'], missing: ['scope', 'features', 'deadline', 'budget'] },
-    { t: 'Hi, we need help with a website for our dental clinic. Work your magic! Budget not an issue. Need it by next friday', vague: ['work your magic', 'budget not an issue'], missing: ['scope', 'features', 'content'] },
+    { t: 'hey can u make our site pop?? we want it to go viral. i dont know what i want but ill know it when i see it lol', vague: ['site pop', 'go viral', 'i dont know what i want', 'know it when i see it'], missing: ['scope', 'features', 'deadline', 'budget', 'content'] },
+    { t: 'Hi, we need help with a website for our dental clinic. Work your magic! Budget not an issue. Need it by next friday', vague: ['work your magic', 'budget not an issue'], missing: ['scope', 'features', 'content', 'done'] },
     { t: 'website chahiye for my saree shop in Surat, whatsapp order button, 50-60 products, payment UPI se. sasta karna bhai, 15 din me chahiye', vague: ['sasta'], missing: ['content', 'done'] },
-    { t: 'Need landing page for our startup launch. Make it modern and sleek like Apple. 3 sections. Need it tomorrow!!', vague: ['modern', 'sleek', 'like apple'], missing: ['features', 'content', 'budget'] },
-    { t: 'Restaurant website + table booking + online menu (Zomato style) + loyalty points maybe. Owner Mr. Rao approves. Timeline flexible. Budget around 80-90k.', vague: ['timeline flexible'], missing: ['content'] },
+    { t: 'Need landing page for our startup launch. Make it modern and sleek like Apple. 3 sections. Need it tomorrow!!', vague: ['modern', 'sleek', 'like apple'], missing: ['features', 'content', 'budget', 'done'] },
+    { t: 'Restaurant website + table booking + online menu (Zomato style) + loyalty points maybe. Owner Mr. Rao approves. Timeline flexible. Budget around 80-90k.', vague: ['timeline flexible'], missing: ['content', 'scope', 'done'] },
     // Evidence Engine: the client contradicts themselves (or does not)
     { t: 'Budget is 40k for the website. Actually please keep it under 30k total. Need 5 pages by 20 Jan 2027.', vague: [], missing: ['features', 'content', 'done'], conflicts: ['budget'] },
     { t: 'We need a 4 page site: Home, About, Menu, Contact. Oh and make it 6 pages with Blog and Gallery. Launch on 1 Feb 2027.', vague: [], missing: ['budget', 'content', 'done'], conflicts: ['scope'] },
@@ -565,33 +576,91 @@
     { t: 'Need app for my gym asap, budget around 50k, 30% advance and rest on delivery. Android only.', vague: ['asap'], missing: ['scope', 'features', 'content', 'done'], conflicts: [] },
     { t: 'Website for wedding planner. Budget 25k-30k. Must be done by 5 March 2027. Also SEO friendly and fast.', vague: ['seo friendly', 'fast'], missing: ['scope', 'content', 'done'], conflicts: [] },
     { t: 'bhai website chahiye coaching ke liye, 6 pages, budget 20k. baad me socha 25k tak chalega. 1 march 2027 tak live chahiye', vague: [], missing: ['features', 'content', 'done'], conflicts: ['budget'] },
-    { t: 'Need landing page. Due 12 Feb 2027. Sorry, correction: due 19 Feb 2027 because of the holiday. Budget $400.', vague: [], missing: ['features', 'content', 'done'], conflicts: ['deadline'] },
+    { t: 'Need landing page. Due 12 Feb 2027. Sorry, correction: due 19 Feb 2027 because of the holiday. Budget $400.', vague: [], missing: ['features', 'content', 'done', 'scope'], conflicts: ['deadline'] },
     // Hindi (Devanagari)
     { t: 'मुझे अपनी कपड़ों की दुकान के लिए सस्ती और सुंदर वेबसाइट चाहिए, जल्दी। कुछ पेज, गैलरी वगैरह।', vague: ['सस्ती', 'सुंदर', 'जल्दी', 'कुछ', 'वगैरह'], missing: ['content', 'done'] },
     { t: 'हमें अपने क्लिनिक के लिए 5 पेज की वेबसाइट चाहिए: अपॉइंटमेंट बुकिंग, व्हाट्सएप और गूगल मैप। बजट 60 हज़ार रुपये। 31 जनवरी 2027 तक लाइव होनी चाहिए। फोटो और टेक्स्ट हम देंगे।', vague: [], missing: ['done', 'approver', 'revisions'], conflicts: [] },
     { t: 'हमें जिम के लिए वेबसाइट चाहिए। अगले शुक्रवार तक चाहिए। शायद लॉगिन भी। बजट 30-40 हज़ार। मालिक फाइनल करेंगे। 2 बार बदलाव।', vague: [], missing: ['scope', 'content', 'done'] },
     { t: 'ज़ोमैटो जैसी ऐप चाहिए हमारे कैंटीन के लिए, ऑनलाइन पेमेंट और लॉगिन के साथ। आधुनिक और यूज़र फ्रेंडली होनी चाहिए।', vague: ['ज़ोमैटो जैसी', 'आधुनिक', 'यूज़र फ्रेंडली'], missing: ['deadline', 'budget', 'content', 'done'] },
     { t: 'बजट 40 हज़ार है। बेकरी के लिए वेबसाइट चाहिए, 4 पेज। बाद में सोचा, बजट 30 हज़ार से ज़्यादा नहीं। 15 मार्च 2027 तक चाहिए।', vague: [], missing: ['features', 'content', 'done'], conflicts: ['budget'] },
-    { t: 'एक लैंडिंग पेज चाहिए, बहुत प्रोफेशनल और शानदार। कोई जल्दी नहीं। पैसे की चिंता नहीं।', vague: ['प्रोफेशनल', 'शानदार', 'कोई जल्दी नहीं', 'पैसे की चिंता नहीं'], missing: ['features', 'content'] },
+    { t: 'एक लैंडिंग पेज चाहिए, बहुत प्रोफेशनल और शानदार। कोई जल्दी नहीं। पैसे की चिंता नहीं।', vague: ['प्रोफेशनल', 'शानदार', 'कोई जल्दी नहीं', 'पैसे की चिंता नहीं'], missing: ['features', 'content', 'scope'] },
     { t: 'ऑनलाइन स्टोर चाहिए साड़ियों के लिए, लगभग 50 प्रोडक्ट, यूपीआई पेमेंट, कार्ट। ₹75,000 तक। दिवाली से पहले चाहिए।', vague: [], missing: ['content', 'done'] },
-    { t: 'स्कूल के लिए मोबाइल ऐप चाहिए, एंड्रॉइड और आईफोन दोनों। छात्रों के लिए टाइमटेबल और नोटिफिकेशन। डेडलाइन 20 जून 2027।', vague: [], missing: ['budget', 'content', 'done'] },
+    { t: 'स्कूल के लिए मोबाइल ऐप चाहिए, एंड्रॉइड और आईफोन दोनों। छात्रों के लिए टाइमटेबल और नोटिफिकेशन। डेडलाइन 20 जून 2027।', vague: [], missing: ['budget', 'content', 'done', 'scope'] },
     { t: 'वेबसाइट बना दो, अच्छी सी, बाकी आप देख लेना।', vague: ['अच्छी'], missing: ['scope', 'features', 'deadline', 'budget', 'content', 'done'] },
     { t: 'कोचिंग इंस्टीट्यूट के लिए वेबसाइट, 6 पेज, एडमिन पैनल, ब्लॉग। 1 लाख बजट। 3 हफ्ते में चाहिए। कंटेंट आप लिखिए।', vague: [], missing: ['done'] },
     // Marathi (Devanagari)
     { t: 'आम्हाला आमच्या क्लिनिकसाठी वेबसाईट हवी आहे. अपॉइंटमेंट बुकिंग आणि व्हॉट्सअ‍ॅप. बजेट 25 हजार रुपये. 10 जानेवारी 2027 पर्यंत पूर्ण व्हायला हवी. फोटो आम्ही देऊ.', vague: [], missing: ['scope', 'done'] },
     { t: 'मला माझ्या दुकानासाठी स्वस्त आणि छान वेबसाईट लवकर हवी आहे. काही पेज, गॅलरी वगैरे.', vague: ['स्वस्त', 'छान', 'लवकर', 'काही', 'वगैरे'], missing: ['content', 'done'] },
     { t: 'आमच्या शाळेसाठी मोबाईल ॲप हवं आहे. पालकांसाठी नोटिफिकेशन. पुढच्या महिन्यापर्यंत हवं. बजेट 1 लाख.', vague: [], missing: ['scope', 'content', 'done'] },
-    { t: 'बजेट 50 हजार आहे. नंतर विचार केला, 40 हजारांपेक्षा जास्त नको. 5 पेजची वेबसाईट हवी आहे.', vague: [], missing: ['features', 'content', 'done'], conflicts: ['budget'] },
-    { t: 'मला एक लँडिंग पेज हवं आहे, आधुनिक आणि सोपं. घाई नाही.', vague: ['आधुनिक', 'सोपं', 'घाई नाही'], missing: ['features', 'budget', 'content'] },
+    { t: 'बजेट 50 हजार आहे. नंतर विचार केला, 40 हजारांपेक्षा जास्त नको. 5 पेजची वेबसाईट हवी आहे.', vague: [], missing: ['features', 'content', 'done', 'deadline'], conflicts: ['budget'] },
+    { t: 'मला एक लँडिंग पेज हवं आहे, आधुनिक आणि सोपं. घाई नाही.', vague: ['आधुनिक', 'सोपं', 'घाई नाही'], missing: ['features', 'budget', 'content', 'scope'] },    // Round 3 · batch 2 (labels written before running the engine)
+    { t: 'मेरी ब्यूटी सैलून के लिए वेबसाइट चाहिए जिसमें अपॉइंटमेंट बुकिंग हो। बजट पचास हज़ार। अगले महीने तक चाहिए।', vague: [], missing: ['scope', 'content', 'done'] },
+    { t: 'हमारे ट्यूशन सेंटर के लिए एक सिंपल सी वेबसाइट बना दीजिए, ज़्यादा कुछ नहीं, बस कुछ पेज।', vague: ['सिंपल', 'कुछ'], missing: ['features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'मंदिर ट्रस्ट के लिए वेबसाइट चाहिए: दान के लिए यूपीआई पेमेंट, कार्यक्रमों की गैलरी और संपर्क फॉर्म। 6 पेज। 2 लाख तक का बजट है। कंटेंट हम देंगे।', vague: [], missing: ['deadline', 'done'], conflicts: [] },
+    { t: 'प्रॉपर्टी डीलर हूँ, एक बढ़िया वेबसाइट चाहिए जिसमें 100 प्रॉपर्टी की लिस्टिंग, सर्च और व्हाट्सएप बटन हो। डेढ़ लाख बजट। 1 फ़रवरी 2027 तक।', vague: ['बढ़िया'], missing: ['content', 'done'] },
+    { t: 'एनजीओ के लिए डोनेशन वेबसाइट, हिंदी और अंग्रेज़ी दोनों भाषाओं में। शायद ब्लॉग भी। बजट 35 हज़ार। जल्द से जल्द।', vague: ['जल्द से जल्द'], missing: ['scope', 'content', 'done'] },
+    { t: 'किराना दुकान के लिए ऐप चाहिए जिससे लोग ऑर्डर कर सकें, होम डिलीवरी के लिए। सस्ते में बन जाए तो अच्छा।', vague: ['सस्ते'], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'बुटीक के लिए ऑनलाइन स्टोर, करीब 80 प्रोडक्ट, कार्ट और यूपीआई पेमेंट। प्रोडक्ट की फोटो हम भेजेंगे। 25 जनवरी 2027 तक लाइव। बजट 70 हज़ार रुपये।', vague: [], missing: ['done'], conflicts: [] },
+    { t: 'शादी की डेकोरेशन कंपनी के लिए पोर्टफोलियो वेबसाइट चाहिए, शानदार और आकर्षक, गैलरी के साथ। पैसे की कोई दिक्कत नहीं।', vague: ['शानदार', 'आकर्षक', 'पैसे की कोई दिक्कत नहीं'], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'योग स्टूडियो के लिए क्लास बुकिंग वेबसाइट। बजट 40 हज़ार। अरे नहीं, 50 हज़ार तक चलेगा। 4 पेज। 10 मार्च 2027 तक।', vague: [], missing: ['content', 'done'], conflicts: ['budget'] },
+    { t: 'सीए फर्म के लिए प्रोफेशनल वेबसाइट, 5 पेज, संपर्क फॉर्म, क्लाइंट लॉगिन। डेडलाइन 15 फ़रवरी 2027। बजट 60 हज़ार। टेक्स्ट आप लिखिए।', vague: ['प्रोफेशनल'], missing: ['done'] },
+    { t: 'डेंटल क्लिनिक की वेबसाइट: अपॉइंटमेंट, मैप, रिव्यू। 3 पेज। बजट ₹30,000। फोटो और जानकारी हम देंगे। डॉक्टर साहब फाइनल करेंगे।', vague: [], missing: ['deadline', 'done'], conflicts: [] },
+    { t: 'फोटोग्राफी बिज़नेस के लिए वेबसाइट चाहिए, एकदम हटके और यूनिक। गैलरी वगैरह।', vague: ['हटके', 'यूनिक', 'वगैरह'], missing: ['scope', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'रेस्टोरेंट के लिए वेबसाइट और ऑनलाइन ऑर्डर, ज़ोमैटो जैसा। 2 हफ्ते में चाहिए। बजट 45 हज़ार।', vague: ['ज़ोमैटो जैसा'], missing: ['scope', 'content', 'done'] },
+    { t: 'पीजी हॉस्टल के लिए 4 पेज की वेबसाइट, रूम की फोटो, किराया और संपर्क फॉर्म। बजट 20 हज़ार। 5 जनवरी 2027 तक। बाद में सोचा 3 पेज ही काफ़ी हैं।', vague: [], missing: ['content', 'done'], conflicts: ['scope'] },
+    { t: 'स्कूल की वेबसाइट: एडमिशन फॉर्म, नोटिस बोर्ड, गैलरी। प्रिंसिपल मैडम अप्रूव करेंगी। बजट 1 लाख। 30 अप्रैल 2027 तक।', vague: [], missing: ['scope', 'content', 'done'] },
+    { t: 'जिम के लिए मोबाइल ऐप, एंड्रॉइड पर, मेंबरशिप और पेमेंट के साथ। यूज़र फ्रेंडली होना चाहिए। कोई जल्दी नहीं।', vague: ['यूज़र फ्रेंडली', 'कोई जल्दी नहीं'], missing: ['scope', 'budget', 'content'] },
+    { t: 'ट्रैवल एजेंसी की वेबसाइट, टूर पैकेज, बुकिंग, ऑनलाइन पेमेंट। 8 पेज। बजट 1.5 लाख। दिवाली से पहले।', vague: [], missing: ['content', 'done'] },
+    { t: 'ज्वेलरी शॉप के लिए वेबसाइट, प्रीमियम लुक, 50 प्रोडक्ट, व्हाट्सएप पर ऑर्डर। मालिक फाइनल करेंगे। बजट 60-70 हज़ार।', vague: ['प्रीमियम'], missing: ['deadline', 'content', 'done'] },
+    { t: 'हमें कोचिंग के लिए ऐप चाहिए, वीडियो क्लास, टेस्ट और लॉगिन के साथ। बजट 3 लाख। 3 महीने में।', vague: [], missing: ['scope', 'content', 'done'] },
+    { t: 'वेबसाइट चाहिए। कितना लगेगा?', vague: [], missing: ['scope', 'features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'हमारे कैफ़े के लिए लैंडिंग पेज, मेनू, इंस्टाग्राम लिंक और मैप। शुक्रवार तक चाहिए। बजट 15 हज़ार।', vague: [], missing: ['content', 'done', 'scope'] },
+    { t: 'मुझे एक ई-कॉमर्स वेबसाइट चाहिए अमेज़न जैसी, लेकिन बजट कम है।', vague: ['अमेज़न जैसी', 'बजट कम'], missing: ['scope', 'features', 'deadline', 'content', 'done'] },
+    { t: 'डॉक्टर के क्लिनिक के लिए वेबसाइट, 5 पेज, ऑनलाइन अपॉइंटमेंट, हिंदी और अंग्रेज़ी में। 20 जनवरी 2027 तक लाइव होनी चाहिए। बजट 55 हज़ार। सारा कंटेंट हम देंगे। 2 बार बदलाव।', vague: [], missing: ['done'], conflicts: [] },
+    { t: 'बेकरी की वेबसाइट: केक की गैलरी, ऑर्डर फॉर्म। बजट 25 हज़ार। होली से पहले चाहिए। बजट थोड़ा बढ़ा सकते हैं, 30 हज़ार तक।', vague: [], missing: ['scope', 'content', 'done'], conflicts: ['budget'] },
+    { t: 'मोबाइल रिपेयर शॉप के लिए साधारण सी वेबसाइट। बस 2 पेज। लगभग 10 हज़ार में।', vague: ['साधारण'], missing: ['features', 'deadline', 'content', 'done'] },
+    { t: 'हमें इवेंट टिकट बुकिंग ऐप चाहिए, आईफोन और एंड्रॉइड दोनों पर। बहुत सारे फीचर्स चाहिए। बजट की चिंता नहीं।', vague: ['बहुत सारे', 'बजट की चिंता नहीं'], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'लॉ फर्म के लिए 6 पेज की वेबसाइट, ब्लॉग और संपर्क फॉर्म, 28 फ़रवरी 2027 तक। बजट ₹80,000। ब्लॉग के लेख आप लिखेंगे।', vague: [], missing: ['done'], conflicts: [] },
+    { t: 'होम ट्यूटर के लिए प्रोफाइल पेज, सिंपल और साफ़-सुथरा। 5 हज़ार बजट। इस हफ्ते तक।', vague: ['सिंपल', 'साफ़-सुथरा'], missing: ['features', 'content', 'done'] },
+    { t: 'हमें डेयरी की होम डिलीवरी ऐप चाहिए, सब्सक्रिप्शन, यूपीआई पेमेंट, नोटिफिकेशन। 15 मार्च 2027 तक। बाद में बताया, 1 मार्च 2027 तक चाहिए।', vague: [], missing: ['scope', 'budget', 'content', 'done'], conflicts: ['deadline'] },
+    { t: 'हमें वेबसाइट चाहिए, अच्छी सी, जो सब कुछ कर सके।', vague: ['अच्छी', 'सब कुछ'], missing: ['scope', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'आमच्या बेकरीसाठी वेबसाईट हवी आहे, ऑनलाइन ऑर्डर आणि गॅलरी. बजेट 30 हजार रुपये. पुढच्या आठवड्यापर्यंत हवी.', vague: [], missing: ['scope', 'content', 'done'] },
+    { t: 'मला माझ्या ब्युटी पार्लरसाठी छान आणि आकर्षक वेबसाईट लवकरात लवकर हवी आहे.', vague: ['छान', 'आकर्षक', 'लवकरात लवकर'], missing: ['scope', 'features', 'budget', 'content', 'done'] },
+    { t: 'आमच्या शाळेसाठी 6 पेजची वेबसाईट, ऍडमिशन फॉर्म आणि गॅलरी. बजेट 1 लाख. 31 मार्च 2027 पर्यंत. मजकूर आम्ही देऊ.', vague: [], missing: ['done'] },
+    { t: 'क्लिनिकसाठी अपॉइंटमेंट बुकिंग ॲप हवं आहे. कदाचित ऑनलाइन पेमेंट पण. बजेट 50 हजार.', vague: [], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'आम्हाला ऑनलाइन स्टोअर हवं आहे, साधारण 40 प्रॉडक्ट, कार्ट आणि यूपीआय. 20 जानेवारी 2027 पर्यंत.', vague: [], missing: ['budget', 'content', 'done'] },
+    { t: 'बजेट 20 हजार आहे. नंतर कळवलं, 25 हजार चालतील. 3 पेजची वेबसाईट.', vague: [], missing: ['features', 'deadline', 'content', 'done'], conflicts: ['budget'] },
+    { t: 'आमच्या कोचिंग क्लाससाठी वेबसाईट हवी, सोपी आणि मॉडर्न. काही पेज, फॉर्म वगैरे.', vague: ['सोपी', 'मॉडर्न', 'काही', 'वगैरे'], missing: ['deadline', 'budget', 'content', 'done'] },
+    { t: 'रेस्टॉरंटसाठी वेबसाईट, मेनू, टेबल बुकिंग आणि मॅप. 15 फेब्रुवारी 2027 पर्यंत. बजेट 45 हजार. फोटो आम्ही पाठवू.', vague: [], missing: ['scope', 'done'], conflicts: [] },
+    { t: 'मला एक लँडिंग पेज हवं आहे, झकास दिसलं पाहिजे. घाई नाही. बजेटची काळजी नाही.', vague: ['झकास', 'घाई नाही', 'बजेटची काळजी नाही'], missing: ['features', 'content', 'done', 'scope'] },
+    { t: 'जिमसाठी मोबाईल ॲप, अँड्रॉइड आणि आयफोन. मेंबरशिप आणि पेमेंट. मालक ठरवतील. बजेट 2 लाख.', vague: [], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'वेबसाईट हवी आहे. किती खर्च येईल?', vague: [], missing: ['scope', 'features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'आमच्या एनजीओसाठी देणगी वेबसाईट, मराठी आणि इंग्रजीत. 4 पेज. 10 जानेवारी 2027 पर्यंत. बजेट 35 हजार. 2 वेळा बदल.', vague: [], missing: ['content', 'done'], conflicts: [] },
+    { t: 'फोटो स्टुडिओसाठी पोर्टफोलिओ वेबसाईट, क्रिएटिव्ह आणि हटके. गॅलरी आणि संपर्क फॉर्म. 3 आठवड्यात हवी.', vague: ['क्रिएटिव्ह', 'हटके'], missing: ['scope', 'budget', 'content', 'done'] },
+    { t: 'आम्हाला झोमॅटो सारखं ॲप हवं आहे पण स्वस्त. उद्या पर्यंत.', vague: ['झोमॅटो सारखं', 'स्वस्त'], missing: ['scope', 'features', 'content', 'done'] },
+    { t: 'डेंटल क्लिनिकसाठी 5 पेजची वेबसाईट, अपॉइंटमेंट आणि रिव्ह्यू. 28 फेब्रुवारी 2027 पर्यंत. बजेट 60 हजार. नंतर ठरवलं, 10 मार्च 2027 पर्यंत चालेल.', vague: [], missing: ['content', 'done'], conflicts: ['deadline'] },
+    { t: 'Need a website for my CA practice. 4 pages. Budget 50k. Launch by 15 January 2027. Actually make it 5 pages, add a blog.', vague: [], missing: ['content', 'done'], conflicts: ['scope'] },
+    { t: 'Looking for someone to build an e-commerce site for organic spices, around 60 products, Razorpay, by end of January. Budget flexible.', vague: ['flexible'], missing: ['content', 'done'] },
+    { t: 'yaar ek portfolio site chahiye, 3 pages, dark theme, 10k budget, next week tak. content main de dunga', vague: [], missing: ['features', 'done'] },
+    { t: 'Need app urgently for food delivery in our society. Like Swiggy but small. Budget 1 lakh. Login, cart, UPI payments.', vague: ['urgently', 'like swiggy'], missing: ['scope', 'content', 'done'] },
+    { t: 'Website for my pet grooming business. 5 pages: Home, Services, Pricing, Gallery, Contact. Booking form. Budget ₹35,000 max. Deadline 1 March 2027. I will send photos and prices.', vague: [], missing: ['done'], conflicts: [] },
+    { t: 'We want a nice, modern looking site for our architecture firm. Some project pages, etc. Budget is reasonable.', vague: ['nice', 'modern', 'some', 'etc', 'reasonable'], missing: ['deadline', 'content', 'done'] },
+    { t: 'Budget is $1,200. Please finish by 20 Feb 2027. Small update: our max is $900 now.', vague: [], missing: ['type', 'scope', 'features', 'content', 'done'], conflicts: ['budget'] },
+    { t: 'bhai mere shop ke liye simple website, 4 pages, whatsapp button, 15k me ho jaye to best. 2 hafte me chahiye', vague: ['simple'], missing: ['content', 'done'] },
+    { t: 'Need a 2 page landing site for my book launch, ready by 10 January 2027, budget ₹12,000. I will provide the cover image and text. Done when my publisher approves it.', vague: [], missing: ['features'], conflicts: [] },
+    { t: 'App for our housing society: complaints, notices, maintenance payments. Should be secure and scalable. Budget around 2 lakh. Phase 1 by 31 March 2027.', vague: ['secure', 'scalable'], missing: ['scope', 'content', 'done'] },
   ];
+  // The first 45 tests were used while writing the rules. Tests 46–100 were labelled BEFORE the engine ever saw them; this was the engine's score on them
+  // on first run (then the gaps they exposed were fixed). Kept here so the Test lab shows both numbers honestly.
+  const UNSEEN = { n: 55, vagueF1: 91, missingRecall: 95, conflicts: '6 of 8', falseAlarms: 0, statedFound: 88 };
   function benchmark() {
-    let tp = 0, fp = 0, fn = 0, mtp = 0, mfp = 0, mfn = 0, ctp = 0, cfn = 0, cfp = 0, cN = 0; const rows = []; const byLang = {}; const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
+    let tp = 0, fp = 0, fn = 0, mtp = 0, mfp = 0, mfn = 0, ctp = 0, cfn = 0, cfp = 0, cN = 0, fHit = 0, fTot = 0; const P1 = SLOTS.filter(x => x.pri === 1).map(x => x.id); const rows = []; const byLang = {}; const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
     const fixedNow = new Date(2026, 11, 1);
     for (const c of CORPUS) {
       const r = analyze(c.t, { now: fixedNow }); const got = r.vague.map(v => v.term.toLowerCase()); const exp = c.vague.map(v => v.toLowerCase());
       const a = exp.filter(e => got.includes(e)).length; tp += a; fn += exp.length - a; fp += got.filter(g => !exp.includes(g)).length;
       const gm = Object.keys(r.slotStatus).filter(k => r.slotStatus[k] === 'missing'); const b = c.missing.filter(m => gm.includes(m)).length; mtp += b; mfn += c.missing.length - b;
-      mfp += c.missing.length ? 0 : 0;
+      mfp += c.missing.length ? 0 : 0; for (const sl of P1) if (!c.missing.includes(sl)) { fTot++; if (r.slotStatus[sl] !== 'missing') fHit++; }   // what the client DID say must be found too
       const gc = (r.conflicts || []).map(x => x.slot), ec = c.conflicts || []; if (c.conflicts) cN++; const cc = ec.filter(x => gc.includes(x)).length; ctp += cc; cfn += ec.length - cc; cfp += gc.filter(x => !ec.includes(x)).length;
       const lg = r.lang.code === 'en' ? (/\b(bhai|chahiye|hai|karna|ke liye|sasta|jaldi|tak)\b/i.test(c.t) ? 'hinglish' : 'en') : r.lang.code; const L = byLang[lg] = byLang[lg] || { n: 0, tp: 0, fp: 0, fn: 0, mtp: 0, mfn: 0 };
       L.n++; L.tp += a; L.fn += exp.length - a; L.fp += got.filter(g => !exp.includes(g)).length; L.mtp += b; L.mfn += c.missing.length - b;
@@ -602,7 +671,7 @@
     const f1 = (tp, fp, fn) => { const p = tp / Math.max(1, tp + fp), r = tp / Math.max(1, tp + fn); return Math.round(2 * p * r / Math.max(1e-9, p + r) * 100); };
     const langs = Object.fromEntries(Object.entries(byLang).map(([k, L]) => [k, { n: L.n, vagueF1: f1(L.tp, L.fp, L.fn), missingRecall: Math.round(L.mtp / Math.max(1, L.mtp + L.mfn) * 100) }]));
     return { n: CORPUS.length, vaguePrecision: Math.round(pr * 100), vagueRecall: Math.round(rc * 100), vagueF1: Math.round(2 * pr * rc / Math.max(1e-9, pr + rc) * 100), missingRecall: Math.round(mtp / Math.max(1, mtp + mfn) * 100),
-      conflictCases: cN, conflictRecall: Math.round(ctp / Math.max(1, ctp + cfn) * 100), conflictFalseAlarms: cfp, langs, ms: Math.round(ms), rows };
+      statedFound: Math.round(fHit / Math.max(1, fTot) * 100), conflictCases: cN, conflictRecall: Math.round(ctp / Math.max(1, ctp + cfn) * 100), conflictFalseAlarms: cfp, unseen: UNSEEN, langs, ms: Math.round(ms), rows };
   }
 
   const SAMPLES = {
