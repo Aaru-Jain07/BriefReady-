@@ -223,3 +223,7 @@ ul.why li.bad{color:var(--bad)}
 /* ---------- user guide ---------- */
 .modal.ug>.card{width:min(1100px,96vw);height:min(86vh,900px);display:flex;flex-direction:column;gap:10px}
 .ugw{flex:1;min-height:0;display:grid;grid-template-columns:270px 1fr;gap:18px}
+.pthread{list-style:none;padding:0;margin:0;max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.pthread li{max-width:85%;border:1px solid var(--line2);padding:6px 10px}
+.pthread li.freelancer{align-self:flex-end;border-color:var(--c)}
+.pthread li small{display:block;font:11px var(--mono)}

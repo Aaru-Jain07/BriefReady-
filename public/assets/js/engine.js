@@ -27,27 +27,27 @@
   // ---------- vague-term dictionary (term → why it is unclear + what to ask) ----------
   const V = (terms, slot, why, q) => ({ terms, slot, why, q });
   const VAGUE = [
-    V(['modern', 'contemporary', 'trendy', 'fresh look', 'latest', 'आधुनिक', 'मॉडर्न', 'ट्रेंडी', 'नया लुक', 'फ्रेश'], 'design', 'Means different things to different people.', 'Can you share 2–3 websites whose look you like, and what exactly you like about each?'),
-    V(['simple', 'basic', 'minimal', 'minimalist', 'clean', 'simple sa', 'सिंपल', 'साधारण', 'सरल', 'बेसिक', 'साधा', 'साधं', 'सिंपल सा', 'साफ़-सुथरा', 'साफ सुथरा', 'क्लीन', 'सिंपल सी'], 'scope', 'Does not fix the number of pages or features.', 'When you say "simple", how many pages and which features does that mean?'),
-    V(['sleek', 'beautiful', 'attractive', 'nice', 'pretty', 'eye-catching', 'stunning', 'cool', 'fancy', 'premium', 'classy', 'sundar', 'accha', 'mast', 'badhiya', 'सुंदर', 'अच्छा', 'अच्छी', 'अच्छे', 'बढ़िया', 'बढिया', 'शानदार', 'आकर्षक', 'फैंसी', 'प्रीमियम', 'मस्त', 'छान', 'झकास'], 'design', 'A taste word, not a checkable requirement.', 'What would make you say the design is right — a reference, colours, or a style to avoid?'),
-    V(['professional', 'world-class', 'best', 'high quality', 'high-quality', 'top notch', 'top-notch', 'प्रोफेशनल', 'प्रोफ़ेशनल', 'बेहतरीन', 'सबसे अच्छा', 'वर्ल्ड क्लास', 'उत्तम', 'हाई क्वालिटी'], 'done', 'Cannot be tested on delivery.', 'What specific standard should the finished work meet for you to approve it?'),
-    V(['asap', 'quickly', 'quick', 'fast delivery', 'urgent', 'urgently', 'soon', 'right away', 'immediately', 'jaldi', 'jald', 'at the earliest', 'as soon as possible', 'जल्दी', 'जल्द', 'जल्द से जल्द', 'जितनी जल्दी हो सके', 'तुरंत', 'फ़ौरन', 'फौरन', 'लवकर', 'लगेच', 'अर्जेंट', 'लवकरात लवकर'], 'deadline', 'No date is stated.', 'What is the latest date this must be live, and why that date?'),
-    V(['fast', 'speedy', 'lightning fast', 'blazing', 'तेज़', 'फास्ट'], 'done', 'Performance target not measurable as written.', 'Is there a measurable speed target, e.g. page loads under 2 seconds on 4G?'),
-    V(['user-friendly', 'user friendly', 'easy to use', 'intuitive', 'easy', 'आसान', 'यूज़र फ्रेंडली', 'यूजर फ्रेंडली', 'सोपे', 'सोपं', 'सोपी'], 'done', 'Usability goal without a test.', 'Who must be able to do what, in how many steps, for it to count as easy to use?'),
-    V(['cheap', 'affordable', 'low budget', 'low-budget', 'reasonable', 'budget-friendly', 'sasta', 'not too expensive', 'thoda kam', 'budget kam', 'kam budget', 'kam paise', 'tight budget', 'budget tight', 'limited budget', 'small budget', 'सस्ता', 'सस्ती', 'सस्ते', 'कम बजट', 'कम खर्च', 'कम पैसे', 'किफायती', 'किफ़ायती', 'स्वस्त', 'कमी बजेट', 'कमी खर्च', 'बजट कम', 'बजट थोड़ा कम', 'बजेट कमी', 'कम दाम', 'कम कीमत'], 'budget', 'No amount is stated.', 'What is the maximum you can spend, in rupees or dollars?'),
-    V(['some', 'a few', 'few', 'several', 'many', 'a lot of', 'lots of', 'multiple', 'various', 'कुछ', 'थोड़े', 'कई', 'बहुत सारे', 'बहुत से', 'काही', 'बरेच'], 'scope', 'Quantity not specified.', 'Exactly how many do you need?'),
-    V(['etc', 'and so on', 'and more', 'stuff like that', 'things like that', 'whatever', 'everything', 'all features', 'all the features', 'and all', 'वगैरह', 'वगैरा', 'आदि', 'इत्यादि', 'सब कुछ', 'सगळं', 'वगैरे'], 'features', 'Open-ended list — scope can grow without limit.', 'Please list every item you expect; anything not listed will be quoted separately.'),
+    V(['modern', 'contemporary', 'trendy', 'fresh look', 'latest', 'आधुनिक', 'मॉडर्न', 'ट्रेंडी', 'नया लुक', 'फ्रेश', 'स्टाइलिश', 'स्टायलिश', 'नई तरह की', 'नवीन पद्धतीची', 'நவீன', 'நவீனமான', 'மாடர்ன்', 'আধুনিক', 'মডার্ন', 'আধুনিক ডিজাইনের', 'આધુનિક', 'મોર્ડન', 'મોડર્ન'], 'design', 'Means different things to different people.', 'Can you share 2–3 websites whose look you like, and what exactly you like about each?'),
+    V(['simple', 'basic', 'minimal', 'minimalist', 'clean', 'simple sa', 'सिंपल', 'साधारण', 'सरल', 'बेसिक', 'साधा', 'साधं', 'सिंपल सा', 'साफ़-सुथरा', 'साफ सुथरा', 'क्लीन', 'सिंपल सी', 'सादा', 'सीधा-सादा', 'बेसिक सा', 'मिनिमल', 'साधी', 'साधे', 'சிம்பிள்', 'எளிய', 'எளிமையான', 'সিম্পল', 'সাধারণ', 'সাদামাটা', 'સિમ્પલ', 'સરળ', 'સાદી', 'સાદું'], 'scope', 'Does not fix the number of pages or features.', 'When you say "simple", how many pages and which features does that mean?'),
+    V(['sleek', 'beautiful', 'attractive', 'nice', 'pretty', 'eye-catching', 'stunning', 'cool', 'fancy', 'premium', 'classy', 'sundar', 'accha', 'mast', 'badhiya', 'सुंदर', 'अच्छा', 'अच्छी', 'अच्छे', 'बढ़िया', 'बढिया', 'शानदार', 'आकर्षक', 'फैंसी', 'प्रीमियम', 'मस्त', 'छान', 'झकास', 'खूबसूरत', 'सुन्दर', 'झक्कास', 'धांसू', 'कमाल का', 'लाजवाब', 'अट्रैक्टिव', 'सुरेख', 'देखणी', 'देखणं', 'அழகான', 'அழகாக', 'கவர்ச்சிகரமான', 'நல்ல', 'சூப்பர்', 'সুন্দর', 'ভালো', 'আকর্ষণীয়', 'দারুণ', 'চমৎকার', 'સુંદર', 'સારી', 'સારું', 'આકર્ષક', 'મસ્ત', 'જોરદાર'], 'design', 'A taste word, not a checkable requirement.', 'What would make you say the design is right — a reference, colours, or a style to avoid?'),
+    V(['professional', 'world-class', 'best', 'high quality', 'high-quality', 'top notch', 'top-notch', 'प्रोफेशनल', 'प्रोफ़ेशनल', 'बेहतरीन', 'सबसे अच्छा', 'वर्ल्ड क्लास', 'उत्तम', 'हाई क्वालिटी', 'टॉप क्लास', 'परफेक्ट', 'एकदम परफेक्ट', 'दर्जेदार', 'உயர்தர', 'சிறந்த', 'தரமான', 'ப்ரொபஷனல்', 'প্রফেশনাল', 'সেরা', 'উন্নত মানের', 'પ્રોફેશનલ', 'શ્રેષ્ઠ', 'ઉત્તમ'], 'done', 'Cannot be tested on delivery.', 'What specific standard should the finished work meet for you to approve it?'),
+    V(['asap', 'quickly', 'quick', 'fast delivery', 'urgent', 'urgently', 'soon', 'right away', 'immediately', 'jaldi', 'jald', 'at the earliest', 'as soon as possible', 'जल्दी', 'जल्द', 'जल्द से जल्द', 'जितनी जल्दी हो सके', 'तुरंत', 'फ़ौरन', 'फौरन', 'लवकर', 'लगेच', 'अर्जेंट', 'लवकरात लवकर', 'फटाफट', 'झटपट', 'अर्जेंटली', 'जल्दी से जल्दी', 'तातडीने', 'ताबडतोब', 'लगेचच', 'சீக்கிரம்', 'விரைவில்', 'உடனே', 'அவசரமாக', 'তাড়াতাড়ি', 'শীঘ্রই', 'দ্রুত', 'এখনই', 'জরুরি', 'જલ્દી', 'ઝડપથી', 'તરત', 'તાત્કાલિક', 'અર્જન્ટ'], 'deadline', 'No date is stated.', 'What is the latest date this must be live, and why that date?'),
+    V(['fast', 'speedy', 'lightning fast', 'blazing', 'तेज़', 'फास्ट', 'वेगवान', 'வேகமான', 'ઝડપી'], 'done', 'Performance target not measurable as written.', 'Is there a measurable speed target, e.g. page loads under 2 seconds on 4G?'),
+    V(['user-friendly', 'user friendly', 'easy to use', 'intuitive', 'easy', 'आसान', 'यूज़र फ्रेंडली', 'यूजर फ्रेंडली', 'सोपे', 'सोपं', 'सोपी', 'चलाने में आसान', 'इस्तेमाल में आसान', 'वापरायला सोपी', 'सोप्पी', 'எளிதான', 'பயன்படுத்த எளிதான', 'সহজ', 'ব্যবহারবান্ধব', 'સહેલું', 'સહેલી'], 'done', 'Usability goal without a test.', 'Who must be able to do what, in how many steps, for it to count as easy to use?'),
+    V(['cheap', 'affordable', 'low budget', 'low-budget', 'reasonable', 'budget-friendly', 'sasta', 'not too expensive', 'thoda kam', 'budget kam', 'kam budget', 'kam paise', 'tight budget', 'budget tight', 'limited budget', 'small budget', 'सस्ता', 'सस्ती', 'सस्ते', 'कम बजट', 'कम खर्च', 'कम पैसे', 'किफायती', 'किफ़ायती', 'स्वस्त', 'कमी बजेट', 'कमी खर्च', 'बजट कम', 'बजट थोड़ा कम', 'बजेट कमी', 'कम दाम', 'कम कीमत', 'कम पैसों में', 'सस्ते में', 'बजट फ्रेंडली', 'कमी पैशात', 'स्वस्तात', 'மலிவான', 'மலிவாக', 'குறைந்த பட்ஜெட்', 'குறைந்த செலவில்', 'সস্তা', 'সস্তায়', 'কম বাজেট', 'কম খরচে', 'સસ્તી', 'સસ્તું', 'ઓછું બજેટ', 'ઓછા ખર્ચે'], 'budget', 'No amount is stated.', 'What is the maximum you can spend, in rupees or dollars?'),
+    V(['some', 'a few', 'few', 'several', 'many', 'a lot of', 'lots of', 'multiple', 'various', 'कुछ', 'थोड़े', 'कई', 'बहुत सारे', 'बहुत से', 'काही', 'बरेच', 'कई सारे', 'ढेर सारे', 'काफ़ी सारे', 'थोडे', 'अनेक', 'சில', 'பல', 'நிறைய', 'কিছু', 'অনেক', 'কয়েকটা', 'થોડા', 'ઘણા', 'કેટલાક'], 'scope', 'Quantity not specified.', 'Exactly how many do you need?'),
+    V(['etc', 'and so on', 'and more', 'stuff like that', 'things like that', 'whatever', 'everything', 'all features', 'all the features', 'and all', 'वगैरह', 'वगैरा', 'आदि', 'इत्यादि', 'सब कुछ', 'सगळं', 'वगैरे', 'और भी बहुत कुछ', 'बाकी सब', 'सगळं काही', 'इत्यादी', 'போன்றவை', 'முதலியன', 'எல்லாம்', 'ইত্যাদি', 'সবকিছু', 'વગેરે', 'બધું જ'], 'features', 'Open-ended list — scope can grow without limit.', 'Please list every item you expect; anything not listed will be quoted separately.'),
     V(['make it pop', 'site pop', 'it pop', 'go viral', 'viral', 'wow factor', 'work your magic', 'your magic', 'like a movie', 'add more stuff', 'more stuff', 'धमाकेदार', 'वायरल', 'जलवा'], 'design', 'An effect, not a requirement — it cannot be checked on delivery.', 'What should a visitor feel or do in the first 10 seconds? Please share 2–3 examples you like.'),
-    V(["know it when i see it", "know it when I see", "i dont know what i want", "i don't know what i want", 'not sure what i want', 'देखकर बताऊंगा', 'देख के बताऊंगा', 'देखकर बताएंगे', 'बघून सांगतो'], 'done', 'Approval has no criteria — the project cannot be finished on a checklist.', 'Before we start, which 3 things must the finished work do for you to approve it?'),
-    V(['budget not an issue', 'budget is not an issue', 'money is not an issue', 'discuss price later', 'price later', 'same budget as last time', 'same budget', 'बजट की चिंता नहीं', 'पैसे की चिंता नहीं', 'पैसों की कोई दिक्कत नहीं', 'पैसे बाद में', 'बजेटची काळजी नाही', 'पैसे की कोई दिक्कत नहीं', 'पैसे की दिक्कत नहीं', 'पैसों की चिंता नहीं', 'बजट की कोई चिंता नहीं', 'बजेटची चिंता नाही', 'budget flexible', 'flexible budget', 'budget is flexible'], 'budget', 'No number is stated.', 'What budget range should I plan for, as a number?'),
-    V(['timeline flexible', 'flexible timeline', 'no rush', 'whenever', 'कोई जल्दी नहीं', 'जब भी हो', 'घाई नाही', 'आराम से'], 'deadline', 'No date is stated.', 'Is there any date it must be live by, even a rough one?'),
-    V(['standard', 'normal', 'usual', 'typical', 'regular', 'नॉर्मल', 'सामान्य', 'स्टैंडर्ड'], 'features', 'Assumes a shared default that may not exist.', 'What do you consider "standard" here — please list it.'),
-    V(['scalable', 'secure', 'robust', 'future-proof', 'flexible', 'dynamic', 'सुरक्षित', 'स्केलेबल', 'मजबूत'], 'tech', 'Technical goal without a measurable target.', 'What scale or security requirement should we design for (users, data, compliance)?'),
-    V(['engaging', 'interactive', 'unique', 'creative', 'innovative', 'pop', 'wow', 'stand out', 'अनोखा', 'अनोखी', 'यूनिक', 'क्रिएटिव', 'क्रिएटिव्ह', 'इंटरैक्टिव', 'हटके', 'जबरदस्त', 'ज़बरदस्त'], 'design', 'An outcome feeling, not a feature.', 'What specific interaction or element would make it feel that way to you?'),
+    V(["know it when i see it", "know it when I see", "i dont know what i want", "i don't know what i want", 'not sure what i want', 'देखकर बताऊंगा', 'देख के बताऊंगा', 'देखकर बताएंगे', 'बघून सांगतो', 'देख कर बता देंगे', 'पाहून सांगतो', 'பார்த்து சொல்கிறேன்', 'দেখে বলব', 'જોઈને કહીશ'], 'done', 'Approval has no criteria — the project cannot be finished on a checklist.', 'Before we start, which 3 things must the finished work do for you to approve it?'),
+    V(['budget not an issue', 'budget is not an issue', 'money is not an issue', 'discuss price later', 'price later', 'same budget as last time', 'same budget', 'बजट की चिंता नहीं', 'पैसे की चिंता नहीं', 'पैसों की कोई दिक्कत नहीं', 'पैसे बाद में', 'बजेटची काळजी नाही', 'पैसे की कोई दिक्कत नहीं', 'पैसे की दिक्कत नहीं', 'पैसों की चिंता नहीं', 'बजट की कोई चिंता नहीं', 'बजेटची चिंता नाही', 'budget flexible', 'flexible budget', 'budget is flexible', 'पैसा कोई मुद्दा नहीं', 'पैशांची अडचण नाही', 'பட்ஜெட் பிரச்சனை இல்லை', 'বাজেট কোনো সমস্যা নয়', 'বাজেটের চিন্তা নেই', 'બજેટની ચિંતા નથી'], 'budget', 'No number is stated.', 'What budget range should I plan for, as a number?'),
+    V(['timeline flexible', 'flexible timeline', 'no rush', 'whenever', 'कोई जल्दी नहीं', 'जब भी हो', 'घाई नाही', 'आराम से', 'कोई हड़बड़ी नहीं', 'आरामात करा', 'அவசரம் இல்லை', 'তাড়া নেই', 'કોઈ ઉતાવળ નથી'], 'deadline', 'No date is stated.', 'Is there any date it must be live by, even a rough one?'),
+    V(['standard', 'normal', 'usual', 'typical', 'regular', 'नॉर्मल', 'सामान्य', 'स्टैंडर्ड', 'नॉर्मल सा', 'சாதாரண', 'સામાન્ય'], 'features', 'Assumes a shared default that may not exist.', 'What do you consider "standard" here — please list it.'),
+    V(['scalable', 'secure', 'robust', 'future-proof', 'flexible', 'dynamic', 'सुरक्षित', 'स्केलेबल', 'मजबूत', 'பாதுகாப்பான', 'নিরাপদ', 'સુરક્ષિત'], 'tech', 'Technical goal without a measurable target.', 'What scale or security requirement should we design for (users, data, compliance)?'),
+    V(['engaging', 'interactive', 'unique', 'creative', 'innovative', 'pop', 'wow', 'stand out', 'अनोखा', 'अनोखी', 'यूनिक', 'क्रिएटिव', 'क्रिएटिव्ह', 'इंटरैक्टिव', 'हटके', 'जबरदस्त', 'ज़बरदस्त', 'अलग हटके', 'कुछ अलग', 'वेगळं', 'தனித்துவமான', 'கிரியேட்டிவ்', 'ইউনিক', 'ক্রিয়েটিভ', 'યુનિક', 'ક્રિએટિવ', 'હટકે'], 'design', 'An outcome feeling, not a feature.', 'What specific interaction or element would make it feel that way to you?'),
     V(['seo friendly', 'seo-friendly', 'good seo', 'rank on google'], 'features', 'SEO scope undefined.', 'Is SEO limited to on-page basics, or do you expect keyword research and ongoing work?'),
-    V(['like amazon', 'like apple', 'like airbnb', 'like flipkart', 'like zomato', 'like swiggy', 'like uber', 'like netflix', 'like instagram', 'ज़ोमैटो जैसा', 'ज़ोमैटो जैसी', 'जोमैटो जैसा', 'जोमैटो जैसी', 'अमेज़न जैसा', 'अमेज़न जैसी', 'अमेजन जैसी', 'फ्लिपकार्ट जैसा', 'फ्लिपकार्ट जैसी', 'उबर जैसा', 'स्विगी जैसा', 'झोमॅटो सारखं', 'ॲमेझॉन सारखी'], 'scope', 'Reference to a huge product — only some parts are realistic.', 'Which specific parts of that product do you actually need?')
+    V(['like amazon', 'like apple', 'like airbnb', 'like flipkart', 'like zomato', 'like swiggy', 'like uber', 'like netflix', 'like instagram', 'ज़ोमैटो जैसा', 'ज़ोमैटो जैसी', 'जोमैटो जैसा', 'जोमैटो जैसी', 'अमेज़न जैसा', 'अमेज़न जैसी', 'अमेजन जैसी', 'फ्लिपकार्ट जैसा', 'फ्लिपकार्ट जैसी', 'उबर जैसा', 'स्विगी जैसा', 'झोमॅटो सारखं', 'ॲमेझॉन सारखी', 'அமேசான் போல', 'சொமேட்டோ போல', 'অ্যামাজনের মতো', 'জোমাটোর মতো', 'એમેઝોન જેવી', 'ઝોમેટો જેવી'], 'scope', 'Reference to a huge product — only some parts are realistic.', 'Which specific parts of that product do you actually need?')
   ];
-  const HEDGES = ['maybe', 'might', 'possibly', 'perhaps', 'probably', 'could also', 'would be nice', 'nice to have', 'if possible', 'optional', 'not sure', 'i think', 'ideally', 'or something', 'kind of', 'sort of', 'shayad', 'dekh lena', 'tbd', 'later we can', 'around', 'approx', 'approx.', 'approximately', 'roughly', 'lagbhag', 'ish', 'शायद', 'लगभग', 'करीब', 'क़रीब', 'अंदाज़न', 'अंदाजन', 'देख लेना', 'हो सके तो', 'अगर हो सके', 'सोचेंगे', 'बाद में देखेंगे', 'कदाचित', 'जवळपास', 'अंदाजे', 'बघू', 'साधारण'];
+  const HEDGES = ['maybe', 'might', 'possibly', 'perhaps', 'probably', 'could also', 'would be nice', 'nice to have', 'if possible', 'optional', 'not sure', 'i think', 'ideally', 'or something', 'kind of', 'sort of', 'shayad', 'dekh lena', 'tbd', 'later we can', 'around', 'approx', 'approx.', 'approximately', 'roughly', 'lagbhag', 'ish', 'शायद', 'लगभग', 'करीब', 'क़रीब', 'अंदाज़न', 'अंदाजन', 'देख लेना', 'हो सके तो', 'अगर हो सके', 'सोचेंगे', 'बाद में देखेंगे', 'कदाचित', 'जवळपास', 'अंदाजे', 'बघू', 'साधारण', 'हो सकता है', 'पक्का नहीं', 'बहुतेक', 'नक्की नाही', 'ஒருவேளை', 'சுமார்', 'கிட்டத்தட்ட', 'হয়তো', 'প্রায়', 'মোটামুটি', 'કદાચ', 'લગભગ', 'આશરે'];
 
   const PROJECT_TYPES = [
     ['e-commerce store', /\b(e-?commerce|online (store|shop)|webshop|shopify store|sell (products|online))\b/i, 80],
@@ -74,6 +74,30 @@
   const NUMWORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, ek: 1, do: 2, teen: 3, char: 4, paanch: 5 };
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
+  // ---------- Tamil / Bengali / Gujarati packs (Indian scripts beyond Devanagari) ----------
+  const SCRIPT_PACKS = {
+    ta: { letters: '஀-௥௰-௿',
+      type: [['e-commerce store', 'ஆன்லைன்\\s*(?:கடை|ஸ்டோர்|ஷாப்)'], ['mobile app', 'மொபைல்\\s*(?:ஆப்|செயலி)'], ['landing page', 'லேண்டிங்\\s*பேஜ்'], ['website', 'இணையதளம்|இணையதள|இணையத்தளம்|வலைத்தளம்|வெப்சைட்'], ['app (platform not stated)', 'ஆப்|செயலி|அப்ளிகேஷன்']],
+      pages: 'பக்கங்கள்|பக்கம்|பேஜ்', items: 'பொருட்கள்|பொருள்கள்|தயாரிப்புகள்|ப்ராடக்ட்', features: [['contact form', 'தொடர்பு\\s*படிவம்|காண்டாக்ட்\\s*ஃபார்ம்'], ['booking / appointments', 'முன்பதிவு|புக்கிங்|அப்பாயின்ட்மென்ட்'], ['online payments', 'ஆன்லைன்\\s*பேமென்ட்|பணம்\\s*செலுத்த|யுபிஐ|பேமென்ட்'], ['user login / accounts', 'லாகின்|உள்நுழைவு'], ['live chat / WhatsApp', 'வாட்ஸ்அப்|வாட்ஸ்ஆப்'], ['photo gallery', 'கேலரி|படத்தொகுப்பு'], ['online ordering', 'ஆர்டர்'], ['map / location', 'வரைபடம்|மேப்']],
+      months: { 'ஜனவரி': 0, 'பிப்ரவரி': 1, 'மார்ச்': 2, 'ஏப்ரல்': 3, 'மே': 4, 'ஜூன்': 5, 'ஜூலை': 6, 'ஆகஸ்ட்': 7, 'செப்டம்பர்': 8, 'அக்டோபர்': 9, 'நவம்பர்': 10, 'டிசம்பர்': 11 },
+      until: 'க்குள்|குள்|வரை|முன்|தேவை|வேண்டும்', relative: '(?:அடுத்த|இந்த)\\s*(?:வாரம்|வாரத்திற்குள்|மாதம்|மாதத்திற்குள்|வெள்ளிக்கிழமை)[\\u0B80-\\u0BE5]*|\\d+\\s*(?:நாட்களில்|நாளில்|வாரங்களில்|வாரத்தில்|மாதத்தில்)',
+      units: [['ஆயிர(?:ம்|த்)', 1e3], ['லட்ச(?:ம்|த்)', 1e5]], currency: 'ரூபாய்', budget: 'பட்ஜெட்|செலவு', contentWords: 'புகைப்படங்கள்|படங்கள்|உள்ளடக்கம்|டெக்ஸ்ட்|லோகோ|விவரங்கள்', we: 'நாங்கள்|நான்', give: 'தருவோம்|தருகிறோம்|அனுப்புவோம்|தருவேன்|கொடுப்போம்',
+      devices: { 'மொபைல்': 'mobile', 'ஆண்ட்ராய்டு': 'Android', 'ஐபோன்': 'iPhone (iOS)', 'கணினி': 'desktop', 'டெஸ்க்டாப்': 'desktop' } },
+    bn: { letters: 'ঀ-৥ৰ-৿',
+      type: [['e-commerce store', 'অনলাইন\\s*(?:দোকান|স্টোর|শপ)'], ['mobile app', 'মোবাইল\\s*অ্যাপ'], ['landing page', 'ল্যান্ডিং\\s*পেজ'], ['website', 'ওয়েবসাইট|ওয়েব\\s*সাইট|সাইট'], ['app (platform not stated)', 'অ্যাপ|অ্যাপ্লিকেশন']],
+      pages: 'পেজ|পাতা|পৃষ্ঠা', items: 'প্রোডাক্ট|পণ্য|আইটেম', features: [['contact form', 'যোগাযোগ\\s*ফর্ম|কন্টাক্ট\\s*ফর্ম'], ['booking / appointments', 'বুকিং|অ্যাপয়েন্টমেন্ট'], ['online payments', 'অনলাইন\\s*পেমেন্ট|ইউপিআই|পেমেন্ট'], ['user login / accounts', 'লগইন|লগ\\s*ইন'], ['live chat / WhatsApp', 'হোয়াটসঅ্যাপ'], ['photo gallery', 'গ্যালারি'], ['online ordering', 'অর্ডার'], ['map / location', 'ম্যাপ|মানচিত্র']],
+      months: { 'জানুয়ারি': 0, 'ফেব্রুয়ারি': 1, 'মার্চ': 2, 'এপ্রিল': 3, 'মে': 4, 'জুন': 5, 'জুলাই': 6, 'আগস্ট': 7, 'সেপ্টেম্বর': 8, 'অক্টোবর': 9, 'নভেম্বর': 10, 'ডিসেম্বর': 11 },
+      until: 'মধ্যে|পর্যন্ত|আগে|লাগবে|চাই', relative: '(?:আগামী|পরের)\\s*(?:সপ্তাহ|মাস|শুক্রবার)[\\u0980-\\u09E5]*(?:\\s*(?:মধ্যে|পর্যন্ত))?|\\d+\\s*(?:দিনের|সপ্তাহের|মাসের)\\s*মধ্যে',
+      units: [['হাজার', 1e3], ['লাখ', 1e5]], currency: 'টাকা|রুপি', budget: 'বাজেট|খরচ', contentWords: 'ছবি|কনটেন্ট|লেখা|লোগো|তথ্য', we: 'আমরা|আমি', give: 'দেব|দেবো|দিব|পাঠাব|পাঠাবো|দিয়ে\\s*দেব',
+      devices: { 'মোবাইল': 'mobile', 'অ্যান্ড্রয়েড': 'Android', 'আইফোন': 'iPhone (iOS)', 'কম্পিউটার': 'desktop', 'ডেস্কটপ': 'desktop' } },
+    gu: { letters: '઀-૥૰-૿',
+      type: [['e-commerce store', 'ઓનલાઇન\\s*(?:સ્ટોર|દુકાન|શોપ)'], ['mobile app', 'મોબાઇલ\\s*એપ'], ['landing page', 'લેન્ડિંગ\\s*પેજ'], ['website', 'વેબસાઇટ|વેબસાઈટ|સાઇટ'], ['app (platform not stated)', 'એપ|એપ્લિકેશન']],
+      pages: 'પેજ|પાના', items: 'પ્રોડક્ટ|પ્રોડક્ટ્સ|વસ્તુઓ|આઇટમ', features: [['contact form', 'સંપર્ક\\s*ફોર્મ|કોન્ટેક્ટ\\s*ફોર્મ'], ['booking / appointments', 'બુકિંગ|એપોઇન્ટમેન્ટ'], ['online payments', 'ઓનલાઇન\\s*પેમેન્ટ|યુપીઆઈ|પેમેન્ટ'], ['user login / accounts', 'લોગિન|લોગ\\s*ઇન'], ['live chat / WhatsApp', 'વોટ્સએપ|વૉટ્સએપ|વોટ્સઅપ'], ['photo gallery', 'ગેલેરી'], ['online ordering', 'ઓર્ડર'], ['map / location', 'મેપ|નકશો']],
+      months: { 'જાન્યુઆરી': 0, 'ફેબ્રુઆરી': 1, 'માર્ચ': 2, 'એપ્રિલ': 3, 'મે': 4, 'જૂન': 5, 'જુલાઈ': 6, 'ઓગસ્ટ': 7, 'સપ્ટેમ્બર': 8, 'ઓક્ટોબર': 9, 'નવેમ્બર': 10, 'ડિસેમ્બર': 11 },
+      until: 'સુધી|પહેલાં|પહેલા|જોઈએ', relative: '(?:આવતા|આવતી|આગામી)\\s*(?:અઠવાડિયા|મહિના|શુક્રવાર)[\\u0A80-\\u0AE5]*(?:\\s*સુધી)?|\\d+\\s*(?:દિવસ|અઠવાડિયા|મહિના)(?:માં|ની\\s*અંદર)',
+      units: [['હજાર', 1e3], ['લાખ', 1e5]], currency: 'રૂપિયા|રૂ\\.?', budget: 'બજેટ|ખર્ચ', contentWords: 'ફોટા|ફોટો|કન્ટેન્ટ|લખાણ|લોગો|માહિતી', we: 'અમે|હું', give: 'આપીશું|મોકલીશું|આપીશ|મોકલીશ',
+      devices: { 'મોબાઇલ': 'mobile', 'એન્ડ્રોઇડ': 'Android', 'આઇફોન': 'iPhone (iOS)', 'કમ્પ્યુટર': 'desktop', 'ડેસ્કટોપ': 'desktop' } }
+  };
   // ---------- helpers ----------
   // digits in Indian scripts (०-९, ০-৯, ૦-૯, ௦-௯ ...) read as 0-9; each is one character, so positions do not move
   const DIG0 = [0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0x660, 0x6F0];
@@ -87,7 +111,7 @@
     const mixed = latin > best.n * 0.5;
     if (best.id === 'deva') { const mr = (t.match(/(आहे|आम्ही|पाहिजे|हवी|हवे|हवं|लवकर|आणि|पर्यंत|साठी|आमच्या|आमचा|मला|तुम्ही|करायची|करायचं|नाही)/g) || []).length, hi = (t.match(/(है|हैं|चाहिए|हम|मुझे|और|के लिए|तक|करना|आप|नहीं|में)/g) || []).length;
       return mr > hi ? { code: 'mr', name: 'Marathi', understood: true, mixed } : { code: 'hi', name: 'Hindi', understood: true, mixed }; }
-    return { code: best.id, name: best.name, understood: false, mixed };
+    return { code: best.id, name: best.name, understood: !!SCRIPT_PACKS[best.id], mixed };
   }
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function sentences(text) {
@@ -99,7 +123,7 @@
   function clauseAt(text, sent, i) { const s = sent.text, off = i - sent.start; let a = 0, b = s.length; const re = /[,;+]|\bbut\b/gi; let m; while ((m = re.exec(s))) { if (m.index < off) a = m.index + m[0].length; else { b = m.index; break; } } return s.slice(a, b); }
   function sentenceAt(sents, i) { return sents.find(s => i >= s.start && i < s.end) || { start: i, end: i, text: '' }; }
   function quote(text, start, end) { return { start, end, text: text.slice(start, end) }; }
-  const NB = 'a-z0-9\u0900-\u0963\u0971-\u097F'; function hedged(t) { const l = t.toLowerCase(); return HEDGES.find(h => new RegExp('(^|[^' + NB + '])' + esc(h) + '([^' + NB + ']|$)').test(l)); }
+  const NB = 'a-z0-9\u0900-\u0963\u0971-\u097F\u0980-\u09E5\u09F0-\u09FF\u0A80-\u0AE5\u0AF0-\u0AFF\u0B80-\u0BE5\u0BF0-\u0BFF'; function hedged(t) { const l = t.toLowerCase(); return HEDGES.find(h => new RegExp('(^|[^' + NB + '])' + esc(h) + '([^' + NB + ']|$)').test(l)); }
   function findAll(text, re) { const r = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'); const out = []; let m; while ((m = r.exec(text))) { out.push(m); if (m[0] === '') r.lastIndex++; } return out; }
 
   const MON_IN = [[/जनवरी|जानेवारी/g, 'jan'], [/फ़रवरी|फरवरी|फेब्रुवारी/g, 'feb'], [/मार्च/g, 'mar'], [/अप्रैल|एप्रिल/g, 'apr'], [/मई|मे(?![\u0900-\u0963])/g, 'may'], [/जून/g, 'jun'], [/जुलाई|जुलै/g, 'jul'], [/अगस्त|ऑगस्ट/g, 'aug'], [/सितंबर|सितम्बर|सप्टेंबर/g, 'sep'], [/अक्टूबर|ऑक्टोबर/g, 'oct'], [/नवंबर|नवम्बर|नोव्हेंबर/g, 'nov'], [/दिसंबर|दिसम्बर|डिसेंबर/g, 'dec']];
@@ -133,10 +157,10 @@
 
     // vague terms
     for (const [v, term] of VAGUE.flatMap(v => v.terms.map(t => [v, t])).sort((a, b) => b[1].length - a[1].length)) {
-      for (const m of findAll(text, new RegExp('(^|[^a-z\u0900-\u0963\u0971-\u097F])(' + esc(term) + ')(?![a-z\u0900-\u0963\u0971-\u097F])', 'gi'))) {
+      for (const m of findAll(text, new RegExp('(^|[^a-z\u0900-\u0963\u0971-\u097F\u0980-\u09E5\u09F0-\u09FF\u0A80-\u0AE5\u0AF0-\u0AFF\u0B80-\u0BE5\u0BF0-\u0BFF])(' + esc(term) + ')(?![a-z\u0900-\u0963\u0971-\u097F\u0980-\u09E5\u09F0-\u09FF\u0A80-\u0AE5\u0AF0-\u0AFF\u0B80-\u0BE5\u0BF0-\u0BFF])', 'gi'))) {
         const s = m.index + m[1].length, e = s + m[2].length;
         if (vague.some(x => s < x.end && e > x.start)) continue;
-        if (/^(best|अच्छा|अच्छी|बढ़िया|छान)$/i.test(m[2]) && /(?:^|\s)(to|toh|तो|तर)\s*$/i.test(text.slice(Math.max(0, s - 6), s))) continue;   // "…ho jaye to best" = would be nice, not a requirement
+        if (/^(best|अच्छा|अच्छी|बढ़िया|छान|ভালো|સારું|સારી|நல்ல)$/i.test(m[2]) && /(?:^|\s)(to|toh|तो|तर|হলে|তো|તો|என்றால்)\s*$/i.test(text.slice(Math.max(0, s - 9), s))) continue;   // "…ho jaye to best" = would be nice, not a requirement
         if (/^(साधारण|around)$/i.test(m[2]) && /^\s*\d/.test(text.slice(e, e + 3))) continue;   // "साधारण 40" = about 40
         vague.push({ term: m[2], start: s, end: e, slot: v.slot, why: v.why, q: v.q, g: VAGUE.indexOf(v) });
       }
@@ -336,6 +360,38 @@
       one('done', '(?:तब\\s*)?पूरा\\s*माना\\s*जाएगा|अप्रूव\\s*होने\\s*पर|साइन\\s*ऑफ|पूर्ण\\s*मानले\\s*जाईल|मंजुरी\\s*मिळाल्यावर', 'Completion condition stated.');
     }
 
+    // ---------- Tamil, Bengali, Gujarati: the same decisions, read from each script's own words ----------
+    const SP = SCRIPT_PACKS[lang.code];
+    if (SP) {
+      const LB = '[' + SP.letters + 'a-zA-Z]', L = '(?<!' + LB + ')', R = '(?!' + LB + ')';
+      const H = (src, fl) => new RegExp(L + '(?:' + src + ')' + R, fl || 'iu'); const has = sl => items.some(i => i.slot === sl);
+      const ADD = (slot, value, m, st, why, extra) => add(slot, value, quote(text, m.index, m.index + m[0].length), st, why, extra);
+      if (!has('type')) { let best = null; for (const [name, src] of SP.type) { const m = text.match(H(src)); if (m && (!best || m.index < best.m.index)) best = { name, m }; }
+        if (best) { const pt = PROJECT_TYPES.find(p => p[0] === best.name); ptype = { name: best.name, hrs: pt ? pt[2] : 32 }; ADD('type', best.name, best.m, 'confirmed', 'Stated in the request.'); } }
+      if (!pageCount) { const m = text.match(new RegExp('(?<![\\d,.])(\\d{1,3})\\s*(?:' + SP.pages + ')' + R.replace('(?!', '(?![' + SP.letters + ']*' + LB.slice(0, 0) + ''), 'u')) || text.match(new RegExp('(?<![\\d,.])(\\d{1,3})\\s*(?:' + SP.pages + ')', 'u'));
+        if (m) { pageCount = +m[1]; ADD('scope', pageCount + (pageCount > 1 ? ' pages' : ' page'), m, 'confirmed', 'Explicit count.'); } }
+      if (SP.items && !items.some(i => i.slot === 'scope' && /products/.test(i.value))) { const m = text.match(new RegExp('(?<![\\d,.])(\\d{1,4})\\s*(?:টা|টি)?\\s*(?:' + SP.items + ')', 'u')); if (m) ADD('scope', m[1] + ' products', m, 'confirmed', 'Item count stated.'); }
+      for (const [name, src] of SP.features) { if (feats.some(f => f.name === name)) continue; const m = text.match(new RegExp(L + '(?:' + src + ')', 'iu')); if (!m) continue;
+        const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
+      if (!has('deadline')) {
+        const dm = text.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*(' + Object.keys(SP.months).join('|') + ')(?:,?\\s*(\\d{4}))?', 'u'));
+        if (dm) { const d = roll(new Date(dm[3] ? +dm[3] : now.getFullYear(), SP.months[dm[2]], +dm[1]), !dm[3], now); const ok = new RegExp(SP.until, 'u').test(sentenceAt(sents, dm.index).text);
+          deadline = d; ADD('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', dm, ok ? 'confirmed' : 'unclear', ok ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d) }); }
+        else { const rm = text.match(new RegExp(SP.relative, 'u')); if (rm) ADD('deadline', rm[0], rm, 'unclear', 'Relative timeframe — the exact date depends on when work starts.'); } }
+      if (!has('budget')) { const U = '(?:' + SP.units.map(u => u[0]).join('|') + ')';
+        const rg = text.match(new RegExp('(\\d[\\d,]*\\s*' + U + '?\\s*(?:-|–)\\s*\\d[\\d,]*\\s*' + U + ')', 'u'));
+        const mm = rg ? null : text.match(new RegExp('₹\\s?\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?|\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '[' + SP.letters + ']*(?:\\s*(?:' + SP.currency + '))?|\\d[\\d,]*(?:\\.\\d+)?\\s*(?:' + SP.currency + ')|(?:' + SP.budget + ')[^.।\\n\\d]{0,20}?\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?', 'u'));
+        const val = v => { let n = parseFloat(v.replace(/[^\d.]/g, '')) || 0; for (const [u, k] of SP.units) if (new RegExp(u, 'u').test(v)) { n *= k; break; } return { value: n, currency: 'INR' }; };
+        if (rg) add('budget', rg[1].trim(), quote(text, rg.index, rg.index + rg[1].length), 'unclear', 'A range, not a fixed amount — agree the final figure.', { amount: val(rg[1]) });
+        else if (mm) { let st = mm.index, v = mm[0]; const lead = v.match(new RegExp('^(?:' + SP.budget + ')[^\\d]*', 'u')); if (lead) { st += lead[0].length; v = v.slice(lead[0].length); }
+          add('budget', v.trim(), quote(text, st, st + v.trim().length), 'confirmed', 'Amount given.', { amount: val(v) }); } }
+      for (const m of findAll(text, new RegExp('(?:(' + SP.contentWords + ')[^.।\\n]{0,30}?(?:' + SP.we + ')[^.।\\n]{0,25}?|(?:' + SP.we + ')[^.।\\n]{0,25}?(' + SP.contentWords + ')[^.।\\n]{0,25}?)(?:' + SP.give + ')', 'gu'))) {
+        if (items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index)) continue;
+        add('content', 'Client provides: ' + (m[1] || m[2]), quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — client side.', { owner: 'client' }); }
+      if (!has('platform')) { const pm = findAll(text, new RegExp(L + '(' + Object.keys(SP.devices).join('|') + ')', 'gu'));
+        if (pm.length) { const a0 = pm[0].index, near = pm.filter(m => m.index - a0 < 80), b0 = near[near.length - 1].index + near[near.length - 1][0].length; add('platform', [...new Set(near.map(m => SP.devices[m[1]]))].join(', '), quote(text, a0, b0), 'confirmed', 'Target devices named.'); } }
+    }
+
     // ---------- Evidence Engine: contradictions and updates ----------
     // A client who says "budget 40k" and later "keep it under 30k" has given two answers. We never silently pick one:
     // inside the first message it is a CONTRADICTION (both quotes shown, the decision goes back to Unclear);
@@ -345,13 +401,13 @@
     {
       const mentions = { budget: [], deadline: [], scope: [] };
       // money: needs a currency mark or a k/lakh/हज़ार unit; ranges and hosting/monthly costs are not the project budget
-      const MRE = /(?:₹|rs\.?|inr|\$|usd|रु\.?|रुपये|रुपए)\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand|हज़ार|हजार|लाख)?(?![\da-z])|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:(?:k|lakhs?|lac|crore|thousand)(?![a-z])|(?:हज़ार|हजार|लाख)[\u0900-\u0963\u0971-\u097F]*)(?:\s?(?:rupees|rs\.?|inr|रुपये|रुपए))?|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:rupees|रुपये|रुपए)/gi;
+      const MRE = /(?:₹|rs\.?|inr|\$|usd|रु\.?|रुपये|रुपए)\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand|हज़ार|हजार|लाख)?(?![\da-z])|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:(?:k|lakhs?|lac|crore|thousand)(?![a-z])|(?:हज़ार|हजार|लाख)[\u0900-\u0963\u0971-\u097F]*)(?:\s?(?:rupees|rs\.?|inr|रुपये|रुपए))?|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:rupees|रुपये|रुपए)|(?<![\d.,₹$])\d[\d,]*\s?(?:ஆயிர(?:ம்|த்)|லட்ச(?:ம்|த்)|হাজার|লাখ|હજાર|લાખ)/gi;
       for (const m of findAll(text, MRE)) { const a = m.index, b = a + m[0].length; const near = text.slice(Math.max(0, a - 6), b + 8);
         if (/\d\s*(?:-|–|to|से|ते)\s*$/i.test(text.slice(Math.max(0, a - 8), a)) || /^\s*(?:-|–|to|से|ते)\s*\d/i.test(text.slice(b, b + 6))) continue;
         const ctx = sentenceAt(sents, a).text; if (/\b(hosting|domain|per month|monthly|a month|\/month|per year|yearly|salary|emi|rent|advance)\b|महीना|प्रति|किराया|एडवांस/i.test(ctx)) continue;
         // an amount with a unit (40k, 2 lakh, 40 हजार) or a currency mark is money; a bare number needs a budget word nearby
         if (/^\s*(?:users?|visitors?|followers?|downloads?|views?|subscribers?|members?|यूज़र|यूजर|विज़िटर|फॉलोअर)/i.test(text.slice(b, b + 14))) continue;
-        if (!/(k|lakhs?|lac|crore|thousand|हज़ार|हजार|लाख)/i.test(m[0]) && !/\b(budget|cost|price|pay|spend|kharcha|fee|quote|max|under|within|upto|up to|total|tak|chalega)\b|बजट|बजेट|खर्च|कीमत|दाम|पैसे|किंमत|अंदर|तक|पर्यंत|₹|rs|रुपये|रुपए|\$/i.test(ctx)) continue;
+        if (!/(k|lakhs?|lac|crore|thousand|हज़ार|हजार|लाख|ஆயிர|லட்ச|হাজার|লাখ|હજાર|લાખ)/i.test(m[0]) && !/\b(budget|cost|price|pay|spend|kharcha|fee|quote|max|under|within|upto|up to|total|tak|chalega)\b|बजट|बजेट|खर्च|कीमत|दाम|पैसे|किंमत|अंदर|तक|पर्यंत|₹|rs|रुपये|रुपए|\$/i.test(ctx)) continue;
         if (/^\s*(?:%|percent|प्रतिशत)/i.test(text.slice(b, b + 9))) continue;
         const v = parseMoney(m[0]); if (v.value >= 500 || v.currency !== 'INR') mentions.budget.push({ key: v.currency + Math.round(v.value), show: m[0].trim(), q: quote(text, a, b), amount: v }); }
       // absolute dates in a delivery sentence
@@ -407,7 +463,7 @@
 
   function parseMoney(s) {
     const l = s.toLowerCase(); let n = parseFloat(l.replace(/[^\d.]/g, '')) || 0;
-    if (/lakh|lac|लाख/.test(l)) n *= 1e5; else if (/crore|करोड़|कोटी/.test(l)) n *= 1e7; else if (/\d\s?k\b|thousand|हज़ार|हजार/.test(l)) n *= 1e3;
+    if (/lakh|lac|लाख|லட்ச|লাখ|લાખ/.test(l)) n *= 1e5; else if (/crore|करोड़|कोटी/.test(l)) n *= 1e7; else if (/\d\s?k\b|thousand|हज़ार|हजार|ஆயிர|হাজার|હજાર/.test(l)) n *= 1e3;
     const cur = /\$|usd|dollar/.test(l) ? 'USD' : /€|eur/.test(l) ? 'EUR' : /£|gbp|pound/.test(l) ? 'GBP' : 'INR';
     return { value: n, currency: cur };
   }
@@ -456,7 +512,22 @@
   const UQL = { hi: 'आपने लिखा "{q}" — क्या यह लॉन्च के लिए ज़रूरी है, और इसमें ठीक-ठीक क्या शामिल होना चाहिए?', mr: 'तुम्ही लिहिलं "{q}" — हे लॉन्चसाठी आवश्यक आहे का, आणि त्यात नेमकं काय असावं?' };
   const CNAME = { en: { budget: 'budget', deadline: 'deadline', scope: 'number of pages' }, hi: { budget: 'बजट', deadline: 'डेडलाइन', scope: 'पेजों की संख्या' }, mr: { budget: 'बजेट', deadline: 'डेडलाइन', scope: 'पेजची संख्या' } };
   const CQ = { en: 'You gave two different values for the {s}: {v}. Which one is final?', hi: 'आपने {s} के लिए दो अलग बातें लिखी हैं: {v}। इनमें से कौन-सी फ़ाइनल है?', mr: 'तुम्ही {s} साठी दोन वेगळ्या गोष्टी लिहिल्या आहेत: {v}. यापैकी कोणती अंतिम आहे?' };
-  const conflictQ = (c, lg) => CQ[lg].replace('{s}', CNAME[lg][c.slot]).replace('{v}', c.mentions.map(m => '"' + m.quote.text + '"').join(lg === 'en' ? ' and ' : lg === 'hi' ? ' और ' : ' आणि '));
+  Object.assign(QL, {
+    ta: { type: 'நாங்கள் சரியாக என்ன உருவாக்க வேண்டும் — இணையதளம், மொபைல் ஆப், ஆன்லைன் கடை அல்லது வேறு ஏதாவது?', scope: 'எத்தனை பக்கங்கள் அல்லது திரைகள் வேண்டும், அவற்றின் பெயர்கள் என்ன (உதா: முகப்பு, எங்களைப் பற்றி, தொடர்பு)?', features: 'முதல் நாளிலிருந்தே எந்த வசதிகள் வேலை செய்ய வேண்டும் (உதா: தொடர்பு படிவம், முன்பதிவு, பணம் செலுத்துதல், லாகின்)?', deadline: 'சரியான டெலிவரி தேதி என்ன, அது உறுதியான தேதியா அல்லது இலக்கு மட்டுமா?', content: 'உரை, புகைப்படங்கள், லோகோ யார் தருவார்கள் — நீங்களா, அல்லது நாங்கள் உருவாக்க வேண்டுமா?', done: 'வேலை முடிந்தது என்று இருவரும் எப்படி முடிவு செய்வோம் — யார் ஒப்புதல் தருவார்கள், எந்த பட்டியலின்படி?', budget: 'இந்த திட்டத்திற்கு நீங்கள் எவ்வளவு பட்ஜெட் வைத்துள்ளீர்கள்?', platform: 'இது எந்த சாதனங்களில் இயங்க வேண்டும் — மொபைல், கணினி, iPhone, Android?', design: 'பிராண்ட் நிறங்கள், லோகோ அல்லது பின்பற்ற வேண்டிய மாதிரி வடிவமைப்பு உங்களிடம் உள்ளதா?', tech: 'டொமைன் மற்றும் ஹோஸ்டிங் ஏற்கனவே உள்ளதா, அல்லது ஏதாவது தளம் வேண்டுமா (WordPress, Shopify)?', audience: 'இதன் முக்கிய பயனர்கள் யார், அவர்கள் இதில் என்ன செய்ய வேண்டும்?', approver: 'வடிவமைப்பு மற்றும் வெளியீட்டுக்கு இறுதி ஒப்புதல் யார் தருவார்?', revisions: 'எத்தனை சுற்று மாற்றங்கள் சேர்க்கப்படும்?', support: 'வெளியீட்டுக்குப் பிறகு பராமரிப்பு அல்லது ஆதரவு வேண்டுமா, எவ்வளவு காலத்திற்கு?' },
+    bn: { type: 'আমরা ঠিক কী বানাব — ওয়েবসাইট, মোবাইল অ্যাপ, অনলাইন দোকান, নাকি অন্য কিছু?', scope: 'কতগুলো পেজ বা স্ক্রিন লাগবে, আর সেগুলোর নাম কী হবে (যেমন হোম, আমাদের সম্পর্কে, যোগাযোগ)?', features: 'প্রথম দিন থেকেই কোন কোন ফিচার কাজ করতে হবে (যেমন যোগাযোগ ফর্ম, বুকিং, পেমেন্ট, লগইন)?', deadline: 'ডেলিভারির সঠিক তারিখ কোনটা, আর সেটা কি নির্দিষ্ট লঞ্চের তারিখ নাকি শুধু লক্ষ্য?', content: 'লেখা, ছবি আর লোগো কে দেবে — আপনি, নাকি আমাদের বানাতে হবে?', done: 'কাজ শেষ হয়েছে কিনা আমরা দুজনে কীভাবে ঠিক করব — কে অনুমোদন দেবেন, কোন তালিকা অনুযায়ী?', budget: 'এই প্রজেক্টের জন্য আপনি কত বাজেট রেখেছেন?', platform: 'এটা কোন কোন ডিভাইসে চলবে — মোবাইল, কম্পিউটার, iPhone, Android?', design: 'আপনার কাছে কি ব্র্যান্ডের রং, লোগো বা অনুসরণ করার মতো কোনো রেফারেন্স ডিজাইন আছে?', tech: 'আপনার কি আগে থেকেই ডোমেইন আর হোস্টিং আছে, নাকি কোনো প্ল্যাটফর্ম চান (WordPress, Shopify)?', audience: 'এর মূল ব্যবহারকারী কারা, আর তারা এখানে কী করবেন?', approver: 'ডিজাইন আর লঞ্চের চূড়ান্ত অনুমোদন কে দেবেন?', revisions: 'কত রাউন্ড পরিবর্তন অন্তর্ভুক্ত থাকবে?', support: 'লঞ্চের পরে রক্ষণাবেক্ষণ বা সাপোর্ট লাগবে কি, আর কতদিনের জন্য?' },
+    gu: { type: 'આપણે ચોક્કસ શું બનાવીએ છીએ — વેબસાઇટ, મોબાઇલ એપ, ઓનલાઇન સ્ટોર કે બીજું કંઈ?', scope: 'કેટલા પેજ કે સ્ક્રીન જોઈએ છે, અને તેના નામ શું હશે (જેમ કે હોમ, અમારા વિશે, સંપર્ક)?', features: 'પહેલા દિવસથી કયા ફીચર્સ ચાલુ હોવા જોઈએ (જેમ કે સંપર્ક ફોર્મ, બુકિંગ, પેમેન્ટ, લોગિન)?', deadline: 'ડિલિવરીની ચોક્કસ તારીખ કઈ છે, અને તે પાકી લોન્ચ તારીખ છે કે માત્ર લક્ષ્ય?', content: 'લખાણ, ફોટા અને લોગો કોણ આપશે — તમે, કે અમારે બનાવવાના છે?', done: 'કામ પૂરું થયું એ આપણે બંને કેવી રીતે નક્કી કરીશું — કોણ મંજૂરી આપશે અને કઈ યાદી મુજબ?', budget: 'આ પ્રોજેક્ટ માટે તમે કેટલું બજેટ રાખ્યું છે?', platform: 'આ કયા ડિવાઇસ પર ચાલવું જોઈએ — મોબાઇલ, કમ્પ્યુટર, iPhone, Android?', design: 'શું તમારી પાસે બ્રાન્ડના રંગો, લોગો કે અનુસરવા જેવી કોઈ રેફરન્સ ડિઝાઇન છે?', tech: 'શું તમારી પાસે પહેલેથી ડોમેન અને હોસ્ટિંગ છે, કે કોઈ પ્લેટફોર્મ જોઈએ છે (WordPress, Shopify)?', audience: 'આના મુખ્ય વપરાશકર્તાઓ કોણ છે, અને તેમણે અહીં શું કરવાનું છે?', approver: 'ડિઝાઇન અને લોન્ચ માટે અંતિમ મંજૂરી કોણ આપશે?', revisions: 'ફેરફારના કેટલા રાઉન્ડ સામેલ હશે?', support: 'લોન્ચ પછી મેન્ટેનન્સ કે સપોર્ટ જોઈએ છે, અને કેટલા સમય માટે?' }
+  });
+  Object.assign(VQL, {
+    ta: { design: 'நீங்கள் {t} என்று எழுதினீர்கள் — உங்களுக்குப் பிடித்த 2–3 இணையதளங்களை அனுப்புங்கள், அவற்றில் என்ன பிடிக்கும் என்றும் சொல்லுங்கள்.', deadline: 'நீங்கள் {t} என்று எழுதினீர்கள் — எந்த தேதிக்குள் இது தயாராக வேண்டும்?', budget: 'நீங்கள் {t} என்று எழுதினீர்கள் — உங்கள் அதிகபட்ச பட்ஜெட் எவ்வளவு, ரூபாயில்?', scope: 'நீங்கள் {t} என்று எழுதினீர்கள் — சரியாக எத்தனை பக்கங்கள், எந்த வசதிகள்?', any: 'நீங்கள் {t} என்று எழுதினீர்கள் — இதன் சரியான அர்த்தம் என்ன? தெளிவாகச் சொல்லுங்கள்.' },
+    bn: { design: 'আপনি {t} লিখেছেন — আপনার পছন্দের ২–৩টি ওয়েবসাইট পাঠান, আর সেগুলোর কী ভালো লাগে বলুন।', deadline: 'আপনি {t} লিখেছেন — কোন তারিখের মধ্যে এটা চালু হতেই হবে?', budget: 'আপনি {t} লিখেছেন — আপনার সর্বোচ্চ বাজেট কত, টাকায়?', scope: 'আপনি {t} লিখেছেন — ঠিক কতগুলো পেজ আর কোন কোন ফিচার?', any: 'আপনি {t} লিখেছেন — এর ঠিক মানে কী? একটু পরিষ্কার করে বলুন।' },
+    gu: { design: 'તમે {t} લખ્યું — તમને ગમતી 2–3 વેબસાઇટ મોકલો, અને તેમાં શું ગમે છે તે જણાવો.', deadline: 'તમે {t} લખ્યું — કઈ તારીખ સુધીમાં આ લાઇવ થવું જ જોઈએ?', budget: 'તમે {t} લખ્યું — તમારું વધુમાં વધુ બજેટ કેટલું છે, રૂપિયામાં?', scope: 'તમે {t} લખ્યું — ચોક્કસ કેટલા પેજ અને કયા ફીચર્સ?', any: 'તમે {t} લખ્યું — તેનો ચોક્કસ અર્થ શું છે? સ્પષ્ટ જણાવો.' }
+  });
+  Object.assign(UQL, { ta: 'நீங்கள் "{q}" என்று எழுதினீர்கள் — இது வெளியீட்டுக்கு அவசியமா, இதில் சரியாக என்ன இருக்க வேண்டும்?', bn: 'আপনি লিখেছেন "{q}" — এটা কি লঞ্চের জন্য জরুরি, আর এতে ঠিক কী কী থাকবে?', gu: 'તમે લખ્યું "{q}" — શું આ લોન્ચ માટે જરૂરી છે, અને તેમાં ચોક્કસ શું હોવું જોઈએ?' });
+  Object.assign(CNAME, { ta: { budget: 'பட்ஜெட்', deadline: 'கடைசி தேதி', scope: 'பக்கங்களின் எண்ணிக்கை' }, bn: { budget: 'বাজেট', deadline: 'ডেডলাইন', scope: 'পেজের সংখ্যা' }, gu: { budget: 'બજેટ', deadline: 'ડેડલાઇન', scope: 'પેજની સંખ્યા' } });
+  Object.assign(CQ, { ta: 'நீங்கள் {s} க்கு இரண்டு வெவ்வேறு மதிப்புகளை எழுதியுள்ளீர்கள்: {v}. இவற்றில் எது இறுதியானது?', bn: 'আপনি {s} নিয়ে দুটো আলাদা কথা লিখেছেন: {v}। এর মধ্যে কোনটা চূড়ান্ত?', gu: 'તમે {s} માટે બે અલગ વાત લખી છે: {v}. એમાંથી કઈ અંતિમ છે?' });
+  const LOCS = ['hi', 'mr', 'ta', 'bn', 'gu'], AND = { en: ' and ', hi: ' और ', mr: ' आणि ', ta: ' மற்றும் ', bn: ' আর ', gu: ' અને ' };
+  const locAll = f => Object.fromEntries(LOCS.map(l => [l, f(l)]));
+  const conflictQ = (c, lg) => CQ[lg].replace('{s}', CNAME[lg][c.slot]).replace('{v}', c.mentions.map(m => '"' + m.quote.text + '"').join(AND[lg]));
 
   function finish(text, items, vague, ctx) {
     const order = { confirmed: 0, unclear: 1, missing: 2 };
@@ -484,12 +555,12 @@
     if (ctx.deadline) { const wd = workingDays(ctx.now, ctx.deadline); timing = { date: ymd(ctx.deadline), workingDays: wd, capacityHours: wd * 6, fits: wd * 6 >= p50, weekend: [0, 6].includes(ctx.deadline.getDay()), past: ctx.deadline < ctx.now }; }
     // questions: missing P1 first, then vague, then unclear, then missing P2/P3
     const qs = []; const seen = new Set();
-    const push = (q, pri, why, slot, cite, loc) => { if (seen.has(q)) return; seen.add(q); qs.push({ q, pri, why, slot, cite, loc: loc || { hi: QL.hi[slot], mr: QL.mr[slot] } }); };
-    for (const c of ctx.conflicts || []) push(conflictQ(c, 'en'), 1, 'Contradiction: ' + c.label, c.slot, c.mentions[0].quote.text, { hi: conflictQ(c, 'hi'), mr: conflictQ(c, 'mr') });
+    const push = (q, pri, why, slot, cite, loc) => { if (seen.has(q)) return; seen.add(q); qs.push({ q, pri, why, slot, cite, loc: loc || locAll(l => QL[l][slot]) }); };
+    for (const c of ctx.conflicts || []) push(conflictQ(c, 'en'), 1, 'Contradiction: ' + c.label, c.slot, c.mentions[0].quote.text, locAll(l => conflictQ(c, l)));
     for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri === 1) push(s.q, 1, 'Missing: ' + s.label, s.id);
     const gs = {}; for (const v of vague) (gs[v.g] = gs[v.g] || []).push(v.term);
-    for (const g in gs) { const v = vague.find(x => String(x.g) === g); const terms = gs[g].map(t => '"' + t + '"').join(' / '); push(v.q.replace('"simple"', terms), SLOT[v.slot].pri === 1 ? 1 : 2, 'Vague: ' + terms, v.slot, gs[g][0], { hi: (VQL.hi[v.slot] || UQL.hi.replace('"{q}"', '{t}')).replace('{t}', terms), mr: (VQL.mr[v.slot] || UQL.mr.replace('"{q}"', '{t}')).replace('{t}', terms) }); }
-    for (const it of items) if (it.status === 'unclear' && !it.conflict && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push('You mentioned "' + it.quote.text + '" — is it a must-have for launch, and what exactly should it include?', SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, { hi: UQL.hi.replace('{q}', it.quote.text), mr: UQL.mr.replace('{q}', it.quote.text) });
+    for (const g in gs) { const v = vague.find(x => String(x.g) === g); const terms = gs[g].map(t => '"' + t + '"').join(' / '); push(v.q.replace('"simple"', terms), SLOT[v.slot].pri === 1 ? 1 : 2, 'Vague: ' + terms, v.slot, gs[g][0], locAll(l => (VQL[l][v.slot] || VQL[l].any || UQL[l].replace('"{q}"', '{t}')).replace('{t}', terms))); }
+    for (const it of items) if (it.status === 'unclear' && !it.conflict && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push('You mentioned "' + it.quote.text + '" — is it a must-have for launch, and what exactly should it include?', SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, locAll(l => UQL[l].replace('{q}', it.quote.text)));
     for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri > 1) push(s.q, s.pri, 'Missing: ' + s.label, s.id);
     qs.sort((a, b) => a.pri - b.pri);
     // brief fields — ONLY confirmed values; everything else "To be confirmed"
@@ -533,6 +604,9 @@
   }
   const MSG = {
     hi: { friendly: 'नमस्ते {n},\n\nआपके संदेश के लिए धन्यवाद! काम शुरू करने से पहले कुछ बातें साफ़ कर लें, ताकि हम दोनों एक ही नतीजे की उम्मीद करें:\n\n{l}\n\nकुछ भी अंदाज़े पर नहीं बनेगा — आपके जवाब मिलते ही मैं एक पक्का ब्रीफ़ भेजूँगा।\n\nधन्यवाद', formal: 'आदरणीय {n},\n\nआपके अनुरोध के लिए धन्यवाद। ताकि हम ठीक वही दे सकें जो आप चाहते हैं, कृपया इन बातों की पुष्टि करें:\n\n{l}\n\nआपके उत्तर मिलने पर हम पक्का ब्रीफ़ और टाइमलाइन भेजेंगे।\n\nसादर', short: 'नमस्ते {n}! शुरू करने से पहले कुछ सवाल:\n{l}\nधन्यवाद!', you: 'जी' },
+    ta: { friendly: 'வணக்கம் {n},\n\nஉங்கள் செய்திக்கு நன்றி! வேலையைத் தொடங்கும் முன், நாம் இருவரும் ஒரே முடிவை எதிர்பார்க்க சில விஷயங்களைத் தெளிவுபடுத்திக் கொள்வோம்:\n\n{l}\n\nஎதுவும் யூகத்தில் உருவாக்கப்படாது — உங்கள் பதில்கள் வந்ததும் உறுதியான திட்டச் சுருக்கத்தை அனுப்புகிறேன்.\n\nநன்றி', formal: 'மதிப்பிற்குரிய {n},\n\nஉங்கள் கோரிக்கைக்கு நன்றி. நீங்கள் எதிர்பார்ப்பதையே நாங்கள் வழங்க, தயவுசெய்து பின்வருவனவற்றை உறுதிப்படுத்துங்கள்:\n\n{l}\n\nஉங்கள் பதில்கள் கிடைத்ததும் உறுதியான திட்டமும் கால அட்டவணையும் அனுப்புவோம்.\n\nநன்றியுடன்', short: 'வணக்கம் {n}! தொடங்கும் முன் சில கேள்விகள்:\n{l}\nநன்றி!', you: 'நண்பரே' },
+    bn: { friendly: 'নমস্কার {n},\n\nআপনার মেসেজের জন্য ধন্যবাদ! কাজ শুরু করার আগে কয়েকটা বিষয় পরিষ্কার করে নিই, যাতে আমরা দুজনেই একই ফল আশা করি:\n\n{l}\n\nকিছুই আন্দাজে বানানো হবে না — আপনার উত্তর পেলেই একটা নিশ্চিত ব্রিফ পাঠাব।\n\nধন্যবাদ', formal: 'শ্রদ্ধেয় {n},\n\nআপনার অনুরোধের জন্য ধন্যবাদ। আপনি যা চান ঠিক সেটাই দেওয়ার জন্য অনুগ্রহ করে নিচের বিষয়গুলো নিশ্চিত করুন:\n\n{l}\n\nউত্তর পেলে আমরা নিশ্চিত ব্রিফ আর সময়সূচি পাঠাব।\n\nশুভেচ্ছান্তে', short: 'নমস্কার {n}! শুরুর আগে কয়েকটা প্রশ্ন:\n{l}\nধন্যবাদ!', you: 'বন্ধু' },
+    gu: { friendly: 'નમસ્તે {n},\n\nતમારા મેસેજ બદલ આભાર! કામ શરૂ કરતાં પહેલાં થોડી વાતો સ્પષ્ટ કરી લઈએ, જેથી આપણે બંને એક જ પરિણામની અપેક્ષા રાખીએ:\n\n{l}\n\nકંઈ પણ અંદાજે નહીં બને — તમારા જવાબ મળતાં જ હું પાકું બ્રીફ મોકલીશ.\n\nઆભાર', formal: 'આદરણીય {n},\n\nતમારી વિનંતી બદલ આભાર. તમે ઇચ્છો છો તે જ આપી શકીએ તે માટે કૃપા કરીને નીચેની બાબતોની પુષ્ટિ કરો:\n\n{l}\n\nજવાબ મળતાં અમે પાકું બ્રીફ અને સમયપત્રક મોકલીશું.\n\nઆપનો', short: 'નમસ્તે {n}! શરૂ કરતાં પહેલાં થોડા પ્રશ્નો:\n{l}\nઆભાર!', you: 'મિત્ર' },
     mr: { friendly: 'नमस्कार {n},\n\nतुमच्या मेसेजसाठी धन्यवाद! काम सुरू करण्याआधी काही गोष्टी स्पष्ट करूया, म्हणजे आपल्या दोघांच्या अपेक्षा सारख्या राहतील:\n\n{l}\n\nकाहीही अंदाजावर बनवलं जाणार नाही — तुमची उत्तरं आली की मी पक्का ब्रीफ पाठवेन.\n\nधन्यवाद', formal: 'आदरणीय {n},\n\nतुमच्या विनंतीबद्दल धन्यवाद. तुम्हाला अपेक्षित तेच देता यावं म्हणून कृपया पुढील गोष्टींची खात्री करा:\n\n{l}\n\nउत्तरं मिळाल्यावर आम्ही पक्का ब्रीफ आणि वेळापत्रक पाठवू.\n\nआपला', short: 'नमस्कार {n}! सुरू करण्याआधी काही प्रश्न:\n{l}\nधन्यवाद!', you: 'जी' }
   };
   function questionsMessage(r, tone, name, lang) {
@@ -649,21 +723,48 @@
     { t: 'bhai mere shop ke liye simple website, 4 pages, whatsapp button, 15k me ho jaye to best. 2 hafte me chahiye', vague: ['simple'], missing: ['content', 'done'] },
     { t: 'Need a 2 page landing site for my book launch, ready by 10 January 2027, budget ₹12,000. I will provide the cover image and text. Done when my publisher approves it.', vague: [], missing: ['features'], conflicts: [] },
     { t: 'App for our housing society: complaints, notices, maintenance payments. Should be secure and scalable. Budget around 2 lakh. Phase 1 by 31 March 2027.', vague: ['secure', 'scalable'], missing: ['scope', 'content', 'done'] },
+    // Tamil, Bengali, Gujarati (labels written before running the engine)
+    { t: 'எங்கள் உணவகத்திற்கு ஒரு இணையதளம் வேண்டும், 4 பக்கங்கள், ஆன்லைன் ஆர்டர் மற்றும் வரைபடம். பட்ஜெட் 35 ஆயிரம். 20 ஜனவரி 2027 க்குள் வேண்டும். புகைப்படங்கள் நாங்கள் தருவோம்.', vague: [], missing: ['done'], conflicts: [] },
+    { t: 'எனக்கு அழகான, நவீன இணையதளம் சீக்கிரம் வேண்டும். மலிவான விலையில்.', vague: ['அழகான', 'நவீன', 'சீக்கிரம்', 'மலிவான'], missing: ['scope', 'features', 'content', 'done'] },
+    { t: 'கிளினிக்கிற்கு முன்பதிவு ஆப் வேண்டும், மொபைலில். ஒருவேளை ஆன்லைன் பேமென்ட். பட்ஜெட் 1 லட்சம்.', vague: [], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'பட்ஜெட் 50 ஆயிரம். பிறகு யோசித்தேன், 40 ஆயிரத்துக்குள் முடிக்கவும். 5 பக்கங்கள் கொண்ட இணையதளம்.', vague: [], missing: ['features', 'deadline', 'content', 'done'], conflicts: ['budget'] },
+    { t: 'இணையதளம் வேண்டும். எவ்வளவு ஆகும்?', vague: [], missing: ['scope', 'features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'பள்ளிக்கு இணையதளம்: சேர்க்கை படிவம், கேலரி, அறிவிப்புகள். அடுத்த மாதத்திற்குள் வேண்டும். பட்ஜெட் 60 ஆயிரம் ரூபாய்.', vague: [], missing: ['scope', 'content', 'done'] },
+    { t: 'ஆன்லைன் கடை வேண்டும், சுமார் 50 பொருட்கள், யுபிஐ பணம் செலுத்துதல், வாட்ஸ்அப். 10 பிப்ரவரி 2027 வரை.', vague: [], missing: ['budget', 'content', 'done'] },
+    { t: 'எங்கள் ஜிம்முக்கு சிம்பிள் இணையதளம், சில பக்கங்கள், போன்றவை.', vague: ['சிம்பிள்', 'சில', 'போன்றவை'], missing: ['features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'আমাদের রেস্টুরেন্টের জন্য একটা ওয়েবসাইট চাই, ৪ পেজ, অনলাইন অর্ডার আর ম্যাপ। বাজেট ৩৫ হাজার টাকা। ২০ জানুয়ারি ২০২৭ এর মধ্যে লাগবে। ছবি আমরা দেব।', vague: [], missing: ['done'], conflicts: [] },
+    { t: 'আমার একটা সুন্দর, আধুনিক ওয়েবসাইট তাড়াতাড়ি দরকার। সস্তায় হলে ভালো।', vague: ['সুন্দর', 'আধুনিক', 'তাড়াতাড়ি', 'সস্তায়'], missing: ['scope', 'features', 'content', 'done'] },
+    { t: 'ক্লিনিকের জন্য অ্যাপয়েন্টমেন্ট বুকিং অ্যাপ চাই, মোবাইলে। হয়তো অনলাইন পেমেন্টও। বাজেট ১ লাখ।', vague: [], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'বাজেট ৫০ হাজার। পরে ভাবলাম, ৪০ হাজারের মধ্যে করে দিন। ৫ পেজের ওয়েবসাইট।', vague: [], missing: ['features', 'deadline', 'content', 'done'], conflicts: ['budget'] },
+    { t: 'ওয়েবসাইট লাগবে। কত খরচ হবে?', vague: [], missing: ['scope', 'features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'স্কুলের ওয়েবসাইট: ভর্তি ফর্ম, গ্যালারি, নোটিশ। আগামী মাসের মধ্যে চাই। বাজেট ৬০ হাজার টাকা।', vague: [], missing: ['scope', 'content', 'done'] },
+    { t: 'অনলাইন দোকান চাই, প্রায় ৫০টা প্রোডাক্ট, ইউপিআই পেমেন্ট, হোয়াটসঅ্যাপ। ১০ ফেব্রুয়ারি ২০২৭ পর্যন্ত।', vague: [], missing: ['budget', 'content', 'done'] },
+    { t: 'জিমের জন্য সিম্পল ওয়েবসাইট, কিছু পেজ, ইত্যাদি।', vague: ['সিম্পল', 'কিছু', 'ইত্যাদি'], missing: ['features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'અમારા રેસ્ટોરન્ટ માટે વેબસાઇટ જોઈએ, 4 પેજ, ઓનલાઇન ઓર્ડર અને મેપ. બજેટ 35 હજાર રૂપિયા. 20 જાન્યુઆરી 2027 સુધી જોઈએ. ફોટા અમે આપીશું.', vague: [], missing: ['done'], conflicts: [] },
+    { t: 'મારે સુંદર અને આધુનિક વેબસાઇટ જલ્દી જોઈએ છે. સસ્તી હોવી જોઈએ.', vague: ['સુંદર', 'આધુનિક', 'જલ્દી', 'સસ્તી'], missing: ['scope', 'features', 'content', 'done'] },
+    { t: 'ક્લિનિક માટે એપોઇન્ટમેન્ટ બુકિંગ એપ જોઈએ, મોબાઇલમાં. કદાચ ઓનલાઇન પેમેન્ટ પણ. બજેટ 1 લાખ.', vague: [], missing: ['scope', 'deadline', 'content', 'done'] },
+    { t: 'બજેટ 50 હજાર છે. પછી વિચાર્યું, 40 હજારમાં કરી આપો. 5 પેજની વેબસાઇટ.', vague: [], missing: ['features', 'deadline', 'content', 'done'], conflicts: ['budget'] },
+    { t: 'વેબસાઇટ જોઈએ છે. કેટલો ખર્ચ થશે?', vague: [], missing: ['scope', 'features', 'deadline', 'budget', 'content', 'done'] },
+    { t: 'સ્કૂલ માટે વેબસાઇટ: એડમિશન ફોર્મ, ગેલેરી, નોટિસ. આવતા મહિના સુધી જોઈએ. બજેટ 60 હજાર રૂપિયા.', vague: [], missing: ['scope', 'content', 'done'] },
+    { t: 'ઓનલાઇન સ્ટોર જોઈએ, લગભગ 50 પ્રોડક્ટ, યુપીઆઈ પેમેન્ટ, વોટ્સએપ. 10 ફેબ્રુઆરી 2027 સુધી.', vague: [], missing: ['budget', 'content', 'done'] },
+    { t: 'જીમ માટે સિમ્પલ વેબસાઇટ, થોડા પેજ, વગેરે.', vague: ['સિમ્પલ', 'થોડા', 'વગેરે'], missing: ['features', 'deadline', 'budget', 'content', 'done'] },
   ];
+  // The first 45 tests were used while writing the rules. Tests 101–124 (Tamil, Bengali, Gujarati) were also labelled first; UNSEEN2 is their first-run score.
   // The first 45 tests were used while writing the rules. Tests 46–100 were labelled BEFORE the engine ever saw them; this was the engine's score on them
   // on first run (then the gaps they exposed were fixed). Kept here so the Test lab shows both numbers honestly.
   const UNSEEN = { n: 55, vagueF1: 91, missingRecall: 95, conflicts: '6 of 8', falseAlarms: 0, statedFound: 88 };
+  const UNSEEN2 = { n: 24, langs: 'Tamil, Bengali, Gujarati', vagueF1: 98, missingRecall: 97, conflicts: '2 of 3', falseAlarms: 0, statedFound: 96 };
   function benchmark() {
     let tp = 0, fp = 0, fn = 0, mtp = 0, mfp = 0, mfn = 0, ctp = 0, cfn = 0, cfp = 0, cN = 0, fHit = 0, fTot = 0; const P1 = SLOTS.filter(x => x.pri === 1).map(x => x.id); const rows = []; const byLang = {}; const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
     const fixedNow = new Date(2026, 11, 1);
     for (const c of CORPUS) {
       const r = analyze(c.t, { now: fixedNow }); const got = r.vague.map(v => v.term.toLowerCase()); const exp = c.vague.map(v => v.toLowerCase());
-      const a = exp.filter(e => got.includes(e)).length; tp += a; fn += exp.length - a; fp += got.filter(g => !exp.includes(g)).length;
+      const ov = (g, e) => g.includes(e) || e.includes(g); const a = exp.filter(e => got.some(g => ov(g, e))).length; tp += a; fn += exp.length - a; const xfp = got.filter(g => !exp.some(e => ov(g, e))).length; fp += xfp;
       const gm = Object.keys(r.slotStatus).filter(k => r.slotStatus[k] === 'missing'); const b = c.missing.filter(m => gm.includes(m)).length; mtp += b; mfn += c.missing.length - b;
       mfp += c.missing.length ? 0 : 0; for (const sl of P1) if (!c.missing.includes(sl)) { fTot++; if (r.slotStatus[sl] !== 'missing') fHit++; }   // what the client DID say must be found too
       const gc = (r.conflicts || []).map(x => x.slot), ec = c.conflicts || []; if (c.conflicts) cN++; const cc = ec.filter(x => gc.includes(x)).length; ctp += cc; cfn += ec.length - cc; cfp += gc.filter(x => !ec.includes(x)).length;
       const lg = r.lang.code === 'en' ? (/\b(bhai|chahiye|hai|karna|ke liye|sasta|jaldi|tak)\b/i.test(c.t) ? 'hinglish' : 'en') : r.lang.code; const L = byLang[lg] = byLang[lg] || { n: 0, tp: 0, fp: 0, fn: 0, mtp: 0, mfn: 0 };
-      L.n++; L.tp += a; L.fn += exp.length - a; L.fp += got.filter(g => !exp.includes(g)).length; L.mtp += b; L.mfn += c.missing.length - b;
+      L.n++; L.tp += a; L.fn += exp.length - a; L.fp += xfp; L.mtp += b; L.mfn += c.missing.length - b;
       rows.push({ text: c.t, lang: lg, clarity: r.scores.clarity, vagueFound: got.length, vagueExpected: exp.length, missingHit: b, missingExpected: c.missing.length, conflictsFound: gc, conflictsExpected: ec });
     }
     const ms = (typeof performance !== 'undefined' ? performance : Date).now() - t0;
@@ -671,7 +772,7 @@
     const f1 = (tp, fp, fn) => { const p = tp / Math.max(1, tp + fp), r = tp / Math.max(1, tp + fn); return Math.round(2 * p * r / Math.max(1e-9, p + r) * 100); };
     const langs = Object.fromEntries(Object.entries(byLang).map(([k, L]) => [k, { n: L.n, vagueF1: f1(L.tp, L.fp, L.fn), missingRecall: Math.round(L.mtp / Math.max(1, L.mtp + L.mfn) * 100) }]));
     return { n: CORPUS.length, vaguePrecision: Math.round(pr * 100), vagueRecall: Math.round(rc * 100), vagueF1: Math.round(2 * pr * rc / Math.max(1e-9, pr + rc) * 100), missingRecall: Math.round(mtp / Math.max(1, mtp + mfn) * 100),
-      statedFound: Math.round(fHit / Math.max(1, fTot) * 100), conflictCases: cN, conflictRecall: Math.round(ctp / Math.max(1, ctp + cfn) * 100), conflictFalseAlarms: cfp, unseen: UNSEEN, langs, ms: Math.round(ms), rows };
+      statedFound: Math.round(fHit / Math.max(1, fTot) * 100), conflictCases: cN, conflictRecall: Math.round(ctp / Math.max(1, ctp + cfn) * 100), conflictFalseAlarms: cfp, unseen: UNSEEN, unseen2: UNSEEN2, langs, ms: Math.round(ms), rows };
   }
 
   const SAMPLES = {

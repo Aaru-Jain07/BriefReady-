@@ -68,7 +68,7 @@ Paste a client message and get the three-colour review, risk gauges, red flags a
 
 **How it works**
 
-- Vague words ("modern", "ASAP", "सस्ता") are matched from a list of 280+ vague words and 40+ hedges in English, Hinglish, Hindi and Marathi; each one makes its decision Unclear and adds a question.
+- Vague words ("modern", "ASAP", "सस्ता", "சீக்கிரம்") are matched from a list of 469 vague words and 56 hedges in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati; each one makes its decision Unclear and adds a question.
 - Hedges ("maybe", "शायद") downgrade a Confirmed item to Unclear — a maybe is not a commitment.
 - Red flags are risky terms for you (unlimited revisions, payment only after launch, "exposure", equity instead of fee, free sample work, outcome guarantees, big product + small budget, rush, open-ended scope).
 - "Usually needed" items (domain, hosting, SSL, privacy policy, DPDP consent, payment KYC, backups, analytics, accessibility) are suggestions only — they never become Confirmed.
@@ -128,22 +128,23 @@ Catches a client saying two different things — two budgets, two deadlines, two
 - A different value inside the client's answers = an update: the newer one wins and the old one is kept as history.
 - Hosting costs, monthly fees, percentages and ranges are not mistaken for a second budget (0 false alarms on the test set).
 
-### अ Hindi and Marathi requests
+### अ Indian-language requests (Hindi, Marathi, Tamil, Bengali, Gujarati)
 
-Requests written in Devanagari are understood — and the questions go back in the client's language.
+Requests written in Devanagari, Tamil, Bengali or Gujarati script are understood — and the questions and the client's page go back in that language.
 
 **How to use it**
 
-1. Paste a Hindi or Marathi message (or press the "हिन्दी" / "मराठी" sample).
-2. A note says which language was detected. Quotes stay in the client's own script.
-3. On Client questions, switch the message between English and हिन्दी / मराठी.
+1. Paste a message in one of these languages (or press the "हिन्दी" / "मराठी" sample, or open Demo 4).
+2. A note says which language was detected. Quotes stay in the client's own script and digits.
+3. On Client questions, switch the message between English and the client's language.
 4. The client workspace link opens in that language too.
 
 **How it works**
 
-- Reads dates like "15 मार्च 2027 तक" and "अगले शुक्रवार तक", amounts like "40 हज़ार", "डेढ़ लाख", "30-40 हज़ार", Devanagari digits (५), pages ("5 पेजची"), features, who provides content, approver and revisions.
-- 150 Hindi/Marathi vague words and hedges ("जल्दी", "सस्ता", "शायद", "लवकर").
-- Tamil, Bengali, Gujarati and other scripts are detected and named honestly; their numbers and ₹ amounts are read, but their words are not understood yet.
+- Hindi and Marathi: dates ("15 मार्च 2027 तक", "अगले शुक्रवार तक"), amounts ("40 हज़ार", "डेढ़ लाख", "30-40 हज़ार"), Devanagari digits (५), pages ("5 पेजची"), features, who provides content, approver and revisions — with 214 vague words and hedges.
+- Tamil, Bengali and Gujarati: project type, pages, features, dates, amounts (ஆயிரம் / হাজার / હજાર), who provides content and devices — with a smaller vocabulary of 132 vague words and hedges.
+- Contradictions work in every one of these languages ("budget 40 ஆயிரம்" … "30 ஆயிரம் போதும்").
+- Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu are detected and named honestly; their numbers and ₹ amounts are read, but their words are not understood yet.
 
 ### ⇄ Client workspace — your side
 
@@ -158,13 +159,19 @@ Give the client their own link, then follow everything they do from the Client q
 5. Change requests: press "✓ Accept (+hours)" or "✕ Decline" (with a reason the client sees). Accepted hours go into the Change log.
 6. Set the shared status: "Mark In progress", "Mark Delivered" or "Automatic".
 7. After you edit the brief, press "Share latest brief" — any line that changed must be reviewed again.
+8. Read and reply to the client's messages, open their files and play their voice notes.
+9. When every line is agreed, the client can sign; you see their name, the time and the fingerprint.
+10. Payments: when the client says they paid a milestone (with their UPI reference), press "✓ Received" once the money is in your account — it is marked paid on the Proposal tab too.
 
 **How it works**
 
 - The status the client sees is computed: Needs answers → In review (they answered or reviewed) → Agreed (every line agreed and no change pending) → In progress → Delivered (set by you).
 - The client never sees your private labels, red flags or notes — only the brief values and their own words.
 - You get a live alert when the client opens, answers, reviews or asks for a change. The panel also refreshes every 30 seconds.
-- Links last 30 days; each answer, review and change request is rate-limited.
+- Links last 30 days; each answer, review, message, file and change request is rate-limited.
+- Files (photos, PDFs, voice notes up to about 500 KB) are stored separately from the brief for 30 days and only open through the private link.
+- The client's signature fingerprint is a SHA-256 hash of the agreed lines, their name and the time. If you change the brief afterwards, the old signature is marked as outdated and the client is asked to sign again.
+- Payment amounts and dates are the same as on your Proposal tab. Automatic confirmation through Razorpay is planned once keys are added; today you confirm by hand.
 
 ### ☺ Client workspace — the client's side
 
@@ -176,10 +183,15 @@ What your client sees when they open the link. No account and no app needed.
 2. 1 · Answer the questions — by typing, by speaking (🎙), or with "I don't know yet", which stays open instead of being guessed.
 3. 2 · Check the brief, line by line — ✓ Agree, ? Question or ✎ Change (a note is required for a question or change).
 4. 3 · Ask for a change — they see straight away "about N h of extra work", then whether you accepted or declined it.
+5. Each question also has 📎 Attach (photo, PDF or text file) and 🎙 Voice note (records up to 60 seconds).
+6. 4 · Sign the brief — once every line is agreed: type the full name, tick "I agree" and press Sign. Both sides get the same fingerprint.
+7. 5 · Payments — each milestone with its amount and due date, a "Pay by UPI" button, and "I have paid" with the reference number.
+8. 6 · Messages — a chat with the freelancer that stays with the brief.
 
 **How it works**
 
-- The page is written in English, Hindi or Marathi (the client can switch language at the top).
+- The page is written in English, Hindi, Marathi, Tamil, Bengali or Gujarati (the client can switch language at the top).
+- It refreshes itself every 20 seconds, so replies, accepted changes and confirmed payments appear without reloading.
 - The extra-work estimate uses the same engine: named features carry hours; otherwise a page adds about 6 h and anything else about 4 h.
 
 ## More tools
@@ -275,7 +287,7 @@ Approve the agreed brief and get a fingerprint that proves later that nothing ch
 
 ### 9 Test lab — proof the engine works
 
-Runs 100 hand-labelled client messages (English, Hinglish, Hindi, Marathi) live in your browser and shows the scores.
+Runs 124 hand-labelled client messages in seven languages (English, Hinglish, Hindi, Marathi, Tamil, Bengali, Gujarati) live in your browser and shows the scores.
 
 **How to use it**
 
@@ -287,7 +299,7 @@ Runs 100 hand-labelled client messages (English, Hinglish, Hindi, Marathi) live 
 **How it works**
 
 - Each test message has the correct answers written by hand. The engine's output is compared with them every time you open the tab.
-- Honest note: the tests were also used to improve the rules. The last 55 were labelled before the engine saw them, and their first unseen score is shown separately.
+- Honest note: the tests were also used to improve the rules. Two batches (55 messages, then 24 Tamil/Bengali/Gujarati) were labelled before the engine saw them, and their first unseen scores are shown separately.
 - The Firewall accepts a proposed detail only if its quote is found word for word in the request.
 
 ## Helpers
@@ -392,6 +404,6 @@ Use the app in your language and by voice.
 
 **How it works**
 
-- Interface translations are stored per language; anything not yet translated falls back to English instead of showing a broken label.
+- The main labels are written by hand for all 17 languages; everything else on screen is machine-translated on the fly. If that service is offline, a missing piece falls back to English instead of showing a broken label.
 - Client quotes are never translated — they always stay in the client's own words.
 
