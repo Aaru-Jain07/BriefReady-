@@ -60,6 +60,43 @@
     return out;
   }
 
+  // ---------- the product moment: one client message goes through the real flow, shots 6-10 ----------
+  // Every state is a pure function of the ad clock, so skipping, language switches or a slow frame never desync it.
+  const DREQ = [['Hi!', ''], ['Need', ''], ['a', ''], ['website', 'c'], ['for', ''], ['my', ''], ['bakery', ''], ['in', ''], ['Pune', ''], ['with', ''], ['Order', 'c'], ['online.', 'c'], ['Modern', 'v'], ['look,', ''], ['ASAP,', 'v'], ['budget', ''], ['around', 'v'], ['40k.', 'v']];
+  const D = { show: 5 * SHOT + .45, type: 5 * SHOT + .7, mark: 6 * SHOT + .55, q: 7 * SHOT + .45, ans: 8 * SHOT + .3, fix: 8 * SHOT + .85, sign: 9 * SHOT + .25, hide: SLAM_AT - .15 };
+  function Demo() {
+    const words = DREQ.map(([w, k]) => el('w', { class: k, text: w })), msg = el('p', { class: 'dmsg notranslate', translate: 'no' });
+    words.forEach((w, i) => { msg.appendChild(w); if (i < words.length - 1) msg.appendChild(document.createTextNode(' ')); });
+    const pill = k => { const b = el('b', { text: '0' }); return [el('span', { class: 'dp ' + k }, el('em', { 'data-i18n': 'st_' + ({ c: 'confirmed', u: 'unclear', m: 'missing' })[k], text: t('st_' + ({ c: 'confirmed', u: 'unclear', m: 'missing' })[k]) }), b), b]; };
+    const [pc, nc] = pill('c'), [pu, nu] = pill('u'), [pm, nm] = pill('m');
+    const q1 = el('div', { class: 'dq' }, '“What is the latest date this must be live?”'), q2 = el('div', { class: 'dq' }, '“Is 40k your maximum, or an estimate?”');
+    const an = el('div', { class: 'dq dans notranslate', translate: 'no' }, '“15 March. 40k is the max.”');
+    const arc = el('i', { class: 'darc' }), sc = el('b', { text: '0' }), seal = el('div', { class: 'dseal mono' }, '✓ SIGNED · 3f9a…c21');
+    const ring = el('div', { class: 'dring' }, arc, sc, el('small', { class: 'mono', text: 'CLARITY' }));
+    const node = el('div', { class: 'addemo', 'aria-hidden': 'true' },
+      el('div', { class: 'dcol' }, el('div', { class: 'dhd mono' }, el('i'), 'Client · WhatsApp'), msg, el('div', { class: 'dpills' }, pc, pu, pm)),
+      el('div', { class: 'dcol dright' }, el('div', { class: 'dqs' }, q1, q2, an), el('div', { class: 'dfoot' }, ring, seal)));
+    const st = { on: false };
+    const S = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+    st.node = node;
+    st.set = tt => {
+      const on = tt >= D.show && tt < D.hide; if (on !== st.on) { st.on = on; node.classList.toggle('on', on); }
+      if (!on) return;
+      const typed = Math.floor(S(D.type, D.type + 1.05, tt) * words.length + .001);
+      let mk = 0;
+      words.forEach((w, i) => { w.classList.toggle('s', i < typed); const k = w.className.match(/\b[cv]\b/); if (!k) return;
+        const at = D.mark + (mk++) * .11; w.classList.toggle('lit', tt >= at); w.classList.toggle('ok', k[0] === 'v' && tt >= D.fix + (/ASAP|40k|around/.test(w.textContent) ? 0 : 9e9)); });
+      const marked = tt >= D.mark + .5, fixed = tt >= D.fix;
+      nc.textContent = !marked ? '0' : fixed ? '4' : '2'; nu.textContent = !marked ? '0' : fixed ? '2' : '4'; nm.textContent = !marked ? '0' : fixed ? '2' : '3';
+      node.classList.toggle('pills', marked);
+      q1.classList.toggle('s', tt >= D.q); q2.classList.toggle('s', tt >= D.q + .4); an.classList.toggle('s', tt >= D.ans);
+      const v = Math.round(31 * S(D.mark + .3, D.mark + 1.1, tt) + 55 * S(D.fix, D.fix + .9, tt) + 6 * S(D.sign, D.sign + .5, tt));
+      if (sc.textContent !== String(v)) { sc.textContent = v; arc.style.setProperty('--v', v); }
+      seal.classList.toggle('s', tt >= D.sign); node.classList.toggle('signed', tt >= D.sign);
+    };
+    return st;
+  }
+
   // ---------- the score ----------
   function Score() {
     const ac = ctx(); if (!ac) return null; const out = ac.createGain(); out.gain.value = .0001; out.connect(root.FX.master);
@@ -87,6 +124,11 @@
     events.push([END_AT + BEAT / 2, a => { drop(a, 120, 30, 1); const s = ac.createBufferSource(); s.buffer = noise; const g = ac.createGain(); g.gain.setValueAtTime(.6, a); g.gain.exponentialRampToValueAtTime(.001, a + .4); s.connect(g); g.connect(rev); g.connect(out); s.start(a); s.stop(a + .45); }]);
     events.push([END_AT + 1.15, a => { SFX.thunder(.9, a); SFX.arc(.4, a); }]);
     events.push([END_AT + 1.4, a => [329.63, 493.88, 659.25, 987.77].forEach((f, k) => bell(a + k * .09, f, .12))]);
+    const blip = (at, f, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * 1.5, at + .05); g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(v, at + .008); g.gain.exponentialRampToValueAtTime(.0001, at + .14); o.connect(g); g.connect(out); o.start(at); o.stop(at + .16); };
+    for (let k = 0; k < 7; k++) events.push([D.mark + k * .11, a => blip(a, k < 3 ? 1318.5 : 987.8, .09)]);
+    [D.q, D.q + .4].forEach(x => events.push([x, a => { blip(a, 659.3, .12); blip(a + .07, 987.8, .08); }]));
+    events.push([D.ans, a => { blip(a, 783.99, .12); blip(a + .08, 1174.7, .09); }]);
+    events.push([D.sign, a => [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => bell(a + k * .05, f, .07))]);
     events.sort((a, b) => a[0] - b[0]);
     let base = 0, idx = 0, timer = 0, riser = false;
     return {
@@ -178,8 +220,9 @@
     }
     function project(it) {
       const th = -cam.ry * RAD, c = Math.cos(th), sn = Math.sin(th), ax = cam.rx * RAD;
-      const rx = it.ry * RAD, px = it.x + it.ax * Math.cos(rx), pz = it.z - it.ax * Math.sin(rx);
-      const qx = px - cam.x, qy = it.y + it.ay - cam.y, qz = pz - cam.z;
+      const lp = mode === 'loop' && W > 900, pax = lp ? W * .391 : it.ax, pay = lp ? H * .444 : it.ay;   // hero: the tag drops below the word sorter (see .tour.looping .ptag)
+      const rx = it.ry * RAD, px = it.x + pax * Math.cos(rx), pz = it.z - pax * Math.sin(rx);
+      const qx = px - cam.x, qy = it.y + pay - cam.y, qz = pz - cam.z;
       const x1 = qx * c + qz * sn, z1 = -qx * sn + qz * c, y2 = qy * Math.cos(ax) - z1 * Math.sin(ax), z2 = qy * Math.sin(ax) + z1 * Math.cos(ax);
       if (z2 > PERSP * .9) return null; const f = PERSP / (PERSP - z2); return { x: W / 2 + x1 * f, y: H / 2 + y2 * f, f };
     }
@@ -197,15 +240,17 @@
       done.forEach(p => { tg.fillStyle = '#e6fdff'; tg.beginPath(); tg.arc(p.x, p.y, 3.5 * Math.min(1.4, p.f), 0, 7); tg.fill(); });
       tg.fillStyle = 'rgba(34,229,255,.22)'; tg.beginPath(); tg.arc(hx, hy, 16, 0, 7); tg.fill(); tg.fillStyle = '#22e5ff'; tg.beginPath(); tg.arc(hx, hy, 6, 0, 7); tg.fill();
     }
+    const demo = Demo(); tour.append(demo.node);
     let wordTimer = 0;
-    function showWord(txt, accent) {
+    const MARK = i => i < 5 ? '<svg class="mk strike" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><path d="M1 8 C 22 3, 48 10, 70 5 S 92 4, 99 6"/></svg>' : i === 5 ? '<i class="mk stamp" aria-hidden="true"></i>' : '<i class="mk hl" aria-hidden="true"></i>';
+    function showWord(txt, accent, idx) {
       const old = word.firstChild; if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 220); }
       clearTimeout(wordTimer); wordTimer = setTimeout(() => {
-        const w = el('span', { class: 'w' + (accent ? ' acc' : ''), text: txt }); word.appendChild(w);
+        const w = el('span', { class: 'w' + (accent ? ' acc' : ''), text: txt }); if (idx != null) w.insertAdjacentHTML('beforeend', MARK(idx)); word.appendChild(w);
         requestAnimationFrame(() => { const max = innerWidth * .92; if (w.scrollWidth > max) w.style.fontSize = (parseFloat(getComputedStyle(w).fontSize) * max / w.scrollWidth) + 'px'; });
       }, old ? 200 : 0);
     }
-    root.I18N.onChange(() => { if (mode === 'ad' && curWord >= 0) { word.textContent = ''; const c = curWord; curWord = -1; showWord(t('ad_w' + (c + 1)), c === NSHOT - 1); curWord = c; } if (bench) buildSlam(); });
+    root.I18N.onChange(() => { if (mode === 'ad' && curWord >= 0) { word.textContent = ''; const c = curWord; curWord = -1; showWord(t('ad_w' + (c + 1)), c === NSHOT - 1, c); curWord = c; } if (bench) buildSlam(); });
     function layoutEnd() { try { const w1 = end.querySelector('.w1'), w2 = end.querySelector('.w2'), sv = end.querySelector('svg'); const x2 = 225 + w1.getComputedTextLength() + 6; w2.setAttribute('x', x2); sv.setAttribute('viewBox', '0 0 ' + Math.ceil(x2 + w2.getComputedTextLength() + 30) + ' 300'); } catch (e) {} }
     function buildSlam() {
       slam.textContent = '';
@@ -224,10 +269,11 @@
         const tt = (now - t0) / 1000;
         if (mode === 'ad') {
           if (tt >= HERO_AT) return finish();
+          demo.set(tt); tour.classList.toggle('demo', demo.on);
           if (tt < SLAM_AT) {
             const i = Math.min(NSHOT - 1, Math.floor(tt / SHOT)), local = (tt - i * SHOT) / SHOT, glide = TRANS / SHOT;
             sample(i % items.length, local, glide, i === 0);
-            if (local >= glide * .55 && curWord !== i) { curWord = i; showWord(t('ad_w' + (i + 1)), i === NSHOT - 1); setCredit(i); if (CUTS[i] === 'bolt' && opts.onShock) opts.onShock(); }
+            if (local >= glide * .55 && curWord !== i) { curWord = i; showWord(t('ad_w' + (i + 1)), i === NSHOT - 1, i); setCredit(i); if (CUTS[i] === 'bolt' && opts.onShock) opts.onShock(); }
           } else {
             overview(Math.min(1, (tt - SLAM_AT) / SHOT));
             if (!slamOn) { slamOn = true; word.textContent = ''; countSlam(); }
@@ -247,7 +293,7 @@
       if (finished) return; finished = true; try { sessionStorage.setItem('ss_ad', '1'); } catch (e) {}
       if (score) score.fade(2.5);
       document.body.classList.remove('reel-ad'); document.body.classList.add('ad-done');
-      tour.classList.add('looping'); tour.classList.remove('filming'); word.textContent = ''; slam.classList.remove('on');
+      tour.classList.add('looping'); tour.classList.remove('filming', 'demo'); word.textContent = ''; slam.classList.remove('on'); demo.node.remove();
       end.classList.add('leaving'); adUI.classList.add('leaving');
       // continue the same camera: start the loop from the God's-eye view, gliding into photo 0
       mode = 'loop'; t0 = performance.now() - 7 * items.length * 1000; lastCap = -1;
@@ -263,7 +309,7 @@
     (async () => {
       shots = await loadPhotos(); build();
       bench = root.SpecEngine.benchmark(); buildSlam(); if (opts.onBench) opts.onBench(bench);
-      if (skipAd) { end.remove(); adUI.remove(); document.body.classList.remove('reel-ad'); document.body.classList.add('ad-done'); tour.classList.add('looping'); finished = true; t0 = performance.now() - 7 * items.length * 1000; requestAnimationFrame(frame); if (opts.onHero) opts.onHero(); return; }
+      if (skipAd) { demo.node.remove(); end.remove(); adUI.remove(); document.body.classList.remove('reel-ad'); document.body.classList.add('ad-done'); tour.classList.add('looping'); finished = true; t0 = performance.now() - 7 * items.length * 1000; requestAnimationFrame(frame); if (opts.onHero) opts.onHero(); return; }
       tour.classList.add('filming');
       const go = () => {
         t0 = performance.now(); requestAnimationFrame(frame);

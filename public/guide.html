@@ -6,8 +6,8 @@
 <title>BriefReady · User guide</title>
 <meta name="description" content="Every BriefReady tool: what it does, how to use it and how it works.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=25">
-<link rel="stylesheet" href="assets/css/userguide.css?v=25">
+<link rel="stylesheet" href="assets/css/common.css?v=26">
+<link rel="stylesheet" href="assets/css/userguide.css?v=26">
 <style>
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#1d0f45 0%,#05030c 60%);font-family:"Space Grotesk","Noto Sans Devanagari",system-ui,sans-serif}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(4vw,14px);flex-wrap:wrap}
@@ -28,7 +28,7 @@ h1{font:700 clamp(30px,5vw,48px)/1.1 var(--disp);margin:.1em 0 .2em}
   <p class="dim">The same guide is inside the app: press <b>📖 User guide</b> in the top bar.</p>
   <div class="ugp card" id="ug"></div>
 </main>
-<script src="assets/js/userguide.js?v=25"></script>
+<script src="assets/js/userguide.js?v=26"></script>
 <script>
 { const box = document.getElementById('ug'); const start = location.hash.slice(1) || 'start'; let first = true;
   BRGuide.render(box, { start, onShow: id => { history.replaceState(null, '', '#' + id); if (first) { first = false; return; } if (innerWidth < 760) box.querySelector('.ug-body').scrollIntoView({ block: 'start' }); } }); }

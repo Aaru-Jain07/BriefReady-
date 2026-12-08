@@ -336,3 +336,61 @@ body::before{background:linear-gradient(#ffffff07 1px,transparent 1px) 0 0/48px 
 .hero .btn.pri::before{content:"";position:absolute;inset:-6px;z-index:-1;border-radius:inherit;background:var(--grad);filter:blur(16px);opacity:.45;animation:glow 2.8s cubic-bezier(.45,0,.55,1) infinite alternate}
 @keyframes glow{to{opacity:.8;transform:scale(1.04)}}
 @media(prefers-reduced-motion:reduce){.hero h1 span,.hero .btn.pri::before{animation:none}}
+
+/* =========== v26: hero spacing + tags clear of the sorter; ad: marked words + the product moment =========== */
+/* the headline never slides under the top nav: the copy is bottom-anchored but kept below 84px, and the type scales with height too */
+.tour .hero-copy{top:84px;display:flex;flex-direction:column;justify-content:safe flex-end}
+.hero-copy h1{font-size:clamp(38px,min(5.4vw,8.4vh),82px)}
+@media(max-height:820px) and (min-width:901px){.tour .hero-copy{bottom:max(9vh,72px)}.hero-copy h1{margin:.15em 0 .25em}.hstats{margin-top:14px}.hstats div{padding:9px 12px 8px}.hero-copy .caption{display:none}}
+/* in the hero loop the photo tag drops under the word sorter (the thread pin follows it in ad.js) */
+@media(min-width:901px){
+  .tour.looping .ptag{left:82.6%;top:87%;max-width:24%;padding:10px 24px 10px 14px}
+  .tour.looping .ptag span{font-size:clamp(13px,1.1vw,16px)}
+}
+/* kinetic words: problems are crossed out, STOP is stamped, the answers are highlighted — the word itself stays sharp */
+.kword .w{position:relative;isolation:isolate}
+.kword .mk{position:absolute;pointer-events:none}
+.kword .strike{left:-3%;width:106%;top:44%;height:.2em;overflow:visible}
+.kword .strike path{fill:none;stroke:#ff3d6e;stroke-width:.09em;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-width:12px;stroke-dasharray:130;stroke-dashoffset:130;animation:mkdraw .34s cubic-bezier(.65,0,.35,1) .95s forwards;filter:drop-shadow(0 0 10px #ff3d6e88)}
+@keyframes mkdraw{to{stroke-dashoffset:0}}
+.kword .stamp{inset:-.04em -.16em;border:.055em solid #ff3d6e;border-radius:.06em;transform:rotate(-3deg);opacity:0;animation:mkstamp .28s cubic-bezier(.2,.9,.3,1.3) .3s forwards}
+@keyframes mkstamp{from{opacity:0;transform:rotate(-3deg) scale(1.35)}to{opacity:1;transform:rotate(-3deg) scale(1)}}
+.kword .hl{z-index:-1;left:-3%;width:106%;bottom:.06em;height:.36em;background:linear-gradient(90deg,#22e5ffb3,#2bff9ab3);transform:skewX(-10deg) scaleX(0);transform-origin:left;animation:mkhl .45s cubic-bezier(.65,0,.35,1) .35s forwards;border-radius:.05em}
+@keyframes mkhl{to{transform:skewX(-10deg) scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.kword .strike path,.kword .stamp,.kword .hl{animation-duration:.01s;animation-delay:0s}}
+/* the product moment: one real message goes Paste → Labels → Questions → Answer → Signed */
+.tour.demo .kword{top:30%}
+.tour.demo .ptag{opacity:0!important}
+.addemo{position:absolute;left:50%;bottom:calc(42px + 5vh);z-index:8;width:min(820px,92vw);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;padding:18px 20px;border-radius:16px;
+  background:linear-gradient(180deg,#140c2ef2,#0a0618f5);border:1px solid #22e5ff55;box-shadow:0 30px 80px -20px #000,0 0 0 1px #9b4dff22;
+  opacity:0;transform:translate3d(-50%,40px,0) scale(.96);transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1),border-color .5s;pointer-events:none}
+.addemo.on{opacity:1;transform:translate3d(-50%,0,0) scale(1)}
+.addemo.signed{border-color:#2bff9a99}
+.dcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dhd{display:flex;gap:8px;align-items:center;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}.dhd i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.dmsg{margin:0;padding:12px 14px;border-radius:14px 14px 14px 4px;background:#05030c;border:1px solid var(--line2);font:500 clamp(14px,1.25vw,17px)/1.6 var(--disp);color:#eee9ff;min-height:5.2em}
+.dmsg w{opacity:0;border-radius:3px;padding:0 1px;transition:opacity .18s,color .3s,background .3s,box-shadow .3s}
+.dmsg w.s{opacity:1}
+.dmsg w.c.lit{color:#2bff9a;background:#2bff9a1f;box-shadow:0 0 0 1px #2bff9a55}
+.dmsg w.v.lit{color:#ffc23d;background:#ffc23d24;box-shadow:0 0 0 1px #ffc23d55}
+.dmsg w.v.ok{color:#2bff9a;background:#2bff9a1f;box-shadow:0 0 0 1px #2bff9a55}
+.dpills{display:flex;gap:6px;flex-wrap:wrap;opacity:0;transform:translate3d(0,8px,0);transition:opacity .35s,transform .4s cubic-bezier(.22,1,.36,1)}
+.addemo.pills .dpills{opacity:1;transform:none}
+.dp{display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid var(--line2);font:600 12px var(--disp)}.dp em{font-style:normal}.dp b{font:700 14px var(--mono);font-variant-numeric:tabular-nums}
+.dp.c{border-left:3px solid var(--ok)}.dp.c b{color:var(--ok)}.dp.u{border-left:3px solid var(--warn)}.dp.u b{color:var(--warn)}.dp.m{border-left:3px solid var(--bad)}.dp.m b{color:var(--bad)}
+.dqs{display:flex;flex-direction:column;gap:7px;min-height:7.6em}
+.dq{align-self:flex-end;max-width:94%;padding:7px 11px;border-radius:12px 12px 4px 12px;background:#22e5ff1c;border:1px solid #22e5ff66;color:#b9f6ff;font:500 clamp(12.5px,1.05vw,14.5px)/1.35 var(--disp);opacity:0;transform:translate3d(24px,0,0);transition:opacity .35s,transform .45s cubic-bezier(.22,1,.36,1)}
+.dq.s{opacity:1;transform:none}
+.dq.dans{align-self:flex-start;border-radius:12px 12px 12px 4px;background:#2bff9a14;border-color:#2bff9a66;color:#c9ffe6;transform:translate3d(-24px,0,0)}.dq.dans.s{transform:none}
+.dfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto}
+.dring{position:relative;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#22e5ff calc(var(--v,0)*1%),#9b4dff calc(var(--v,0)*1%),#ffffff14 0);flex:none}
+.dring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#0b0718}
+.dring .darc{display:none}
+.dring b{position:relative;font:700 22px var(--disp);font-variant-numeric:tabular-nums;margin-top:-8px}
+.dring small{position:absolute;bottom:15px;font-size:8px;letter-spacing:.12em;color:var(--dim)}
+.dseal{padding:8px 12px;border:2px solid var(--ok);color:var(--ok);font-size:12px;letter-spacing:.12em;border-radius:4px;transform:rotate(-4deg) scale(1.4);opacity:0;transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.3)}
+.dseal.s{opacity:1;transform:rotate(-4deg) scale(1)}
+@media(max-width:700px){.addemo{grid-template-columns:1fr;gap:10px;padding:14px}.dqs{min-height:0}.dq{font-size:12px}.tour.demo .kword{top:22%}}
+@media(prefers-reduced-motion:reduce){.addemo,.dq,.dseal,.dpills,.dmsg w{transition:none}}
+/* hero loop: darken the bottom only behind the copy, so the photo tag under the sorter stays bright */
+@media(min-width:901px){.tour.looping::after{background:linear-gradient(90deg,#05030cf0 0%,#05030cb3 34%,#05030c00 62%),radial-gradient(70% 55% at 15% 100%,#05030c 0%,#05030c00 100%),radial-gradient(ellipse at center,transparent 55%,#05030c88)}}
