@@ -6,7 +6,7 @@
 <title>BriefReady · Sign in</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%2305030c' stroke='%239b4dff' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%2322e5ff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=23">
+<link rel="stylesheet" href="assets/css/common.css?v=24">
 <style>
 body{min-height:100vh;overflow:hidden}
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
@@ -44,12 +44,62 @@ body{min-height:100vh;overflow:hidden}
 .demobox{border:1px dashed var(--c);background:#22e5ff0d;padding:10px 12px;margin:10px 0 4px;display:grid;gap:6px}.demobox code{font:12px var(--mono);color:var(--c2)}
 .back{background:none;border:0;color:var(--dim);font:12px var(--mono);cursor:pointer;padding:6px 0}
 .guestlink{display:block;margin-top:14px;text-align:center;font:13px var(--mono);color:var(--c2,#22e5ff);text-decoration:underline;text-underline-offset:3px}
+/* v24: two-column stage — a live brief preview beside the card */
+.wrap{grid-template-columns:minmax(0,1fr);gap:clamp(24px,4vw,64px);align-content:center;justify-content:center}
+@media(min-width:1100px){.wrap{grid-template-columns:minmax(0,460px) minmax(0,440px)}}@media(max-width:1099px){.wrap{align-content:start;justify-items:center}}
+.pv{display:none;position:relative;padding:22px 24px;border:1px solid var(--line2);background:linear-gradient(180deg,#140c2ecc,#0a0618e6);border-radius:4px;animation:pvin .9s cubic-bezier(.22,1,.36,1) both}
+@media(min-width:1100px){.pv{display:block}}
+@keyframes pvin{from{opacity:0;transform:translate3d(-30px,0,0)}}
+.pv h2{font:700 30px/1.08 var(--disp);margin:8px 0 6px;letter-spacing:-.01em}
+.pv h2 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pv .lede{color:var(--dim);font-size:15px;line-height:1.55;margin:0 0 16px}
+.pvmsg{position:relative;background:#05030c;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:14px 16px;min-height:112px;font:500 16px/1.6 var(--disp)}
+.pvmsg .hd{display:flex;gap:8px;align-items:center;font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}.pvmsg .hd i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.pvmsg w{opacity:0;transition:opacity .35s cubic-bezier(.22,1,.36,1),color .35s,background .35s;border-radius:3px}
+.pvmsg w.s{opacity:1}
+.pvmsg w.c{color:#2bff9a;background:#2bff9a1a}.pvmsg w.v{color:#ffc23d;background:#ffc23d1f}
+.pvrow{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin-top:16px}
+.ring{position:relative;width:104px;height:104px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}.ring .tr{stroke:var(--line)}.ring .fl{stroke:url(#pvg);stroke-linecap:round;stroke-dasharray:283;stroke-dashoffset:283;transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 28px var(--disp);font-variant-numeric:tabular-nums}
+.ring small{position:absolute;left:0;right:0;bottom:20px;text-align:center;font:9px var(--mono);letter-spacing:.12em;color:var(--dim)}
+.ring.pulse{animation:rp .45s cubic-bezier(.22,1,.36,1)}@keyframes rp{50%{transform:scale(1.06)}}
+.pills{display:grid;gap:7px}
+.pill{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border:1px solid var(--line);font:600 13px var(--disp);transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.pill span{font:700 15px var(--mono);font-variant-numeric:tabular-nums}
+.pill.c{border-left:3px solid var(--ok)}.pill.c span{color:var(--ok)}.pill.u{border-left:3px solid var(--warn)}.pill.u span{color:var(--warn)}.pill.m{border-left:3px solid var(--bad)}.pill.m span{color:var(--bad)}
+.pill.bump{transform:translate3d(6px,0,0)}
+.pvq{margin-top:14px;min-height:44px;padding:10px 12px;border:1px dashed #22e5ff66;background:#22e5ff0d;color:var(--c2);font:14px/1.45 var(--disp);opacity:0;transform:translate3d(0,8px,0);transition:opacity .5s,transform .5s cubic-bezier(.22,1,.36,1)}
+.pvq.s{opacity:1;transform:none}.pvq b{font:10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:3px;color:var(--c)}
+.pvfoot{margin-top:14px;font:11px var(--mono);color:var(--mute);letter-spacing:.04em}
+/* the demo is the main door for first-time visitors */
+.demobox{border:1px solid #22e5ff66;background:linear-gradient(120deg,#22e5ff14,#9b4dff14);padding:12px;margin:4px 0 14px;gap:8px}
+.demobox .btn{width:100%;justify-content:center;min-height:48px;font-size:15px}
+.demobox small{font:11px var(--mono);color:var(--dim);text-align:center}
+.soc{grid-template-columns:repeat(4,1fr);gap:6px}
+.soc button{min-height:42px;font-size:12px;flex-direction:column;gap:1px;padding:4px 2px}
+.soc button b{font-size:15px;line-height:1}
+.soc button{transition:border-color .2s,transform .25s cubic-bezier(.22,1,.36,1)}.soc button:hover{transform:translate3d(0,-2px,0)}
+.auth{animation:auin .8s cubic-bezier(.22,1,.36,1) .08s both}@keyframes auin{from{opacity:0;transform:translate3d(0,24px,0)}}
+@media(prefers-reduced-motion:reduce){.pv,.auth,.ring.pulse{animation:none}.pvmsg w,.pvq{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="top"><a class="brand" href="index.html"><span translate="no" class="notranslate">Brief<span class="grad">Ready</span></span></a><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
 <main class="wrap">
+  <aside class="pv" id="pv" aria-label="Live preview of the brief engine">
+    <p class="kicker">Live · the real engine, in your browser</p>
+    <h2>Every vague message becomes a <em>brief you can sign.</em></h2>
+    <p class="lede">Watch a random client request get sorted. Type in the form and it works faster.</p>
+    <div class="pvmsg" aria-hidden="true"><div class="hd"><i></i>Client · WhatsApp</div><div id="pvText" class="notranslate" translate="no"></div></div>
+    <div class="pvrow">
+      <div class="ring" id="pvRing" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><linearGradient id="pvg"><stop offset="0" stop-color="#22e5ff"/><stop offset="1" stop-color="#9b4dff"/></linearGradient></defs><circle class="tr" cx="50" cy="50" r="45"/><circle class="fl" id="pvArc" cx="50" cy="50" r="45"/></svg><b id="pvScore">0</b><small>CLARITY</small></div>
+      <div class="pills"><div class="pill c">Confirmed<span id="pvC">0</span></div><div class="pill u">Unclear<span id="pvU">0</span></div><div class="pill m">Missing<span id="pvM">0</span></div></div>
+    </div>
+    <div class="pvq" id="pvQ"></div>
+    <p class="pvfoot">124 labelled requests · 7 languages · nothing invented</p>
+  </aside>
   <section class="card auth" id="auth" aria-labelledby="ttl">
     <p class="kicker">Access · your brief desk</p>
     <h1 id="ttl" data-i18n="si_title">Get brief-ready</h1>
@@ -58,10 +108,10 @@ body{min-height:100vh;overflow:hidden}
     <a class="guestlink" href="console.html">Just trying it? Continue without an account →</a>
   </section>
 </main>
-<script src="assets/js/i18n.js?v=23"></script>
-<script src="assets/js/engine.js?v=23"></script>
-<script src="assets/js/tx.js?v=23"></script>
-<script src="assets/js/fx.js?v=23"></script>
-<script src="assets/js/signin.js?v=23"></script>
+<script src="assets/js/i18n.js?v=24"></script>
+<script src="assets/js/engine.js?v=24"></script>
+<script src="assets/js/tx.js?v=24"></script>
+<script src="assets/js/fx.js?v=24"></script>
+<script src="assets/js/signin.js?v=24"></script>
 </body>
 </html>

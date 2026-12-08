@@ -22,8 +22,15 @@
   const chipEl = CHIPS.map(([k, t, l, v]) => mk('s-chip ' + t, '<i>' + l + '</i><b>' + v + '</b>'));
   const fake = mk('s-chip f', '<i>Guess · no quote</i><b>“5 pages, launch 1 Jan”</b><s>✕ blocked by the firewall</s>');
   const qEl = QS.map(q => mk('s-q', q));
-  const dots = document.getElementById('sDots');
-  for (let i = 0; i < N; i++) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Go to step ' + (i + 1)); b.tabIndex = -1; b.onclick = () => go(i); dots.appendChild(b); }
+  // floor grid + drifting vague words live INSIDE the 3D world, so the camera moves them with real parallax
+  const floor = mk('s-floor', '');
+  const DUST = [['ASAP', -520, -260, -260], ['modern', 470, -300, -340], ['जल्दी चाहिए', -600, 120, -420], ['around 40k', 560, 170, -200], ['simple', -180, -380, -520], ['சீக்கிரம்', 250, -420, -600], ['সস্তা', -420, 330, -160], ['jaldi', 640, -60, -480], ['etc.', 60, 360, -380]];
+  const dustEl = DUST.map(([w, x, y, z], n) => { const d = mk('s-dust notranslate', '<span style="--d:' + (n * .7).toFixed(1) + 's">' + w + '</span>'); d.style.transform = 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) translate(-50%,-50%)'; return d; });
+  // big ghost chapter numeral + a labelled progress rail (2D, outside the world)
+  const ghost = document.createElement('div'); ghost.className = 's-num mono'; ghost.setAttribute('aria-hidden', 'true'); stage.appendChild(ghost);
+  const NAMES = chs.map(c => ((c.querySelector('.kicker') || {}).textContent || '').replace(/^\d+\s*·\s*/, ''));
+  const dots = document.getElementById('sDots'); dots.classList.add('s-rail'); const fill = document.createElement('i'); fill.className = 's-fill'; dots.appendChild(fill);
+  for (let i = 0; i < N; i++) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Go to step ' + (i + 1) + (NAMES[i] ? ': ' + NAMES[i] : '')); b.tabIndex = -1; b.onclick = () => go(i); b.appendChild(Object.assign(document.createElement('span'), { className: 'mono', textContent: NAMES[i] || '' })); dots.appendChild(b); }
 
   // ---- maths ----
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -54,6 +61,7 @@
   const WALL = [[-290, 110, 140, 0, 0, 1, 0], [-290, 110, 140, 0, 0, 1, 0], [-290, 110, 150, 0, 0, 1, 0], [-290, 110, 150, 0, 0, 1, 1], [-430, 110, 150, 0, 0, 1, 0], [-430, 110, 150, 0, 0, 1, 0]];
   const PHONE = [[700, -40, 0, 0, -20, 1, 0], [700, -40, 0, 0, -20, 1, 0], [700, -40, 0, 0, -20, 1, 0], [660, -40, 0, 0, -20, 1, 0], [470, -30, 60, 0, -14, 1, 1], [330, -20, 40, 0, -10, .95, 1]];
   const DOC = [[-110, -10, -400, 0, 0, .9, 0], [-110, -10, -400, 0, 0, .9, 0], [-110, -10, -400, 0, 0, .9, 0], [-110, -10, -400, 0, 0, .9, 0], [-110, -10, -360, 0, 0, .9, 0], [-110, -10, 0, 0, 0, 1, 1]];
+  const FLOOR = [[0, 330, -120, 90, 0, 1, .55], [0, 330, -120, 90, 0, 1, .7], [0, 380, -60, 90, 0, 1, .9], [-200, 380, 0, 90, 0, 1, .9], [100, 380, -60, 90, 0, 1, .75], [100, 400, -200, 90, 0, 1, .6]];
   let CHIP = [], Q = [];
   function layout() { // measured once per resize: where each quoted word sits inside the message card
     const cw = card.offsetWidth, chh = card.offsetHeight, off = {};
@@ -81,7 +89,8 @@
   function render(x) {
     const c = at(CAM, x);
     world.style.transform = 'scale3d(' + scaleW.toFixed(3) + ',' + scaleW.toFixed(3) + ',' + scaleW.toFixed(3) + ') translateZ(' + c[5].toFixed(1) + 'px) rotateX(' + (-c[3]).toFixed(2) + 'deg) rotateY(' + (c[4] + mx * 5).toFixed(2) + 'deg) translate3d(' + (-c[0]).toFixed(1) + 'px,' + (-c[1]).toFixed(1) + 'px,' + (-c[2]).toFixed(1) + 'px)';
-    T(card, at(CARD, x)); for (const k in trays) T(trays[k], at(TRAY[k], x)); T(wall, at(WALL, x)); T(phone, at(PHONE, x)); T(doc, at(DOC, x));
+    T(card, at(CARD, x)); T(floor, at(FLOOR, x));
+    const pf = (x / (N - 1)).toFixed(3); if (fill._p !== pf) { fill._p = pf; fill.style.transform = 'scaleY(' + pf + ')'; } for (const k in trays) T(trays[k], at(TRAY[k], x)); T(wall, at(WALL, x)); T(phone, at(PHONE, x)); T(doc, at(DOC, x));
     chipEl.forEach((el, n) => T(el, at(CHIP[n], x, n * .012)));
     qEl.forEach((el, n) => T(el, at(Q[n], x, n * .03)));
     // the firewall beat: a guess flies at the wall, bounces off, and stays rejected while you read
@@ -92,7 +101,9 @@
     const fl = (1 - sm(2.95, 3.25, x)) * sm(2.86, 2.93, x); if (flash._o !== fl.toFixed(2)) { flash.style.opacity = flash._o = fl.toFixed(2); }
     phone.style.setProperty('--ok', sm(4.45, 4.85, x).toFixed(2)); doc.style.setProperty('--seal', sm(4.6, 4.95, x).toFixed(2));
     story.classList.toggle('lit2', x > .45);
-    const ch = Math.round(x); if (ch !== onCh) { onCh = ch; chs.forEach((e, i) => e.classList.toggle('on', i === ch)); [...dots.children].forEach((d, i) => d.classList.toggle('on', i === ch)); }
+    const ch = Math.round(x); if (ch !== onCh) { onCh = ch; chs.forEach((e, i) => e.classList.toggle('on', i === ch)); [...dots.querySelectorAll('button')].forEach((d, i) => { d.classList.toggle('on', i === ch); d.classList.toggle('done', i < ch); });
+      ghost.classList.remove('swap'); void ghost.offsetWidth; ghost.textContent = String(ch + 1).padStart(2, '0'); ghost.classList.add('swap');
+      story.dataset.ch = ch; dustEl.forEach(d => d.classList.toggle('gone', ch >= 2)); }
   }
   function tick(now) {
     raf = 0; const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;

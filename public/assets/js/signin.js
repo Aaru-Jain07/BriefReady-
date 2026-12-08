@@ -159,9 +159,9 @@
       } catch (x) { e.textContent = x.message; SFX.tone(0, .3, 'sawtooth'); }
     });
     const soc = el('div', { class: 'soc' }); [['google', 'Google', 'G'], ['microsoft', 'Microsoft', '▦'], ['github', 'GitHub', '⌥'], ['apple', 'Apple', '']].forEach(([id, n, ic]) => soc.appendChild(el('button', { type: 'button', onclick: () => social(id, n) }, el('b', { 'aria-hidden': 'true', text: ic }), n)));
-    const demo = el('div', { class: 'demobox' }, el('b', { text: 'Judges & first-time visitors · opens a 2-minute guided tour' }),
-      el('span', { class: 'mono', style: 'text-transform:none;letter-spacing:0' }, 'Email ', el('code', { class: 'notranslate', text: DEMO.email }), ' · Password ', el('code', { class: 'notranslate', text: DEMO.password })),
-      el('button', { class: 'btn sm', type: 'button', text: 'Log in with the demo account', onclick: demoLogin }));
+    const demo = el('div', { class: 'demobox' },
+      el('button', { class: 'btn pri mag', type: 'button', text: '▶ Try the demo — no sign-up', onclick: demoLogin }),
+      el('small', null, 'Judges: opens a 2-minute guided tour · ', el('code', { class: 'notranslate', text: DEMO.email }), ' / ', el('code', { class: 'notranslate', text: DEMO.password })));
     view([tabs, demo, form, el('div', { class: 'or', 'data-i18n': 'si_or' }), soc]);
   }
   function social(id, name) {
@@ -208,4 +208,39 @@
   if (oc) api('auth/oauth/exchange', { code: oc }).then(j => { history.replaceState(null, '', 'signin.html'); enter(Object.assign(j.user, { token: j.token, isNew: j.isNew, mode: 'server' })); }).catch(x => { status.textContent = 'Social sign-in failed: ' + x.message; });
   const s0 = store.get('session', null); main(s0 ? 'in' : 'up');
   I.onChange(() => I.apply(V));
+
+  // ================= live preview: a random request sorted word by word; typing speeds it up =================
+  (function preview() {
+    const box = document.getElementById('pvText'); if (!box || !getComputedStyle(document.getElementById('pv')).display.match(/block/)) return;
+    const arc = document.getElementById('pvArc'), sc = document.getElementById('pvScore'), ring = document.getElementById('pvRing'), q = document.getElementById('pvQ');
+    const P = { c: document.getElementById('pvC'), u: document.getElementById('pvU'), m: document.getElementById('pvM') };
+    let words = [], shown = 0, r = null, round = 0, timer = 0, hold = 0;
+    function load() {
+      const txt = E.randomRequest(Date.now() + ++round * 7919); r = E.analyze(txt); box.textContent = ''; words = []; shown = 0; q.classList.remove('s');
+      const marks = []; r.vague.forEach(v => marks.push([v.start, v.end, 'v'])); r.items.filter(i => i.quote && i.status === 'confirmed').forEach(i => marks.push([i.quote.start, i.quote.end, 'c']));
+      let pos = 0; txt.split(/(\s+)/).forEach(part => { if (/^\s+$/.test(part) || !part) { box.appendChild(document.createTextNode(part)); pos += part.length; return; }
+        const m = marks.find(m => pos < m[1] && pos + part.length > m[0]); const w = document.createElement('w'); w.textContent = part; w._k = m ? m[2] : ''; box.appendChild(w); words.push(w); pos += part.length; });
+      set(0, 0, 0, 0);
+    }
+    function set(score, c, u, m) {
+      arc.style.strokeDashoffset = (283 * (1 - score / 100)).toFixed(1); sc.textContent = score;
+      [['c', c], ['u', u], ['m', m]].forEach(([k, v]) => { if (P[k].textContent !== String(v)) { P[k].textContent = v; const pl = P[k].parentNode; pl.classList.add('bump'); setTimeout(() => pl.classList.remove('bump'), 260); } });
+    }
+    function step(n) {
+      for (let i = 0; i < n && shown < words.length; i++) { const w = words[shown++]; w.classList.add('s'); if (w._k) setTimeout(() => w.classList.add(w._k), 160); }
+      if (shown >= words.length && !hold) {
+        const st = s => r.items.filter(i => i.status === s).length;
+        set(r.scores.clarity, st('confirmed'), st('unclear') + r.vague.length, st('missing'));
+        ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse');
+        const top = (r.questions || [])[0];
+        q.textContent = ''; q.appendChild(el('b', { text: 'First question for the client' })); q.appendChild(document.createTextNode(top ? (top.q || top.text || top) : 'What is the latest date this must be live?')); q.classList.add('s');
+        hold = setTimeout(() => { hold = 0; load(); }, RM ? 9000 : 4200);
+      }
+    }
+    load();
+    if (RM) { step(1e9); return; }
+    timer = setInterval(() => step(1), 110);
+    document.addEventListener('input', () => { step(3); });
+    document.addEventListener('visibilitychange', () => { clearInterval(timer); if (!document.hidden) timer = setInterval(() => step(1), 110); });
+  })();
 })();

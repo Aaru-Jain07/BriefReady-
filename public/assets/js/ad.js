@@ -103,7 +103,7 @@
   // ---------- the tour: photos hung in CSS-3D space, the camera glides photo -> photo ----------
   // First pass = the ad (kinetic words, score, stat slam, the brand written); then the SAME tour keeps
   // running slower behind the hero copy. A neon "brief thread" is stitched through every photo visited.
-  const TAGS = [['u', 'Unclear', '“need a website, something modern”'], ['u', 'Unclear', '“ASAP” · but no date'], ['m', 'Missing', 'Budget? Nobody asked'],
+  const TAGS = [['u', 'Unclear', '“need a website, something modern”'], ['u', 'Unclear', '“जल्दी चाहिए” · but no date'], ['m', 'Contradiction', '“40 ஆயிரம்” … then “30 ஆயிரம்”'],
     ['m', 'Scope creep', '“also a blog… and maybe an app?”'], ['m', 'Rework', '“that’s not what I asked for”'], ['q', 'BriefReady', 'Paste the message as it came'],
     ['c', 'Confirmed', '“Order online” · quoted word for word'], ['q', 'Question sent', '“Who provides the photos?”'], ['c', 'Signed', 'Both sides · fingerprint 3f9a…c21'], ['c', 'Ready', 'Build exactly what was agreed']];
   const EIO = x => x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -209,7 +209,7 @@
     function layoutEnd() { try { const w1 = end.querySelector('.w1'), w2 = end.querySelector('.w2'), sv = end.querySelector('svg'); const x2 = 225 + w1.getComputedTextLength() + 6; w2.setAttribute('x', x2); sv.setAttribute('viewBox', '0 0 ' + Math.ceil(x2 + w2.getComputedTextLength() + 30) + ' 300'); } catch (e) {} }
     function buildSlam() {
       slam.textContent = '';
-      [[bench.n, 'test briefs'], [bench.vagueRecall, '% vague-term recall'], [bench.missingRecall, '% missing-decision recall'], [Math.max(1, Math.round(bench.ms / bench.n)), 'ms per brief']]
+      [[bench.n, 'test requests'], [Object.keys(bench.langs).length, 'languages understood'], [bench.missingRecall, '% missing details caught'], [bench.conflictRecall, '% contradictions caught']]
         .forEach(([n, l], k) => slam.appendChild(el('div', { class: 'sl', style: '--d:' + (k * BEAT) + 's' }, el('b', { 'data-n': n, text: '0' }), el('span', { class: 'mono', text: l }))));
     }
     function countSlam() { slam.classList.add('on'); slam.querySelectorAll('b').forEach((b, k) => { const n = +b.dataset.n, s0 = performance.now() + k * BEAT * 1000; const tick = () => { const p = Math.min(1, Math.max(0, (performance.now() - s0) / 700)); b.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }

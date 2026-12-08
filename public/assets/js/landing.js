@@ -23,7 +23,7 @@
   const cap = document.getElementById('heroCaption'); let bench = null;
   window.SSAd.run({
     onShock: () => window.SS3D && window.SS3D.shock(1),
-    onBench: b => { bench = b; renderProof(); },
+    onBench: b => { bench = b; renderProof(); renderStats(); },
     onCaption: (c, i) => { if (!bench) return; const live = ['Clarity of the sample request: ' + E.analyze(E.SAMPLES.vague).scores.clarity + '/100', bench.vagueRecall + '% vague-term recall on ' + bench.n + ' test briefs', E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' vague terms watched', 'Every claim tied to a quote', E.SLOTS.length + ' decision slots checked per brief'][i % 5]; cap.textContent = c + ' · ' + live; },
     onHero: () => { document.body.classList.add('hero-in'); window.SS3D && window.SS3D.flyIn && window.SS3D.flyIn(); FX.initAll(); }
   });
@@ -42,11 +42,14 @@
   // the six core features first (what the brief review does), then every extra behind "See all features"
   const F = [
     ['Confirmed · Unclear · Missing', 'Every point is sorted into one of three groups, and each one shows the exact words from the client\'s message.', 0],
-    ['Vague words, highlighted', E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' fuzzy words are watched, like "modern", "ASAP", "simple" and Hinglish "jaldi" or "sasta", each with a ready question.', 0],
+    ['Vague words, highlighted', E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' fuzzy words are watched in 7 languages, like "modern", "ASAP", Hinglish "jaldi", Hindi "सस्ता" or Tamil "சீக்கிரம்", each with a ready question.', 0],
     ['Editable brief', 'Only what the client actually said is filled in. Everything else says "To be confirmed" until they answer. Click any value to edit.', 0],
     ['Deliverables checklist', 'A to-do list built only from confirmed details. Tick items off as you build them.', 0],
     ['Questions for the client', 'The most important questions first, in a friendly, formal or WhatsApp tone. Edit, then copy or send in one click.', 0],
     ['Nothing is invented', 'Every detail must quote the client word for word. AI guesses that do not are blocked and shown to you.', 0],
+    ['Catches contradictions', 'Two budgets, two deadlines, two page counts? Both quotes appear side by side and the question goes first — nothing is silently picked. A later answer updates the value and keeps the old one as history.', 2],
+    ['Understands 5 Indian languages', 'Requests in Hindi, Marathi, Tamil, Bengali and Gujarati are read like English: dates, ₹ हज़ार / ஆயிரம் / হাজার amounts, pages and features. Questions go back in the client\'s own language.', 2],
+    ['A workspace for the client', 'One link where the client answers (typing, voice or files), checks every line, asks for changes, signs with a fingerprint, pays by UPI and chats with you.', 2],
     ['Clarity score and risks', 'A 0–100 score for how decided the project is, plus scope, timeline and money risk, each explained.', 1],
     ['Client answers loop', 'Paste the client\'s reply and watch Missing turn into Confirmed, with a record of what changed.', 1],
     ['Warnings for you', 'Spots risky terms like unlimited revisions, pay-after-launch or free sample work, with advice.', 1],
@@ -54,18 +57,22 @@
     ['Deadline check', 'Working days left, weekends, and public holidays in the client\'s country, so you know if the date is realistic.', 1],
     ['How many hours to quote', 'A best-case to safe range of hours that widens with every open decision. Pick more or less and see what it means.', 1],
     ['Proposal, GST and UPI', 'Turn the brief into a priced proposal with 18% GST, three payment stages, calendar dates and a scan-to-pay UPI code.', 1],
-    ['Client link', 'Send the client one link. They answer the questions in their language and the brief updates itself.', 1],
+
     ['Client time zones', 'A world map of 126 cities with the best times to call your client while you are both working.', 1],
     ['Sign-off with proof', 'Hold a button to approve the brief. A fingerprint lets anyone check later that nothing was changed.', 1],
     ['Extra work check', 'After sign-off, paste a new request and see what is outside the agreed brief, with hours, in a tamper-proof log.', 1],
     ['Alerts', 'Live alerts in the app, notifications on your phone, email and secure links to other apps when a brief changes.', 1],
     ['CLARA assistant', 'A robot helper you can type or talk to in 17 languages. It only answers with the app\'s own numbers.', 1],
-    ['Tested in front of you', '16 sample requests with known answers run live, showing how accurate the engine is.', 1],
+    ['Tested in front of you', E.CORPUS.length + ' hand-labelled requests in 7 languages run live, showing how accurate the engine is — including its first unseen score.', 1],
     ['Import chats and emails', 'Drop in a WhatsApp chat export or an email file and the client\'s messages become the request.', 1],
     ['Every word in your language', 'The whole screen switches to any of 17 languages, Urdu right-to-left, while the client\'s own words stay exactly as written.', 1]
   ];
   const fg = document.getElementById('fgrid');
-  F.forEach(([h, p, n], i) => fg.appendChild(el('article', { class: 'card' + (n ? ' new more' : '') }, el('span', { class: 'n', text: String(i + 1).padStart(2, '0') + (n ? ' · extra' : ' · core') }), el('h4', { text: h }), el('p', { text: p }))));
+  F.forEach(([h, p, n], i) => fg.appendChild(el('article', { class: 'card fcard' + (n === 1 ? ' new more' : n === 2 ? ' r3' : '') }, el('span', { class: 'n', text: String(i + 1).padStart(2, '0') + (n === 1 ? ' · extra' : n === 2 ? ' · new in round 3' : ' · core') }), el('h4', { text: h }), el('p', { text: p }))));
+  // spotlight that follows the pointer + a gentle 3D tilt (transform only)
+  if (matchMedia('(hover:hover)').matches && !RM) fg.addEventListener('pointermove', e => { const c = e.target.closest('.fcard'); if (!c) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; c.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); c.style.setProperty('--my', (y * 100).toFixed(1) + '%'); c.style.transform = 'perspective(800px) rotateX(' + ((.5 - y) * 6).toFixed(2) + 'deg) rotateY(' + ((x - .5) * 8).toFixed(2) + 'deg) translateY(-3px)'; }, { passive: true });
+  fg.addEventListener('pointerout', e => { const c = e.target.closest('.fcard'); if (c && !c.contains(e.relatedTarget)) c.style.transform = ''; });
+  const fio = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); fio.unobserve(en.target); } }), { threshold: .15 }); [...fg.children].forEach((c, i) => { c.style.setProperty('--d', (i % 6) * 0.05 + 's'); fio.observe(c); });
   const moreBtn = el('button', { class: 'btn fmore', type: 'button', 'aria-expanded': 'false', text: 'See all ' + F.length + ' features ▾' });
   moreBtn.addEventListener('click', () => { const open = fg.classList.toggle('all'); moreBtn.setAttribute('aria-expanded', String(open)); moreBtn.textContent = open ? 'Show only the core ▴' : 'See all ' + F.length + ' features ▾'; });
   fg.after(moreBtn);
@@ -106,9 +113,20 @@
   document.getElementById('fwReal').addEventListener('click', () => { const r = demoRes || E.analyze(din.value); const it = r.items.find(i => i.quote); if (it) inject(it.quote.text, it.slot); });
 
   // ---------- proof (live benchmark) + FAQ ----------
+  // hero stats: real benchmark numbers, counted up once when visible
+  document.documentElement.classList.add('js');
+  function renderStats() {
+    const h = document.getElementById('hStats'); if (!h || !bench) return; h.textContent = '';
+    const S = [[bench.n, '', 'test requests'], [Object.keys(bench.langs).length, '', 'languages read'], [bench.missingRecall, '%', 'gaps caught'], [0, '', 'details invented']];
+    const bs = S.map(([v, u, l]) => { const b = el('b', { text: RM ? v + u : '0' + u }); b._v = v; b._u = u; h.appendChild(el('div', null, b, el('span', { text: l }))); return b; });
+    if (RM) return;
+    new IntersectionObserver((es, o) => { if (!es[0].isIntersecting) return; o.disconnect(); const t0 = performance.now();
+      (function step(t) { const f = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - f, 3); bs.forEach(b => { b.textContent = Math.round(b._v * e) + b._u; }); if (f < 1) requestAnimationFrame(step); })(t0);
+    }).observe(h);
+  }
   function renderProof() {
     const p = document.getElementById('proof'); p.textContent = ''; if (!bench) return;
-    [[bench.n, 'labelled test briefs run in your browser just now'], [bench.vaguePrecision + '%', 'vague-term precision'], [bench.vagueRecall + '%', 'vague-term recall'], [bench.missingRecall + '%', 'missing-decision recall'], [bench.ms + ' ms', 'to analyse all of them'], [I.LANGS.length, 'interface languages']]
+    [[bench.n, 'labelled test requests run in your browser just now'], [Object.keys(bench.langs).filter(k => k !== 'hinglish').length, 'languages understood (plus Hinglish)'], [bench.missingRecall + '%', 'missing details caught'], [bench.statedFound + '%', 'stated details found'], [bench.conflictRecall + '%', 'contradictions caught · ' + bench.conflictFalseAlarms + ' false alarms'], [bench.unseen.missingRecall + '%', 'missing details on ' + bench.unseen.n + ' unseen requests'], [bench.ms + ' ms', 'to analyse all of them'], [I.LANGS.length, 'interface languages']]
       .forEach(([n, l]) => p.appendChild(el('div', { class: 'card' }, el('b', { text: String(n) }), el('span', { text: l }))));
   }
   const FAQ = [
@@ -116,7 +134,8 @@
     ['Do I need AI keys?', 'No. The core engine is deterministic code that runs in your browser. With a free Gemini or Groq key on the server, CLARA can phrase answers more naturally, but a critic blocks any reply containing a number the engine did not compute.'],
     ['What do the scores mean?', 'The clarity score is a weighted share of the 14 decision slots that are confirmed (unclear counts 40%), minus 2 points per vague term (max 20). It is a transparent rule, not a probability.'],
     ['Where is my data kept?', 'Offline, everything stays in your browser. With the server, briefs are stored in your account on that server only. No request text is sent to an AI unless you turn the gateway on.'],
-    ['Which languages work?', 'The interface and CLARA cover 17 languages including Hindi, Bengali, Telugu, Marathi, Tamil, Gujarati, Urdu (right-to-left), Kannada, Odia, Malayalam, Punjabi and Assamese. Voice input follows the language you choose. Vague-term detection covers English plus common Hinglish words.'],
+    ['Which languages work?', 'Client requests are understood in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati — and the questions go back in that language. Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu are detected and their numbers and ₹ amounts read. The interface and CLARA cover 17 languages, Urdu right-to-left.'],
+    ['What does my client see?', 'One private link, no account needed: the questions (answer by typing, voice or files), every brief line to agree with or question, change requests with an instant hours estimate, a sign-off with a fingerprint, UPI payments, and a chat with you. Your private labels and risk notes are never shown.'],
     ['Who built it?', 'Team Table For Two — Aaradhya Jain and Aaditya Kore — for the BriefReady problem statement.']
   ];
   const fl = document.getElementById('faqList'); FAQ.forEach(([q, a]) => fl.appendChild(el('details', null, el('summary', { text: q }), el('p', { text: a }))));
