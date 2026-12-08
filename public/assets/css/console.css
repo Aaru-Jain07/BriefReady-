@@ -197,3 +197,25 @@ ol.qs li > b{min-width:76px;text-align:center;font-size:11px;white-space:nowrap}
 .bar .kbtn{position:static;z-index:auto;white-space:nowrap}
 @media(max-width:760px){.bar #guideBtn{position:fixed;left:10px;bottom:10px;z-index:30}}
 @media(max-width:1366px){.bar #liveDot{display:none}.bar #userBtn{white-space:nowrap}}
+
+/* ---------- Round 3: Evidence Engine, client languages, client workspace ---------- */
+.langnote{border-left:4px solid var(--c);display:block}
+.langnote b{color:var(--c)}
+.conflicts{border-left:4px solid var(--bad)}
+.conflicts .kicker.bad{color:var(--bad)}
+.conflicts .cf{margin-top:12px}
+.conflicts .cf>b{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.cfrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px}
+.cfq{border:1px solid var(--line2);padding:10px 12px;display:flex;flex-direction:column;gap:6px;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .2s}
+.cfq:hover{transform:translateY(-2px);border-color:var(--bad)}
+.cfq q{font-size:20px;font-weight:700}
+.cfq small mark{background:rgba(255,93,115,.25);color:inherit}
+.cfq .chip{align-self:flex-start}
+.it .ai.bad{color:var(--bad)}
+.qloc{display:block;margin-top:4px;color:var(--c);font-size:14px}
+ul.why{margin:4px 0 10px;padding-left:18px}
+ul.why li{margin:3px 0;font-size:14px}
+ul.why li.bad{color:var(--bad)}
+.pstat{margin-top:6px}
+.pstages{flex-wrap:wrap;gap:6px}
+.pstat .chip[aria-pressed="true"]{background:var(--c);color:#05030c}

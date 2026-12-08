@@ -26,13 +26,23 @@
 
 **Live:** https://briefready-two.vercel.app — press **Try it now**, or go straight to https://briefready-two.vercel.app/console.html
 
-1. Paste a vague client request (or click a sample: `vague`, `clear`, `app`, `hinglish`) and press **Analyze request**.
+1. Paste a vague client request (or click a sample: `vague`, `clear`, `app`, `hinglish`, `हिन्दी`, `मराठी`, `two budgets`) and press **Analyze request**.
 2. Review the three columns: **Confirmed** · **Unclear** · **Missing**, with the original request quoted and every vague word highlighted. Click any highlight to see its evidence.
 3. **Edit the brief** (tab 2): click any value to edit it, tick deliverables on the checklist. Edits save automatically.
 4. **Client questions** (tab 3): prioritised P1 → P3, a ready message you can edit, then **Copy** (or open in WhatsApp / email).
 5. **Copy full draft brief** copies everything: the quoted request, confirmed / unclear / missing, the edited brief, the checklist and the questions.
 
 Guests work entirely in the browser. Optional: sign in with the demo account `demo@briefready.app` / `BriefReady@2026` to sync briefs and use the client answer link.
+
+## 🆕 Round 3 — three improvements (try them in Demo 4 and the Test lab)
+
+| Improvement | What it adds | How to see it |
+|---|---|---|
+| **1 · Evidence Engine** | Catches a client contradicting themselves ("budget 40k" … "keep it under 30k"): both quotes side by side, the decision goes back to Unclear, and the question is asked first — never silently picked. A client's later answer **updates** the value instead (old value kept as history). Every line shows *why*: source (request / client's answer / AI / you), rule and evidence. | Open **Demo 4**, or the `two budgets` sample. Click any line for "Why this label". |
+| **2 · Two-sided workspace** | The client gets their own workspace link: answer (or "I don't know yet", or speak), review **every brief line** with Agree / Question / Change, and ask for changes with an instant "about N h of extra work". The freelancer sees live status (opened · answered · reviewed), approves or declines change requests (accepted hours go to the change log) and sets the shared status: Needs answers → In review → Agreed → In progress → Delivered. Private labels and risk notes are never shown to the client. | Questions tab → **Create client workspace link** → **Open as the client ↗**. |
+| **3 · Hindi & Marathi understanding** | Requests written in Devanagari are understood (type, pages, features, dates like "15 मार्च 2027 तक", "अगले शुक्रवार तक", ₹ / हज़ार / लाख amounts and ranges, who provides content, approver, revisions). 130+ Hindi/Marathi vague words and hedges ("जल्दी", "सस्ता", "शायद"). Quotes stay in the client's script; questions and the client workspace are written back in Hindi or Marathi. Other Indian scripts are detected honestly and their digits and ₹ amounts are read. | `हिन्दी` / `मराठी` samples, Demo 4, Questions tab language switch. |
+
+**Measured (Test lab, run live):** the benchmark grew from 22 to **45** hand-labelled messages in English, Hinglish, Hindi and Marathi. Missing details caught **89% → 93%**; vague-word F1 98%; contradictions **11/11 caught, 0 false alarms**; Hindi 97% / Marathi 100% missing details. 30 automated checks (`npm test`).
 
 ## The problem, in one line
 
@@ -191,6 +201,6 @@ Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speec
 
 ## Roadmap
 
-Email-thread import with quoted-reply stripping · Indian-language vague-term dictionaries with native reviewers · e-signature on the client portal · invoice PDF with the fingerprint embedded · team workspaces with roles.
+Email-thread import with quoted-reply stripping · Tamil, Bengali and Gujarati understanding with native reviewers · e-signature with OTP on the client workspace · Razorpay-verified UPI milestones · invoice PDF with the fingerprint embedded · team workspaces with roles.
 
 <div align="center"><sub>Made with ⚡ by <b>Table For Two</b> — Aaradhya Jain · Aaditya Kore</sub></div>

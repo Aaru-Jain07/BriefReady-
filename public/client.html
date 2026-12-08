@@ -3,47 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BriefReady · Your project questions</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=20">
+<title>BriefReady · Your project workspace</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=23">
 <style>
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#1d0f45 0%,#05030c 60%)}
+body,textarea,button{font-family:var(--script-font,) "Space Grotesk","Noto Sans Devanagari",system-ui,sans-serif}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,14px)}
 .top b{font:700 20px var(--disp)}
-main{max-width:760px;margin:0 auto;padding:10px 16px 60px}
+main{max-width:820px;margin:0 auto;padding:10px 16px 70px}
 h1{font:700 clamp(28px,5vw,44px)/1.1 var(--disp);margin:.2em 0}
+h2{font:700 22px/1.2 var(--disp);margin:0 0 4px}
+section.card{margin-top:16px}
 .q{margin:14px 0}.q label{display:block;font-weight:600;margin-bottom:6px}
-.q textarea{width:100%;min-height:80px;background:#05030c;border:1px solid var(--line2);padding:10px 12px;font-size:16px}
+.q textarea,.cw textarea,.ln textarea{width:100%;min-height:74px;background:#05030c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
 .q .n{font:11px var(--mono);color:var(--c)}
+.qrow{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.track{display:flex;gap:0;margin:16px 0 4px;counter-reset:s}
+.track li{flex:1;list-style:none;position:relative;padding-top:26px;font:12px/1.3 var(--mono);color:var(--dim,#9aa);text-align:center}
+.track li::before{counter-increment:s;content:counter(s);position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:#05030c;font-size:11px;line-height:20px;z-index:1}
+.track li::after{content:"";position:absolute;top:10px;left:-50%;width:100%;height:1px;background:var(--line2)}
+.track li:first-child::after{display:none}
+.track li.done{color:var(--ok,#3ddc97)}.track li.done::before{background:var(--ok,#3ddc97);color:#05030c;border-color:transparent;content:"✓"}
+.track li.on{color:#fff;font-weight:600}.track li.on::before{border-color:var(--c,#22d3ee);box-shadow:0 0 0 3px rgba(34,211,238,.25)}
+.ln{border:1px solid var(--line2);padding:12px 14px;margin:10px 0;transition:border-color .2s}
+.ln .lab{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+.ln .val{font-size:17px;font-weight:600;margin:2px 0}
+.ln .qt{display:block;color:var(--dim,#aab);font-size:14px;margin-top:2px}
+.ln .tag{font:11px var(--mono);color:var(--warn,#f5b041);margin-left:6px}
+.ln .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.ln .acts button[aria-pressed="true"]{background:var(--c,#22d3ee);color:#05030c;border-color:transparent}
+.ln.v-agree{border-color:var(--ok,#3ddc97)}.ln.v-question{border-color:var(--warn,#f5b041)}.ln.v-change{border-color:var(--bad,#ff5d73)}
+.ln textarea{margin-top:8px;min-height:58px}
+.chg{list-style:none;padding:0;margin:10px 0 0}.chg li{border-left:3px solid var(--line2);padding:6px 10px;margin:6px 0}
+.chg li.accepted{border-color:var(--ok,#3ddc97)}.chg li.declined{border-color:var(--bad,#ff5d73)}.chg li.pending{border-color:var(--warn,#f5b041)}
+.chg small{display:block;font:12px var(--mono);color:var(--dim,#99a)}
+.okmsg{color:var(--ok,#3ddc97);font-weight:600}
 .done{text-align:center;padding:40px 10px}
+@media (max-width:560px){.track li{font-size:10px}}
 </style>
 </head>
 <body>
 <div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
-<main id="app"><p class="dim">Loading your questions…</p></main>
-<script src="assets/js/i18n.js?v=20"></script>
-<script src="assets/js/tx.js?v=20"></script>
-<script src="assets/js/fx.js?v=20"></script>
+<main id="app"><p class="dim">Loading your workspace…</p></main>
+<script src="assets/js/i18n.js?v=23"></script>
+<script src="assets/js/tx.js?v=23"></script>
+<script src="assets/js/fx.js?v=23"></script>
 <script>
 {
   const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));
   const app = document.getElementById('app'); const tok = new URLSearchParams(location.search).get('t') || '';
+  // the client's workspace speaks the client's language: English, Hindi and Marathi are written by hand
+  const S = {
+    en: { kicker: 'Your project workspace', hi: 'Hi {n}! ', intro: 'Answer the questions, check every line of the brief, and ask for changes — all in one place. Nothing gets built on a guess.', stages: ['Needs your answers', 'In review', 'Agreed', 'In progress', 'Delivered'],
+      s1: '1 · Answer the questions', s1help: '"I don\'t know yet" is a fine answer — it stays open instead of being guessed.', idk: 'I don\'t know yet', idkText: 'Not sure yet', mic: '🎙 Speak', send: 'Send my answers', sent: 'Answers sent — thank you!', atLeastOne: 'Please answer at least one question.',
+      s2: '2 · Check the brief, line by line', s2help: 'For each line choose Agree, Question or Change. Lines that are not settled yet will update after your answers.', youWrote: 'you wrote', unsettled: 'not settled yet', agree: '✓ Agree', question: '? Question', change: '✎ Change', ph: { question: 'What is your question?', change: 'What should it be instead?' }, sendReview: 'Send my review', reviewSent: 'Review sent. The freelancer will reply on anything you questioned or changed.', needNote: 'Please add a note to every Question or Change.', noLines: 'The brief will appear here once the freelancer shares it.', allAgreed: 'You agreed to every line.',
+      s3: '3 · Ask for a change', s3help: 'Need something new or different? Describe it — you will see straight away whether it is extra work.', changePh: 'e.g. Add a blog section', sendChange: 'Send request', st: { pending: 'Waiting for the freelancer', accepted: 'Accepted', declined: 'Declined' }, extra: 'about {h} h of extra work', couldNot: 'Could not send: ', expired: 'This link is invalid or has expired. Please ask for a new one.' },
+    hi: { kicker: 'आपके प्रोजेक्ट की वर्कस्पेस', hi: 'नमस्ते {n}! ', intro: 'यहाँ सवालों के जवाब दें, ब्रीफ़ की हर लाइन जाँचें और बदलाव माँगें — सब एक जगह। कुछ भी अंदाज़े पर नहीं बनेगा।', stages: ['आपके जवाब चाहिए', 'रिव्यू में', 'तय हो गया', 'काम चल रहा है', 'डिलीवर हो गया'],
+      s1: '1 · सवालों के जवाब दें', s1help: '"अभी पता नहीं" भी सही जवाब है — वह बात खुली रहेगी, अंदाज़ा नहीं लगाया जाएगा।', idk: 'अभी पता नहीं', idkText: 'अभी पता नहीं', mic: '🎙 बोलकर लिखें', send: 'जवाब भेजें', sent: 'जवाब भेज दिए — धन्यवाद!', atLeastOne: 'कृपया कम से कम एक सवाल का जवाब दें।',
+      s2: '2 · ब्रीफ़ की हर लाइन जाँचें', s2help: 'हर लाइन के लिए चुनें: सहमत, सवाल या बदलाव। जो बातें अभी तय नहीं हैं, वे आपके जवाबों के बाद अपडेट होंगी।', youWrote: 'आपने लिखा', unsettled: 'अभी तय नहीं', agree: '✓ सहमत', question: '? सवाल', change: '✎ बदलाव', ph: { question: 'आपका सवाल क्या है?', change: 'इसकी जगह क्या होना चाहिए?' }, sendReview: 'रिव्यू भेजें', reviewSent: 'रिव्यू भेज दिया। आपके सवालों और बदलावों पर फ्रीलांसर जवाब देंगे।', needNote: 'हर सवाल या बदलाव के साथ एक नोट लिखें।', noLines: 'फ्रीलांसर के शेयर करते ही ब्रीफ़ यहाँ दिखेगा।', allAgreed: 'आप हर लाइन से सहमत हैं।',
+      s3: '3 · बदलाव माँगें', s3help: 'कुछ नया या अलग चाहिए? लिखिए — तुरंत पता चलेगा कि यह अतिरिक्त काम है या नहीं।', changePh: 'जैसे: एक ब्लॉग सेक्शन जोड़ें', sendChange: 'अनुरोध भेजें', st: { pending: 'फ्रीलांसर के जवाब का इंतज़ार', accepted: 'मंज़ूर', declined: 'मना' }, extra: 'लगभग {h} घंटे का अतिरिक्त काम', couldNot: 'भेज नहीं पाए: ', expired: 'यह लिंक गलत है या पुराना हो गया है। कृपया नया लिंक माँगें।' },
+    mr: { kicker: 'तुमच्या प्रोजेक्टचं वर्कस्पेस', hi: 'नमस्कार {n}! ', intro: 'इथे प्रश्नांची उत्तरं द्या, ब्रीफची प्रत्येक ओळ तपासा आणि बदल मागा — सगळं एकाच ठिकाणी. काहीही अंदाजावर बनवलं जाणार नाही.', stages: ['तुमची उत्तरं हवीत', 'रिव्ह्यूमध्ये', 'ठरलं', 'काम सुरू आहे', 'डिलिव्हर झालं'],
+      s1: '1 · प्रश्नांची उत्तरं द्या', s1help: '"अजून माहीत नाही" हेही योग्य उत्तर आहे — ती गोष्ट खुली राहील, अंदाज लावला जाणार नाही.', idk: 'अजून माहीत नाही', idkText: 'अजून माहीत नाही', mic: '🎙 बोलून लिहा', send: 'उत्तरं पाठवा', sent: 'उत्तरं पाठवली — धन्यवाद!', atLeastOne: 'कृपया किमान एका प्रश्नाचं उत्तर द्या.',
+      s2: '2 · ब्रीफची प्रत्येक ओळ तपासा', s2help: 'प्रत्येक ओळीसाठी निवडा: सहमत, प्रश्न किंवा बदल. ज्या गोष्टी अजून ठरल्या नाहीत, त्या तुमच्या उत्तरांनंतर अपडेट होतील.', youWrote: 'तुम्ही लिहिलं', unsettled: 'अजून ठरलं नाही', agree: '✓ सहमत', question: '? प्रश्न', change: '✎ बदल', ph: { question: 'तुमचा प्रश्न काय आहे?', change: 'त्याऐवजी काय हवं?' }, sendReview: 'रिव्ह्यू पाठवा', reviewSent: 'रिव्ह्यू पाठवला. तुमच्या प्रश्नांना आणि बदलांना फ्रीलान्सर उत्तर देईल.', needNote: 'प्रत्येक प्रश्न किंवा बदलासोबत नोट लिहा.', noLines: 'फ्रीलान्सरने शेअर केल्यावर ब्रीफ इथे दिसेल.', allAgreed: 'तुम्ही प्रत्येक ओळीशी सहमत आहात.',
+      s3: '3 · बदल मागा', s3help: 'काही नवीन किंवा वेगळं हवं? लिहा — लगेच कळेल की हे जास्तीचं काम आहे का.', changePh: 'उदा. ब्लॉग विभाग जोडा', sendChange: 'विनंती पाठवा', st: { pending: 'फ्रीलान्सरच्या उत्तराची वाट', accepted: 'मंजूर', declined: 'नाकारलं' }, extra: 'सुमारे {h} तास जास्तीचं काम', couldNot: 'पाठवता आलं नाही: ', expired: 'ही लिंक चुकीची आहे किंवा जुनी झाली आहे. कृपया नवीन लिंक मागा.' }
+  };
+  const LAB = { hi: { type: 'प्रोजेक्ट का प्रकार', scope: 'पेज / स्क्रीन', features: 'फीचर्स', deadline: 'डेडलाइन', content: 'कंटेंट कौन देगा', done: 'काम पूरा कब माना जाएगा', budget: 'बजट', platform: 'डिवाइस', design: 'डिज़ाइन और ब्रांडिंग', tech: 'होस्टिंग / डोमेन', audience: 'यूज़र', approver: 'मंज़ूरी कौन देगा', revisions: 'बदलाव के राउंड', support: 'लॉन्च के बाद सपोर्ट' },
+    mr: { type: 'प्रोजेक्टचा प्रकार', scope: 'पेज / स्क्रीन', features: 'फीचर्स', deadline: 'डेडलाइन', content: 'मजकूर कोण देणार', done: 'काम पूर्ण कधी मानायचं', budget: 'बजेट', platform: 'डिव्हाइस', design: 'डिझाइन आणि ब्रँडिंग', tech: 'होस्टिंग / डोमेन', audience: 'वापरकर्ते', approver: 'मंजुरी कोण देणार', revisions: 'बदलांच्या फेऱ्या', support: 'लॉन्चनंतर सपोर्ट' } };
+  const STAGES = ['needs_answers', 'in_review', 'agreed', 'in_progress', 'delivered'];
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let J = null, L = S.en, lc = 'en', flash = {}; const draft = {};
+  const pickLang = () => { lc = S[I18N.lang] ? I18N.lang : S[J.lang] ? J.lang : 'en'; L = S[lc]; };
+  const api = (path, data) => fetch('api/portal/' + encodeURIComponent(tok) + (path ? '/' + path : ''), data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : undefined).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
   const fail = m => { app.textContent = ''; app.appendChild(el('p', { class: 'note bad', text: m })); };
-  fetch('api/portal/' + encodeURIComponent(tok)).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
-    if (j.lang && j.lang !== I18N.lang && !localStorage.getItem('br_lang')) I18N.set(j.lang);
-    app.textContent = '';
-    const form = el('form', { class: 'card' });
-    form.append(el('p', { class: 'kicker', text: 'A few questions before work starts' }), el('h1', { text: j.title }),
-      el('p', { class: 'dim', text: (j.client ? 'Hi ' + j.client + '! ' : '') + 'Your answers make sure we both expect the same result. Nothing gets built on a guess. Answer what you can — "not sure yet" is a fine answer.' }));
-    j.questions.forEach((q, i) => { const id = 'a' + i; form.appendChild(el('div', { class: 'q' }, el('span', { class: 'n', text: 'Q' + (i + 1) }), el('label', { for: id, text: q }), el('textarea', { id, name: id }))); });
-    const err = el('p', { class: 'err', role: 'alert' });
-    form.append(err, el('button', { class: 'btn pri', type: 'submit', text: 'Send my answers' }));
-    form.addEventListener('submit', async e => { e.preventDefault(); const answers = j.questions.map((q, i) => ({ q, a: form.elements['a' + i].value.trim() })).filter(x => x.a);
-      if (!answers.length) return (err.textContent = 'Please answer at least one question.');
-      try { const r = await fetch('api/portal/' + encodeURIComponent(tok) + '/answers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answers }) }); if (!r.ok) throw new Error((await r.json()).error || r.status);
-        app.textContent = ''; app.appendChild(el('div', { class: 'card done' }, el('h1', { text: 'Thank you!' }), el('p', { text: 'Your answers were sent. You will receive a confirmed brief shortly.' }))); } catch (x) { err.textContent = 'Could not send: ' + x.message; } });
-    app.appendChild(form);
-  }).catch(() => fail('This link is invalid or has expired. Please ask for a new one.'));
+  function dictate(btn, ta) { if (!SR) { btn.disabled = true; return; } const r = new SR(); r.lang = { hi: 'hi-IN', mr: 'mr-IN' }[lc] || 'en-IN'; r.interimResults = false; btn.classList.add('on'); r.onresult = e => { ta.value += (ta.value ? ' ' : '') + e.results[0][0].transcript; ta.dispatchEvent(new Event('input')); }; r.onend = () => btn.classList.remove('on'); r.onerror = () => btn.classList.remove('on'); r.start(); }
+
+  function render() {
+    pickLang(); app.textContent = ''; app.classList.toggle('notranslate', lc !== 'en'); app.setAttribute('translate', lc !== 'en' ? 'no' : 'yes');
+    const si = Math.max(0, STAGES.indexOf(J.stage));
+    app.append(el('p', { class: 'kicker', text: L.kicker }), el('h1', { text: J.title }), el('p', { class: 'dim', text: (J.client ? L.hi.replace('{n}', J.client) : '') + L.intro }),
+      el('ol', { class: 'track', 'aria-label': 'Project status' }, L.stages.map((s, i) => el('li', { class: i < si ? 'done' : i === si ? 'on' : '', 'aria-current': i === si ? 'step' : null, text: s }))));
+    // 1 · questions
+    if (J.questions.length) { const form = el('form', { class: 'stack' }); const sec = el('section', { class: 'card' }, el('h2', { text: L.s1 }), el('p', { class: 'dim', text: L.s1help }), form);
+      J.questions.forEach((q, i) => { const id = 'a' + i, ta = el('textarea', { id, name: id }); ta.value = draft[id] || ''; ta.addEventListener('input', () => { draft[id] = ta.value; });
+        const mic = el('button', { class: 'chip', type: 'button', text: L.mic, hidden: !SR }); mic.addEventListener('click', () => dictate(mic, ta));
+        form.appendChild(el('div', { class: 'q' }, el('span', { class: 'n', text: 'Q' + (i + 1) }), el('label', { for: id, text: q }), ta, el('div', { class: 'qrow' }, el('button', { class: 'chip', type: 'button', text: L.idk, onclick: () => { ta.value = L.idkText; draft[id] = ta.value; } }), mic))); });
+      const err = el('p', { class: 'err', role: 'alert' }), okm = el('p', { class: 'okmsg', role: 'status', text: flash.answers || '' });
+      form.append(err, okm, el('button', { class: 'btn pri', type: 'submit', text: L.send }));
+      form.addEventListener('submit', async e => { e.preventDefault(); err.textContent = ''; const answers = J.questions.map((q, i) => ({ q, a: (form.elements['a' + i].value || '').trim() })).filter(x => x.a);
+        if (!answers.length) return (err.textContent = L.atLeastOne);
+        try { const j = await api('answers', { answers }); J.stage = j.stage || J.stage; J.answered = answers.length; flash = { answers: L.sent }; render(); } catch (x) { err.textContent = L.couldNot + x.message; } });
+      app.appendChild(sec); }
+    // 2 · review the brief line by line
+    const rev = el('section', { class: 'card' }, el('h2', { text: L.s2 }), el('p', { class: 'dim', text: L.s2help }));
+    if (!J.lines.length) rev.appendChild(el('p', { class: 'dim', text: L.noLines }));
+    const pend = {};
+    J.lines.forEach(l => { const r = J.reviews[l.slot]; const box = el('div', { class: 'ln' + (r ? ' v-' + r.v : '') }); const note = el('textarea', { 'aria-label': (LAB[lc] || {})[l.slot] || l.label, hidden: !r || r.v === 'agree', placeholder: r && r.v !== 'agree' ? L.ph[r.v] : '' }); note.value = r && r.note || '';
+      const acts = el('div', { class: 'acts' }, ['agree', 'question', 'change'].map(v => { const b = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!r && r.v === v), text: L[v] }); b.addEventListener('click', () => { pend[l.slot] = { v, note: note.value }; box.className = 'ln v-' + v; acts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); note.hidden = v === 'agree'; note.placeholder = L.ph[v] || ''; if (v !== 'agree') note.focus(); }); return b; }));
+      note.addEventListener('input', () => { if (pend[l.slot]) pend[l.slot].note = note.value; else if (r) pend[l.slot] = { v: r.v, note: note.value }; });
+      box.append(el('div', { class: 'lab', text: (LAB[lc] || {})[l.slot] || l.label }), el('div', { class: 'val' }, l.value, l.status === 'unclear' ? el('span', { class: 'tag', text: '· ' + L.unsettled }) : null), l.quote ? el('span', { class: 'qt', text: L.youWrote + ': “' + l.quote + '”' }) : null, acts, note);
+      rev.appendChild(box); });
+    if (J.lines.length) { const err = el('p', { class: 'err', role: 'alert' }), okm = el('p', { class: 'okmsg', role: 'status', text: flash.review || '' }); const c = J.lines.filter(l => (J.reviews[l.slot] || {}).v === 'agree').length;
+      if (c === J.lines.length && !flash.review) okm.textContent = L.allAgreed;
+      rev.append(err, okm, el('button', { class: 'btn pri', type: 'button', text: L.sendReview, onclick: async () => { err.textContent = ''; if (!Object.keys(pend).length) return; if (Object.values(pend).some(x => x.v !== 'agree' && !String(x.note || '').trim())) return (err.textContent = L.needNote);
+        try { const j = await api('review', { reviews: pend }); for (const k in pend) J.reviews[k] = pend[k]; J.stage = j.stage || J.stage; flash = { review: L.reviewSent }; render(); } catch (x) { err.textContent = L.couldNot + x.message; } } })); }
+    app.appendChild(rev);
+    // 3 · change requests
+    const cta = el('textarea', { placeholder: L.changePh, 'aria-label': L.s3 }); const cerr = el('p', { class: 'err', role: 'alert' });
+    const list = el('ul', { class: 'chg' }, J.changes.slice().reverse().map(c => el('li', { class: c.status }, el('span', { text: c.text }), el('small', { text: L.st[c.status] + (c.status !== 'declined' ? ' · ' + L.extra.replace('{h}', c.hrs) : '') + (c.note ? ' · “' + c.note + '”' : '') }))));
+    app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s3 }), el('p', { class: 'dim', text: L.s3help }), cta, cerr, el('button', { class: 'btn', type: 'button', text: L.sendChange, onclick: async () => { cerr.textContent = ''; const text = cta.value.trim(); if (text.length < 4) return;
+      try { const j = await api('change', { text }); J.changes.push(j.change); J.stage = J.stage === 'agreed' ? 'in_review' : J.stage; render(); } catch (x) { cerr.textContent = L.couldNot + x.message; } } }), list));
+  }
+  api('').then(j => { J = j; if (j.lang && j.lang !== I18N.lang && !localStorage.getItem('br_lang')) I18N.set(j.lang); render(); I18N.onChange(() => render()); }).catch(() => fail(S[(navigator.language || 'en').slice(0, 2)] ? S[(navigator.language || 'en').slice(0, 2)].expired : S.en.expired));
 }
 </script>
 </body>
