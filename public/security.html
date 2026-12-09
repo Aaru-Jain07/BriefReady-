@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady · Security and data handling</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%2305030c' stroke='%239b4dff' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%2322e5ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=29">
+<style>
+body{background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 55%)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,14px);border-bottom:1px solid var(--line)}
+.top a{color:var(--ink);text-decoration:none;font:700 20px var(--disp)}
+.top nav{display:flex;gap:16px;flex-wrap:wrap}.top nav a{font:12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}.top nav a[aria-current]{color:var(--c2)}
+main{max-width:760px;margin:0 auto;padding:40px 18px 80px}
+h1{font:700 clamp(32px,5vw,48px)/1.08 var(--disp);margin:.2em 0 .2em}
+.meta{font:12px var(--mono);color:var(--dim);letter-spacing:.06em}
+h2{font:700 21px/1.25 var(--disp);margin:2em 0 .5em;color:var(--c2)}
+.sum{border-left-color:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.tile{border:1px solid var(--line2);background:#171512;padding:14px 16px}
+.tile b{display:block;font:700 26px var(--disp);font-variant-numeric:tabular-nums}
+.tile span{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--mute)}.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.rows{list-style:none;padding:0;margin:10px 0}.rows li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px}.rows li em{font-style:normal;font:13px var(--mono);color:var(--dim)}
+p,li{font-size:16.5px;line-height:1.7;color:#ddd6f7}
+li{margin:.3em 0}
+.sum{border:1px solid #22e5ff55;border-left:4px solid var(--c);background:#22e5ff0d;padding:14px 18px;margin:22px 0}
+.sum p{margin:.2em 0}
+footer{max-width:760px;margin:0 auto;padding:0 18px 40px;font:12px var(--mono);color:var(--mute)}
+a{color:var(--c2)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14120f">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</head>
+<body>
+<header class="top"><a href="index.html"><span translate="no" class="notranslate">Brief<span class="grad">Ready</span></span></a>
+<nav aria-label="Trust and legal"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refunds</a><a href="ai.html">AI transparency</a><a href="security.html" aria-current="page">Security</a><a href="status.html">Status</a><a href="index.html">Home</a></nav></header>
+<main>
+<p class="kicker">Trust · security</p>
+<h1>Security and data handling</h1>
+<p class="meta">Last updated 8 December 2026 · Applies to briefready-two.vercel.app</p>
+<div class="sum"><p><b>In short:</b> passwords are salted and hashed, sessions are stored only as hashes, client links are long random tokens that expire, and nothing is shared beyond what you choose.</p></div>
+<h2>1. Accounts</h2><ul><li>Passwords: PBKDF2 with a unique salt per account; the password itself is never stored.</li><li>Sessions: a random token in your browser; the server keeps only its SHA-256 hash.</li><li>Reset and sign-in codes: 6 digits, 10 minutes, single use, 5 tries, only their hash is kept, and the same answer is given whether or not an email exists.</li><li>Sign-in attempts are rate-limited per address.</li></ul>
+<h2>2. Client workspace links</h2><ul><li>128-bit random tokens, valid for 30 days; uploads are size-limited and kept for 30 days.</li><li>The client sees only the questions, the brief lines and the payment steps you share — never your private labels, risk notes or margins.</li><li>Signatures carry a SHA-256 fingerprint of the agreed lines; if a line changes later, the signature is marked outdated.</li></ul>
+<h2>3. Teams</h2><ul><li>Three roles: owner (invites, roles), editor (changes team briefs), viewer (reads only). The server checks the role on every change, not just the screen.</li><li>Invite links work once and expire after 7 days; every edit is written to the team's activity log.</li></ul>
+<h2>4. Marketplace</h2><ul><li>Applications and chats are visible only to the person who posted the project and the applicant.</li><li>A freelancer's profile details are shown only when they switched their profile to public; stats are counted from real briefs — never typed in, no ratings.</li></ul>
+<h2>5. Storage and transport</h2><ul><li>HTTPS everywhere; strict security headers; no third-party trackers or ads.</li><li>Data is stored in a managed Redis database (Upstash) in a single record per app; keys live only in the hosting provider's encrypted settings, never in the code.</li><li>The offline app cache keeps pages and the engine, never the API or anyone's data.</li></ul>
+<h2>6. Report a problem</h2><p>Found a security issue? Email <a href="mailto:aarusjain07@gmail.com">aarusjain07@gmail.com</a>. We reply within 3 days.</p>
+</main>
+
+<footer>BriefReady is built by Team Table For Two (Aaradhya Jain and Aaditya Kore). Questions about this page: <a href="mailto:aarusjain07@gmail.com">aarusjain07@gmail.com</a>.</footer>
+</body>
+</html>

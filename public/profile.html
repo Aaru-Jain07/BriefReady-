@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady · Freelancer profile</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%230f0e0c' stroke='%23ffe45c' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%23ffe45c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=29">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14120f">
+<style>
+body{background:radial-gradient(ellipse at 20% -20%,#2a2318 0%,#0f0e0c 60%) fixed}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,14px);border-bottom:1px solid var(--line)}
+.top a{color:var(--ink);text-decoration:none;font:700 20px var(--disp)}.top nav a{font:12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-left:14px}
+main{max-width:860px;margin:0 auto;padding:46px 18px 80px}
+.id{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:700 38px var(--disp);color:#0f0e0c;background:var(--grad);box-shadow:0 0 0 6px #ffe45c22;flex:none}
+h1{font:700 clamp(32px,5vw,48px)/1.05 var(--disp);margin:0;letter-spacing:-.02em}
+.head{font-size:18px;color:var(--dim);margin:6px 0 0}
+.head em{font-style:normal;color:var(--ink);background:linear-gradient(transparent 78%,#ffe45cb3 78%,#ffe45cb3 94%,transparent 94%)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.tags span{font:12px var(--mono);border:1px solid var(--line2);padding:4px 9px;color:var(--dim)}
+.tags .av-ok{border-color:#3ddc9766;color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0}
+.stats div{background:#14120f;padding:16px}.stats b{display:block;font:700 30px var(--disp);color:var(--c);font-variant-numeric:tabular-nums}.stats span{font:10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+h2{font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin:30px 0 10px}
+.bio{font-size:17px;line-height:1.7;white-space:pre-wrap;color:#e6dfd2}
+.links{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.links a{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line2);background:#171512;padding:12px 14px;color:var(--ink);text-decoration:none;font-size:14px;word-break:break-all;transition:border-color .2s,transform .3s cubic-bezier(.22,1,.36,1)}
+.links a:hover{border-color:var(--c);transform:translate3d(0,-2px,0)}
+.note{font:12px var(--mono);color:var(--mute);margin-top:30px;line-height:1.6}
+.miss{text-align:center;padding:80px 0}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="top"><a href="index.html"><span class="notranslate">Brief<span style="color:var(--c)">Ready</span></span></a><nav><a href="market.html">Marketplace</a><a href="console.html">Command centre</a></nav></header>
+<main id="m"><p class="dim">Loading profile…</p></main>
+<script src="assets/js/fx.js?v=29"></script>
+<script>
+(async () => {
+  const { el } = FX, m = document.getElementById('m'), slug = (new URLSearchParams(location.search).get('u') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  let j; try { const r = await fetch('api/profile/u/' + slug); j = await r.json(); if (!r.ok) throw new Error(j.error); } catch (e) { m.replaceChildren(el('div', { class: 'miss' }, el('h1', { text: 'Profile not available' }), el('p', { class: 'dim', text: 'It is private, or the link is wrong. Profiles are private until their owner switches them on.' }), el('a', { class: 'btn', href: 'market.html', text: 'Browse the marketplace →' }))); return; }
+  const P = j.profile, S = j.stats; document.title = P.name + ' · BriefReady profile';
+  const L = P.links || {}, link = (href, label) => href ? el('a', { href, target: '_blank', rel: 'noopener nofollow', text: '' }, el('span', { text: label }), el('span', { class: 'mono dim', text: '↗' })) : null;
+  m.replaceChildren(
+    el('div', { class: 'id' }, el('div', { class: 'av', 'aria-hidden': 'true', text: (P.name || '?').trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase() }),
+      el('div', null, el('p', { class: 'kicker', text: (P.role || 'Freelancer') + (P.location ? ' · ' + P.location : '') }), el('h1', { text: P.name }), P.headline ? el('p', { class: 'head' }, el('em', { text: P.headline })) : null,
+        el('div', { class: 'tags' }, P.availability ? el('span', { class: 'av-ok', text: '● ' + P.availability }) : null, P.rate ? el('span', { text: P.rate }) : null, ...(P.skills || []).map(s => el('span', { text: s }))))),
+    el('div', { class: 'stats', 'aria-label': 'Counted from real work in BriefReady' }, [[S.briefs, 'briefs written'], [S.signed, 'briefs signed'], [S.avgClarity == null ? '—' : S.avgClarity, 'avg clarity'], [S.clientsSigned, 'client sign-offs']].map(([v, l]) => el('div', null, el('b', { text: String(v) }), el('span', { text: l })))),
+    P.bio ? el('div', null, el('h2', { text: 'About' }), el('p', { class: 'bio', text: P.bio })) : null,
+    (L.linkedin || L.github || L.instagram || L.site || (P.portfolio || []).length) ? el('div', null, el('h2', { text: 'Work and links' }), el('div', { class: 'links' }, link(L.site, 'Website'), link(L.linkedin, 'LinkedIn'), link(L.github, 'GitHub'), link(L.instagram, 'Instagram'), ...(P.portfolio || []).map(u => link(u, u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))))) : null,
+    el('p', { class: 'note', text: 'The numbers above are counted from briefs written in BriefReady — they cannot be typed in. There are no star ratings. Links are added by the freelancer and are not verified; open them to judge the work yourself.' }));
+})();
+</script>
+</body>
+</html>

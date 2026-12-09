@@ -23,7 +23,9 @@
   // ---------------- storage: server or this browser ----------------
   const DB = {
     async list() { if (acct) { try { return (await api('briefs')).briefs; } catch (e) {} } return store.get('briefs_' + sess.email, []); },
-    async save(b) { b.updated = Date.now(); if (acct) { try { await api('briefs/' + b.id, b, 'PUT'); return; } catch (e) { toast('Server save failed — kept on this device', 'warn'); } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
+    async save(b) { b.updated = Date.now();
+      if (b._owner) { if (teamRole === 'viewer') return; try { await api('team/briefs/' + b._owner + '/' + b.id, b, 'PUT'); } catch (e) { toast('Could not save the team brief: ' + e.message, 'warn'); } return; }   // a teammate's brief goes back to its owner
+      if (acct) { try { await api('briefs/' + b.id, b, 'PUT'); return; } catch (e) { toast('Server save failed — kept on this device', 'warn'); } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
     async del(id) { if (acct) { try { await api('briefs/' + id, null, 'DELETE'); return; } catch (e) {} } store.set('briefs_' + sess.email, store.get('briefs_' + sess.email, []).filter(x => x.id !== id)); }
   };
   const dirty = new Map(); let saveT = 0;
@@ -86,9 +88,64 @@
     const m = el('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card' },
       el('p', { class: 'kicker', text: 'Account' }), el('p', null, el('b', { text: sess.name || '' }), el('br'), el('span', { class: 'dim', text: sess.email + ' · ' + (sess.mode || 'device') })),
       el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', text: 'Replay the tour', onclick: () => { m.remove(); tour(true); } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Sign out', onclick: async () => { try { await api('auth/logout', {}); } catch (e) {} store.set('session', null); location.href = 'signin.html'; } }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: () => m.remove() })),
+      GUEST ? null : el('div', { class: 'row', style: 'margin-top:12px' }, el('button', { class: 'btn sm', type: 'button', text: '☺ My profile', onclick: () => { m.remove(); profileModal(); } }), el('button', { class: 'btn sm', type: 'button', text: '👥 Team', onclick: () => { m.remove(); teamModal(); } }), el('a', { class: 'btn ghost sm', href: 'market.html', text: '⇄ Marketplace' })),
       GUEST ? null : dataBox(() => m.remove())));
     document.body.appendChild(m);
   });
+
+  // ---------------- freelancer profile: private until switched on ----------------
+  async function profileModal() {
+    if (!acct) return toast('Profiles need a server account — sign in first.', 'warn');
+    let j; try { j = await api('profile/me'); } catch (e) { return toast(e.message, 'warn'); } const P = j.profile, S = j.stats, L = P.links || {};
+    const I = (k, v, ph, lab, attrs) => el('label', { class: 'f' }, lab, el('input', Object.assign({ class: 'inp', value: v || '', placeholder: ph, 'data-k': k }, attrs || {})));
+    const pub = el('input', { type: 'checkbox', checked: !!P.public }), err = el('p', { class: 'err', role: 'alert' });
+    const slug = el('input', { class: 'inp', value: P.slug || (sess.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30), 'data-k': 'slug', placeholder: 'your-name' }), prev = el('a', { class: 'mono', target: '_blank', rel: 'noopener', style: 'font-size:12px' });
+    const upd = () => { prev.href = 'profile.html?u=' + slug.value; prev.textContent = location.origin + '/profile.html?u=' + slug.value; }; slug.addEventListener('input', upd); upd();
+    const bio = el('textarea', { class: 'inp', 'data-k': 'bio', rows: 4, placeholder: 'What you do, for whom, and what makes working with you easy.' }); bio.value = P.bio || '';
+    const port = el('textarea', { class: 'inp', rows: 3, placeholder: 'One link per line (up to 12)' }); port.value = (P.portfolio || []).join('\n');
+    const box = el('div', { class: 'card stack pmodal' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('div', null, el('p', { class: 'kicker', text: 'Your freelancer profile' }), el('h3', { text: sess.name })), el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: () => m.remove() })),
+      el('div', { class: 'pstats' }, [[S.briefs, 'briefs'], [S.signed, 'signed'], [S.avgClarity == null ? '—' : S.avgClarity, 'avg clarity'], [S.clientsSigned, 'client sign-offs']].map(([v, l]) => el('div', null, el('b', { text: String(v) }), el('span', { text: l })))),
+      el('p', { class: 'dim', style: 'margin:0;font-size:13px', text: 'These numbers are counted from your briefs. They cannot be edited, and there are no star ratings.' }),
+      el('label', { class: 'toggle' }, pub, el('span', null, el('b', { text: 'Public profile' }), el('small', { class: 'dim', text: ' — off by default. When on, anyone with the link sees this page, and clients see it next to your marketplace applications.' }))),
+      el('label', { class: 'f' }, 'Profile address', slug), prev,
+      el('div', { class: 'grid2' }, I('headline', P.headline, 'Websites for restaurants & clinics, in Hindi and English', 'Headline'), I('role', P.role, 'Web designer', 'Role')),
+      el('div', { class: 'grid3' }, I('skills', (P.skills || []).join(', '), 'Webflow, SEO, Hindi copy', 'Skills'), I('availability', P.availability, 'Available from Jan', 'Availability'), I('location', P.location, 'Pune, India', 'Location')),
+      I('rate', P.rate, '₹1,500 / hour', 'Rate (optional)'), el('label', { class: 'f' }, 'About you', bio),
+      el('div', { class: 'grid2' }, I('l_site', L.site, 'https://…', 'Website'), I('l_linkedin', L.linkedin, 'https://linkedin.com/in/…', 'LinkedIn'), I('l_github', L.github, 'https://github.com/…', 'GitHub'), I('l_instagram', L.instagram, 'https://instagram.com/…', 'Instagram')),
+      el('label', { class: 'f' }, 'Portfolio links', port), err,
+      el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', text: 'Save profile', onclick: async () => { err.textContent = ''; const v = k => (box.querySelector('[data-k="' + k + '"]') || {}).value || '';
+        try { const r = await api('profile/me', { public: pub.checked, slug: slug.value, headline: v('headline'), role: v('role'), skills: v('skills'), availability: v('availability'), location: v('location'), rate: v('rate'), bio: bio.value, links: { site: v('l_site'), linkedin: v('l_linkedin'), github: v('l_github'), instagram: v('l_instagram') }, portfolio: port.value.split(/\n+/).map(x => x.trim()).filter(Boolean) }, 'PUT');
+          toast(r.profile.public ? 'Profile saved and public' : 'Profile saved (private)', 'ok'); if (r.profile.public) prev.focus(); } catch (x) { err.textContent = x.message; } } }), el('a', { class: 'btn ghost', href: 'market.html', text: 'Marketplace →' })));
+    const m = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Your freelancer profile', onclick: e => { if (e.target === m) m.remove(); } }, box);
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); pub.focus();
+  }
+  // ---------------- team: owner · editor · viewer ----------------
+  async function teamModal(joinTok) {
+    if (!acct) { if (joinTok) { location.href = 'signin.html?next=' + encodeURIComponent('console.html?join=' + joinTok); return; } return toast('Teams need a server account — sign in first.', 'warn'); }
+    if (joinTok) { try { const r = await api('team/join', { token: joinTok }); toast('You joined ' + r.team + ' as ' + r.role, 'ok'); loadTeam(); } catch (e) { toast(e.message, 'warn'); } }
+    let j; try { j = await api('team'); } catch (e) { return toast(e.message, 'warn'); }
+    const close = () => m.remove(), body = el('div', { class: 'card stack pmodal' }), m = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Team', onclick: e => { if (e.target === m) close(); } }, body);
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    const head = (k, h) => el('div', { class: 'row', style: 'justify-content:space-between' }, el('div', null, el('p', { class: 'kicker', text: k }), el('h3', { text: h })), el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: close }));
+    if (!j.team) { const name = el('input', { class: 'inp', placeholder: (sess.name || 'My') + "'s studio", 'aria-label': 'Team name' }), link = el('input', { class: 'inp', placeholder: 'Paste an invite link', 'aria-label': 'Invite link' });
+      body.append(head('Team', 'Work on briefs together'), el('p', { class: 'dim', text: 'Owner invites people with a one-time link. Editors can change team briefs; viewers can only read them. Every change is logged.' }),
+        el('div', { class: 'row' }, name, el('button', { class: 'btn pri', type: 'button', text: 'Create a team', onclick: async () => { try { await api('team', { name: name.value }); close(); teamModal(); loadTeam(); } catch (e) { toast(e.message, 'warn'); } } })),
+        el('div', { class: 'row' }, link, el('button', { class: 'btn', type: 'button', text: 'Join', onclick: () => { const t = (link.value.match(/join=([\w-]+)/) || [, link.value.trim()])[1]; close(); teamModal(t); } })));
+    } else { const T = j.team, own = j.role === 'owner';
+      const role = el('select', { class: 'lang', 'aria-label': 'Role for the invite' }, el('option', { value: 'editor', text: 'Editor — can change briefs' }), el('option', { value: 'viewer', text: 'Viewer — read only' })), email = el('input', { class: 'inp', type: 'email', placeholder: 'Email (optional — sent if email is set up)', 'aria-label': 'Invite email' }), out = el('div');
+      const log = el('ul', { class: 'tlog2' }); api('team/log').then(r => log.replaceChildren(...(r.log.length ? r.log.slice(0, 30).map(l => el('li', null, el('b', { text: l.who }), ' ' + l.act + (l.brief ? ' “' + l.brief + '”' : ''), el('time', { class: 'mono dim', text: ' · ' + new Date(l.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) }))) : [el('li', { class: 'dim', text: 'No activity yet.' })]))).catch(() => {});
+      body.append(head('Team · you are ' + j.role, T.name),
+        el('table', { class: 'bt ttab' }, el('tbody', null, T.members.map(mb => el('tr', null, el('td', null, el('b', { text: mb.name }), el('div', { class: 'dim', style: 'font-size:12px', text: mb.email })),
+          el('td', null, own && mb.role !== 'owner' ? el('select', { class: 'lang', 'aria-label': 'Role of ' + mb.name, onchange: async e => { try { await api('team/role', { uid: mb.id, role: e.target.value }); toast(mb.name + ' is now ' + e.target.value, 'ok'); loadTeam(); } catch (x) { toast(x.message, 'warn'); } } }, ['editor', 'viewer'].map(r => el('option', { value: r, text: r, selected: mb.role === r ? true : null }))) : el('span', { class: 'mono', text: mb.role })),
+          el('td', null, own && mb.role !== 'owner' ? el('button', { class: 'btn ghost sm', type: 'button', text: 'Remove', onclick: async () => { await api('team/remove', { uid: mb.id }); close(); teamModal(); loadTeam(); } }) : null))))),
+        own ? el('div', { class: 'stack' }, el('p', { class: 'kicker', text: 'Invite someone' }), el('div', { class: 'row' }, role, email, el('button', { class: 'btn pri', type: 'button', text: 'Create invite link', onclick: async () => {
+          try { const r = await api('team/invite', { role: role.value, email: email.value, origin: location.origin }); const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'console.html?join=' + r.token;
+            out.replaceChildren(el('div', { class: 'note ok' }, el('p', { style: 'margin:0 0 6px', text: (r.emailed ? 'Emailed. ' : '') + 'Send this link — it works once and expires in 7 days:' }), el('code', { class: 'fp', text: url }), ' ', el('button', { class: 'chip', type: 'button', text: 'Copy', onclick: () => copy(url) }))); } catch (x) { toast(x.message, 'warn'); } } })), out) : null,
+        el('p', { class: 'kicker', text: 'Activity' }), log,
+        el('div', { class: 'row' }, el('button', { class: 'btn ghost sm', type: 'button', text: own ? 'Close the team' : 'Leave the team', onclick: async () => { if (!confirm(own ? 'Close the team for everyone? Briefs stay with whoever wrote them.' : 'Leave ' + T.name + '?')) return; await api('team/remove', {}); close(); teamBriefs = []; teamRole = null; renderList(); toast(own ? 'Team closed' : 'You left the team', 'ok'); } })));
+    }
+    document.body.appendChild(m); (body.querySelector('input,select,button') || body).focus();
+  }
 
   // your data: export everything, or delete the account and everything with it
   function dataBox(close) {
@@ -786,10 +843,15 @@
   }
 
   // ---------------- brief list ----------------
+  let teamBriefs = [], teamRole = null;
+  async function loadTeam() { if (!acct) return; try { const j = await api('team/briefs'); teamBriefs = j.briefs || []; teamRole = j.role; } catch (e) { teamBriefs = []; teamRole = null; } renderList(); }
   function renderList() { renderSide(); const ul = $('briefList'); ul.textContent = ''; const q = $('briefSearch').value.toLowerCase(); briefs.filter(b => !q || (b.title + b.original).toLowerCase().includes(q)).forEach(b => {
       const items = b === cur && res ? progress() : null;
       ul.appendChild(el('li', { class: 'bitem' }, el('button', { type: 'button', class: cur && b.id === cur.id ? 'on' : '', onclick: () => open(b) }, el('b', { text: b.title }), el('span', { text: new Date(b.updated).toLocaleDateString() + (b.signed ? ' · ' + TX.str('signed') : '') + (b.versions && b.versions.length ? ' · ' + b.versions[b.versions.length - 1].clarity + '/100' : '') }), items && items.total ? el('i', { class: 'minibar', style: '--w:' + items.pct + '%' }) : null),
-        el('button', { class: 'del', type: 'button', 'aria-label': 'Delete brief ' + b.title, title: 'Delete brief', text: '🗑', onclick: e => { e.stopPropagation(); delBrief(b); } }))); }); }
+        el('button', { class: 'del', type: 'button', 'aria-label': 'Delete brief ' + b.title, title: 'Delete brief', text: '🗑', onclick: e => { e.stopPropagation(); delBrief(b); } }))); });
+    if (teamBriefs.length) { const q2 = $('briefSearch').value.toLowerCase(); ul.appendChild(el('li', { class: 'bteam mono', text: 'Team briefs · ' + (teamRole || '') }));
+      teamBriefs.filter(b => !q2 || (b.title + b.original).toLowerCase().includes(q2)).forEach(b => ul.appendChild(el('li', { class: 'bitem' }, el('button', { type: 'button', class: cur && b.id === cur.id && cur._owner ? 'on' : '', onclick: () => open(b) }, el('b', { text: b.title }), el('span', { text: b._ownerName + (b.lastEditBy ? ' · edited by ' + b.lastEditBy : '') + ' · ' + new Date(b.updated).toLocaleDateString() }))))); } }
+
   function delBrief(b) {
     const m = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', onclick: e => { if (e.target === m) m.remove(); } }, el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Delete brief' }), el('h3', { text: '“' + b.title + '”' }),
       el('p', { text: 'This removes the brief, its answers, change log and sign-off' + (online ? ' from your account' : ' from this browser') + '. It cannot be undone.' }),
@@ -797,7 +859,7 @@
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
   }
   $('briefSearch').addEventListener('input', renderList);
-  function open(b) { if (dirty.size) flush(); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
+  function open(b) { if (dirty.size) flush(); if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
   $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
 
   // ---------------- pipeline board: every brief by stage ----------------
@@ -834,7 +896,7 @@
   function palette() {
     if (document.querySelector('.palette')) return;
     const acts = [...TABS.map((x, i) => ['Go to ' + (x[0] ? t(x[0]) : x[1]), String(i + 1), () => go(i)]), ...Object.keys(E.SAMPLES).map(k => ['Load sample: ' + k, '', () => loadSample(k)]),
-      ['Copy client questions', '', () => copy(E.questionsMessage(res, cur.tone, cur.client.name))], ['New brief', '', () => $('newBrief').click()], ['Open the pipeline board', 'B', () => board()], ...TPL.map(t => ['Template: ' + t[0] + ' questions', '', () => applyTemplate(t[0])]), ['Delete this brief', '', () => delBrief(cur)], ['Download brief PDF', '', () => makeDoc('brief', 'pdf')], ['Download proposal PDF', '', () => makeDoc('proposal', 'pdf')], ['Download sign-off certificate', '', () => makeDoc('signoff', 'pdf')], ['Open the user guide', '', () => userGuide()], ['Replay the tour', '', () => tour(true)], ['Toggle sound', '', () => sb.click()], ['Ask CLARA', '/', () => volt.toggle(true)],
+      ['Copy client questions', '', () => copy(E.questionsMessage(res, cur.tone, cur.client.name))], ['New brief', '', () => $('newBrief').click()], ['Open the pipeline board', 'B', () => board()], ['My freelancer profile', '', () => profileModal()], ['Team members & roles', '', () => teamModal()], ['Open the marketplace', '', () => { location.href = 'market.html'; }], ...TPL.map(t => ['Template: ' + t[0] + ' questions', '', () => applyTemplate(t[0])]), ['Delete this brief', '', () => delBrief(cur)], ['Download brief PDF', '', () => makeDoc('brief', 'pdf')], ['Download proposal PDF', '', () => makeDoc('proposal', 'pdf')], ['Download sign-off certificate', '', () => makeDoc('signoff', 'pdf')], ['Open the user guide', '', () => userGuide()], ['Replay the tour', '', () => tour(true)], ['Toggle sound', '', () => sb.click()], ['Ask CLARA', '/', () => volt.toggle(true)],
       ...I.LANGS.map(l => ['Language: ' + l[1], '', () => I.set(l[0])]), ...briefs.map(b => ['Open brief: ' + b.title, '', () => open(b)])];
     const inp = el('input', { placeholder: 'Type a command, or paste a client request to analyse it', 'aria-label': 'Command palette' }); const ul = el('ul', { role: 'listbox' }); let on = 0, shown = [];
     const fz = (q, s) => { q = q.toLowerCase(); s = s.toLowerCase(); let i = 0, sc = 0; for (const c of s) { if (c === q[i]) { i++; sc++; } } return i === q.length ? sc - s.length * .01 : -1; };
@@ -1020,6 +1082,9 @@
     $('guideBtn') && $('guideBtn').addEventListener('click', guide);
     $('ugBtn') && $('ugBtn').addEventListener('click', () => userGuide());
     if (location.hash === '#userguide') setTimeout(() => userGuide(), 600);
+    if (location.hash === '#profile') { history.replaceState(null, '', 'console.html'); setTimeout(profileModal, 500); }
+    { const jt = new URLSearchParams(location.search).get('join'); if (jt) { history.replaceState(null, '', 'console.html'); setTimeout(() => teamModal(jt), 600); } }
+    setTimeout(loadTeam, 900);
     if (/[?&]new=1/.test(location.search)) { history.replaceState(null, '', 'console.html'); setTimeout(() => $('newBrief').click(), 300); }   // the installed app's "New brief" shortcut
     if (location.hash === '#welcome' && store.get('tour_seen_' + sess.email, false)) history.replaceState(null, '', 'console.html');
   })();

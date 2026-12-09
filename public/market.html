@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady · Marketplace — projects with the questions already asked</title>
+<meta name="description" content="Clients post a project; BriefReady checks the post for missing decisions before it goes live. Freelancers apply with a proposal and their questions, then chat privately.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%230f0e0c' stroke='%23ffe45c' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%23ffe45c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=29">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14120f">
+<style>
+body{background:radial-gradient(ellipse at 80% -20%,#2a2318 0%,#0f0e0c 55%) fixed}
+.top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(4vw,14px);background:#0f0e0ce6;border-bottom:1px solid var(--line)}
+.top .brand{font:700 20px var(--disp);color:var(--ink);text-decoration:none;display:flex;gap:8px;align-items:center}
+.top nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top nav a{font:12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:8px 10px}.top nav a[aria-current]{color:var(--c)}
+main{max-width:1180px;margin:0 auto;padding:34px 18px 90px}
+.hero h1{font:700 clamp(34px,5vw,60px)/1.04 var(--disp);letter-spacing:-.03em;margin:.15em 0 .3em;max-width:16ch}
+.hero h1 em{font-style:normal;background:linear-gradient(transparent 80%,#ffe45cc4 80%,#ffe45cc4 93%,transparent 93%) no-repeat 0 0/0% 100%;animation:hlsweep 1s cubic-bezier(.65,0,.35,1) .5s forwards}
+@keyframes hlsweep{to{background-size:100% 100%}}
+.hero p.lede{color:var(--dim);font-size:17px;max-width:62ch;margin:0}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:22px 0 26px}
+.how div{background:#14120f;padding:12px 14px}.how b{display:block;font-size:14px}.how small{color:var(--dim);font-size:12.5px;line-height:1.4;display:block;margin-top:3px}
+.how i{font:600 11px var(--mono);color:var(--c);font-style:normal}
+.mtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.mtabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font:600 12.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:12px 14px;cursor:pointer;white-space:nowrap}
+.mtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--c)}
+.mtabs b{background:var(--bad);color:#fff;border-radius:9px;padding:0 6px;font-size:10px;margin-left:4px}
+.bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.bar input{flex:1;min-width:220px}
+.inp,textarea.inp,select.inp{width:100%;min-height:44px;background:#0f0e0c;border:1px solid var(--line2);color:var(--ink);padding:10px 12px;font:16px var(--disp);border-radius:0}
+.inp:focus{outline:2px solid var(--c);outline-offset:1px}
+textarea.inp{min-height:130px;line-height:1.5;resize:vertical}
+label.f{display:flex;flex-direction:column;gap:5px;font:11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.lc{position:relative;text-align:left;border:1px solid var(--line2);background:linear-gradient(180deg,#1b1916,#14120f);padding:16px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:10px;box-shadow:5px 5px 0 #000;transition:transform .3s cubic-bezier(.22,1,.36,1),border-color .2s;font:inherit;opacity:0;transform:translate3d(0,14px,0);animation:lcin .55s cubic-bezier(.22,1,.36,1) forwards;animation-delay:var(--d,0s)}
+@keyframes lcin{to{opacity:1;transform:none}}
+.lc:hover,.lc:focus-visible{border-color:var(--c);transform:translate3d(0,-3px,0)}
+.lc h3{margin:0;font:700 18px/1.25 var(--disp)}
+.lc .meta{font:11.5px var(--mono);color:var(--dim);letter-spacing:.04em}
+.lc .req{color:#d9d1c2;font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.clar{display:flex;align-items:center;gap:10px}.clar .tr{flex:1;height:5px;background:#ffffff12;border-radius:3px;overflow:hidden}.clar .tr i{display:block;height:100%;background:var(--c);transform-origin:left}
+.clar b{font:700 13px var(--mono);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{font:11px var(--mono);padding:3px 8px;border:1px solid var(--line2);color:var(--dim)}
+.chips .m{border-color:#ff5a5f66;color:#ffb3b5}.chips .money{border-color:#3ddc9766;color:var(--ok)}
+.empty{border:1px dashed var(--line2);padding:30px;text-align:center;color:var(--dim)}
+.post{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.post .stack{display:flex;flex-direction:column;gap:12px}
+.check{border:1px solid var(--line2);background:#14120f;padding:16px;position:sticky;top:80px;align-self:start}
+.ring{--v:0;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),#ffffff14 0);transition:--v .6s;flex:none}
+.ring b{width:76px;height:76px;border-radius:50%;background:#14120f;display:grid;place-items:center;font:700 24px var(--disp)}
+.qlist{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:6px}.qlist li{padding:8px 10px;border-left:3px solid var(--warn);background:#ff9f4312;font-size:14px;line-height:1.4}
+.qlist li.ok{border-left-color:var(--ok);background:#3ddc9712}
+mark.v{background:#ff9f4330;color:#ffd0a1;border-radius:3px;padding:0 2px}mark.c{background:#3ddc9726;color:#bff5dc;border-radius:3px;padding:0 2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg{position:fixed;inset:0;z-index:50;background:#000a;display:flex;justify-content:flex-end}
+.dlg .panel{width:min(760px,100%);height:100%;overflow:auto;background:#14120f;border-left:1px solid var(--line2);padding:22px 24px 60px;animation:pin .45s cubic-bezier(.22,1,.36,1)}
+@keyframes pin{from{transform:translate3d(40px,0,0);opacity:0}}
+.panel h2{font:700 26px/1.2 var(--disp);margin:.2em 0 .4em}
+.panel .reqbox{background:#0f0e0c;border:1px solid var(--line);padding:14px 16px;border-radius:14px 14px 14px 4px;line-height:1.6;white-space:pre-wrap}
+.app{border:1px solid var(--line2);padding:12px 14px;margin:8px 0;background:#171512}
+.app header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.st{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--line2)}
+.st.accepted{color:var(--ok);border-color:#3ddc9766}.st.declined{color:var(--bad);border-color:#ff5a5f66}.st.shortlisted{color:var(--c);border-color:#ffe45c66}.st.changes{color:var(--warn);border-color:#ff9f4366}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chat{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;padding:10px;background:#0f0e0c;border:1px solid var(--line);margin-top:8px}
+.chat p{margin:0;max-width:82%;padding:7px 11px;border-radius:12px 12px 12px 4px;background:#ffffff0d;font-size:14px;line-height:1.45}
+.chat p.me{align-self:flex-end;background:#ffe45c1f;border-radius:12px 12px 4px 12px}
+.chat small{display:block;font:10px var(--mono);color:var(--mute);margin-bottom:2px}
+.comp{display:flex;gap:6px;margin-top:6px}
+.gate{border:1px solid #ffe45c55;background:#ffe45c0d;padding:18px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.lst{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.lst li{border:1px solid var(--line2);background:#171512;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:860px){.top{flex-wrap:wrap}.top nav a{padding:6px 6px;font-size:11px}.how{grid-template-columns:1fr 1fr}.post{grid-template-columns:1fr}.check{position:static}.row2{grid-template-columns:1fr}.dlg .panel{padding:18px 14px 60px}}
+@media(prefers-reduced-motion:reduce){.lc,.hero h1 em,.dlg .panel{animation:none;opacity:1;transform:none}.hero h1 em{background-size:100% 100%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="BriefReady home"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 57 17v30L32 61 7 47V17z" fill="#0f0e0c" stroke="#ffe45c" stroke-width="4"/><path d="M36 12 22 36h10l-4 16 16-26H34z" fill="#ffe45c"/></svg><span class="notranslate">Brief<span style="color:var(--c)">Ready</span></span></a>
+  <nav aria-label="Main"><a href="console.html">Command centre</a><a href="market.html" aria-current="page">Marketplace</a><a href="#" id="profLink">My profile</a><span id="who" class="mono dim" style="font-size:12px"></span></nav>
+</header>
+<main>
+  <section class="hero">
+    <p class="kicker">Marketplace · every post is brief-checked</p>
+    <h1>Projects with the <em>questions already asked.</em></h1>
+    <p class="lede">Clients post what they need. Before it goes live, BriefReady shows what is still missing — so freelancers quote on facts, not guesses. Apply with a proposal and your questions, then talk privately.</p>
+    <div class="how" aria-label="How it works">
+      <div><i>01</i><b>Post a project</b><small>Paste the request like you would on WhatsApp.</small></div>
+      <div><i>02</i><b>See what is missing</b><small>Clarity score and the questions freelancers will ask.</small></div>
+      <div><i>03</i><b>Freelancers apply</b><small>Proposal, price, time and their questions.</small></div>
+      <div><i>04</i><b>Accept → brief</b><small>The project lands in their command centre as a brief.</small></div>
+    </div>
+  </section>
+  <div class="mtabs" role="tablist" id="tabs"></div>
+  <section id="view" aria-live="polite"></section>
+</main>
+<script src="assets/js/i18n.js?v=29"></script>
+<script src="assets/js/engine.js?v=29"></script>
+<script src="assets/js/tx.js?v=29"></script>
+<script src="assets/js/fx.js?v=29"></script>
+<script src="assets/js/market.js?v=29"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BriefReady · AI transparency</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%2305030c' stroke='%239b4dff' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%2322e5ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/css/common.css?v=29">
+<style>
+body{background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 55%)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,14px);border-bottom:1px solid var(--line)}
+.top a{color:var(--ink);text-decoration:none;font:700 20px var(--disp)}
+.top nav{display:flex;gap:16px;flex-wrap:wrap}.top nav a{font:12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}.top nav a[aria-current]{color:var(--c2)}
+main{max-width:760px;margin:0 auto;padding:40px 18px 80px}
+h1{font:700 clamp(32px,5vw,48px)/1.08 var(--disp);margin:.2em 0 .2em}
+.meta{font:12px var(--mono);color:var(--dim);letter-spacing:.06em}
+h2{font:700 21px/1.25 var(--disp);margin:2em 0 .5em;color:var(--c2)}
+.sum{border-left-color:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.tile{border:1px solid var(--line2);background:#171512;padding:14px 16px}
+.tile b{display:block;font:700 26px var(--disp);font-variant-numeric:tabular-nums}
+.tile span{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--mute)}.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.rows{list-style:none;padding:0;margin:10px 0}.rows li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15.5px}.rows li em{font-style:normal;font:13px var(--mono);color:var(--dim)}
+p,li{font-size:16.5px;line-height:1.7;color:#ddd6f7}
+li{margin:.3em 0}
+.sum{border:1px solid #22e5ff55;border-left:4px solid var(--c);background:#22e5ff0d;padding:14px 18px;margin:22px 0}
+.sum p{margin:.2em 0}
+footer{max-width:760px;margin:0 auto;padding:0 18px 40px;font:12px var(--mono);color:var(--mute)}
+a{color:var(--c2)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14120f">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</head>
+<body>
+<header class="top"><a href="index.html"><span translate="no" class="notranslate">Brief<span class="grad">Ready</span></span></a>
+<nav aria-label="Trust and legal"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refund.html">Refunds</a><a href="ai.html" aria-current="page">AI transparency</a><a href="security.html">Security</a><a href="status.html">Status</a><a href="index.html">Home</a></nav></header>
+<main>
+<p class="kicker">Trust · how decisions are made</p>
+<h1>AI transparency</h1>
+<p class="meta">Last updated 8 December 2026 · Applies to briefready-two.vercel.app</p>
+<div class="sum"><p><b>In short:</b> BriefReady's labels come from published rules, not from a language model. AI is optional, only suggests, and can never put a word in the brief that the client did not write.</p></div>
+<h2>1. What decides the labels</h2><p>Every request is read by a rules engine that runs in your browser: about 600 vague words and 70 hedges, unit and date readers for 11 languages, and checks for 14 project decisions. The same request always gets the same labels. You can open any line and see the rule and the quote behind it ("Why this label").</p>
+<h2>2. Where AI is used, when it is switched on</h2><ul><li><b>Second opinion</b> on a brief: an AI may propose a missing detail, but only by quoting the client's exact words. A proposal that does not match the request word for word is blocked and shown to you as blocked.</li><li><b>CLARA, the assistant</b>: facts (what is missing, the quote, the deadline) come from the app's own results first. AI only helps with wording, and a reply whose numbers differ from the app's is rejected.</li><li><b>Voice notes</b> can be turned into text by a speech model.</li></ul><p>Providers, in order: Google Gemini, then Groq, then OpenRouter, each only if its key is set. The Status page shows which are on.</p>
+<h2>3. What AI never does here</h2><ul><li>It never confirms a requirement on its own — only a client's words or your edit can.</li><li>It never sets prices, deadlines or scores.</li><li>It never signs, approves or pays.</li><li>It is never sent your account details; only the request text and the brief you are working on.</li></ul>
+<h2>4. Measured, in public</h2><p>The Test lab runs 148 hand-labelled client messages in 11 languages live in your browser, plus two batches labelled before the engine saw them, and shows where it is wrong. The tests were also used to improve the rules; the unseen batches are reported separately for that reason.</p>
+<h2>5. Known limits</h2><ul><li>Seven of the nine Indian languages have a smaller vocabulary and only 6–8 test messages each.</li><li>Odia and Urdu are detected, but their words are not understood yet.</li><li>Sarcasm, images inside chats and very long threads are not understood.</li></ul>
+</main>
+
+<footer>BriefReady is built by Team Table For Two (Aaradhya Jain and Aaditya Kore). Questions about this page: <a href="mailto:aarusjain07@gmail.com">aarusjain07@gmail.com</a>.</footer>
+</body>
+</html>

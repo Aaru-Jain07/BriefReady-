@@ -118,7 +118,7 @@
   }
   function enter(sess) {
     store.set('session', sess); S.done = 1; cards.forEach(c => c.stamp = { kind: 'c', t: 0 }); SFX.chord([0, 2, 4]);
-    setTimeout(() => { location.href = 'console.html' + (sess.demo ? '#guide' : sess.isNew ? '#welcome' : ''); }, RM ? 50 : 900);
+    setTimeout(() => { const nx = new URLSearchParams(location.search).get('next'); location.href = nx && /^(market|profile|console)\.html([?#][\w=&#-]*)?$/.test(nx) ? nx : 'console.html' + (sess.demo ? '#guide' : sess.isNew ? '#welcome' : ''); }, RM ? 50 : 900);
   }
   function strength(pw) { let s = 0; if (pw.length >= 8) s++; if (pw.length >= 12) s++; if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++; if (/\d/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++; return s / 5; }
   function field(id, labelKey, type, extra) {

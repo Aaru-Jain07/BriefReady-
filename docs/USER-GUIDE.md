@@ -346,6 +346,70 @@ Bring in a real conversation instead of copying it by hand.
 - For a WhatsApp export, timestamps are removed and only the client's messages are kept (yours are dropped); the client's name is filled in.
 - For an email, the subject and body are kept and HTML is stripped.
 
+### ⇄ Marketplace — brief-checked projects
+
+Clients post a project; BriefReady shows what is missing before it goes live, so freelancers quote on facts.
+
+**How to use it**
+
+1. Open the Marketplace (account menu, command palette, or the link in the landing footer).
+2. Post a project: write it like a WhatsApp message. The brief check beside the form shows the clarity score and the questions freelancers will ask, live, before you post.
+3. Browse: every card shows clarity, budget, deadline, skills and how many details are still missing. Open one to see the request with stated words in green and vague words in amber.
+4. Apply with a proposal, your price and time; the questions BriefReady suggests are ticked for you.
+5. The client shortlists, asks for changes, accepts or declines. Each application has a private chat (updates every 5 seconds).
+6. Accept turns the project into a brief in the freelancer's command centre, ready for questions, quote and sign-off.
+
+**How it works**
+
+- The same rules engine scores the post on the server and in the browser; nothing is invented.
+- Only the client and that applicant can see an application and its chat. One application per person per project; a declined or accepted application cannot be reopened.
+- A freelancer's profile is shown to the client only when the freelancer made it public.
+
+### ☺ Your freelancer profile
+
+A shareable page for clients: what you do, your skills and links, and real numbers from your work.
+
+**How to use it**
+
+1. Account menu → "☺ My profile" (or the command palette).
+2. Fill in headline, role, skills, availability, location, rate, about you and up to 12 portfolio links.
+3. Switch "Public profile" on and pick an address — your page is profile.html?u=your-name.
+
+**How it works**
+
+- Private by default. Stats (briefs written, signed, average clarity, client sign-offs) are counted from your briefs and cannot be typed in. No star ratings.
+- Only http and https links are accepted; links are not verified — clients open them to judge the work.
+
+### 👥 Team members and roles
+
+Work on briefs together as a studio or agency.
+
+**How to use it**
+
+1. Account menu → "👥 Team" → Create a team.
+2. Create an invite link as Editor (can change team briefs) or Viewer (read only). Send the link; it works once and expires in 7 days. With email set up, it can be emailed for you.
+3. Teammates' briefs appear under "Team briefs" in the sidebar with who last edited them.
+4. The owner can change roles or remove people; anyone can leave. The Activity list shows who changed what.
+
+**How it works**
+
+- The server checks the role on every change — a viewer's edits are never saved, even if the screen allowed typing.
+- A team brief is saved back to its owner's copy; signatures and client links stay with the owner.
+
+### ✓ Trust pages — AI transparency, security, status
+
+Plain-language pages that explain how decisions are made and show the system's live state.
+
+**How to use it**
+
+1. AI transparency: what the rules engine decides, where AI is used (only when switched on) and what it can never do.
+2. Security: how passwords, sessions, client links, teams and the marketplace are protected.
+3. Status: live check of the server, storage, AI, email, payments and SMS — and the engine's benchmark run on your device.
+
+**How it works**
+
+- All linked from the landing page footer and from each other.
+
 ### ▦ Pipeline board — every brief by stage
 
 One screen that shows where every project stands, from first message to delivered.

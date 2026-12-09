@@ -18,8 +18,9 @@ const PORT = +env('PORT') || 8787, BASE = env('PUBLIC_URL') || (env('VERCEL_PROJ
 // ---------- tiny JSON database (atomic writes) ----------
 fs.mkdirSync(DATA, { recursive: true });
 const DBF = path.join(DATA, 'db.json');
-let db = { users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {} };
-try { db = Object.assign(db, JSON.parse(fs.readFileSync(DBF, 'utf8'))); } catch (e) {}
+let db = { users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {}, teams: {}, profiles: {}, market: { listings: {}, apps: {} } };
+const fill = () => { db.teams = db.teams || {}; db.profiles = db.profiles || {}; db.market = db.market || {}; db.market.listings = db.market.listings || {}; db.market.apps = db.market.apps || {}; };
+try { db = Object.assign(db, JSON.parse(fs.readFileSync(DBF, 'utf8'))); } catch (e) {} fill();
 let saveT = null, dirty = false;
 function writeFile() { try { const tmp = DBF + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db)); fs.renameSync(tmp, DBF); } catch (e) { console.error('save failed', e.message); } }
 function save() { dirty = true; if (ON_VERCEL) return writeFile(); clearTimeout(saveT); saveT = setTimeout(writeFile, 120); }
@@ -27,7 +28,7 @@ function save() { dirty = true; if (ON_VERCEL) return writeFile(); clearTimeout(
 const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim(), KV_TOK = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim(), KV_KEY = 'briefready:db';
 async function kv(cmd) { const r = await fetch(KV_URL, { method: 'POST', headers: { authorization: 'Bearer ' + KV_TOK, 'content-type': 'application/json' }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(8000) }); const j = await r.json(); if (j.error) throw new Error(j.error); return j.result; }
 let kvOk = false;   // never write the shared store unless this instance has read it first (a failed read must not overwrite everyone's data)
-async function loadShared() { if (!KV_URL) return; try { const t = await kv(['GET', KV_KEY]); kvOk = true; if (t) db = Object.assign({ users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {} }, JSON.parse(t)); } catch (e) { kvOk = false; console.error('shared store read failed', e.message); } }
+async function loadShared() { if (!KV_URL) return; try { const t = await kv(['GET', KV_KEY]); kvOk = true; if (t) db = Object.assign({ users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {} }, JSON.parse(t)); fill(); } catch (e) { kvOk = false; console.error('shared store read failed', e.message); } }
 async function flushShared() { if (!KV_URL || !dirty || !kvOk) return; dirty = false; try { await kv(['SET', KV_KEY, JSON.stringify(db)]); } catch (e) { dirty = true; console.error('shared store write failed', e.message); } }
 
 // attachments live outside the main record (Upstash key per file, or a file on disk), 30 days
@@ -219,7 +220,7 @@ async function api(req, res, url) {
   const user = userOf(req, url.searchParams);
   const need = () => { if (!user) { send(res, 401, { error: 'Sign in again' }); return false; } return true; };
   if (p === 'health') return send(res, 200, { app: 'briefready', ok: true, time: new Date().toISOString(), store: KV_URL ? (kvOk ? 'shared (Upstash) · connected' : 'shared (Upstash) · NOT reachable') : ON_VERCEL ? 'temporary — connect Upstash in Vercel so accounts and client links persist' : 'disk' });
-  if (p === 'config') return send(res, 200, { providers: { google: oauthOn('google'), microsoft: oauthOn('microsoft'), github: oauthOn('github'), apple: false }, llm: activeProviders().map(x => x.id).join(' → ') || null, push: true, vapidPublicKey: vapid.pub, email: smtpConfigured(), webhook: !!env('WEBHOOK_URL'), sms: !!env('TWILIO_SID') });
+  if (p === 'config') return send(res, 200, { providers: { google: oauthOn('google'), microsoft: oauthOn('microsoft'), github: oauthOn('github'), apple: false }, llm: activeProviders().map(x => x.id).join(' → ') || null, push: true, vapidPublicKey: vapid.pub, email: smtpConfigured(), webhook: !!env('WEBHOOK_URL'), sms: !!env('TWILIO_SID'), payments: !!env('RAZORPAY_KEY_ID') });
 
   // --- auth ---
   if (p.startsWith('auth/') && p !== 'auth/demo' && m === 'POST' && limited('auth' + ip, 30, 600e3)) return send(res, 429, { error: 'Too many attempts. Wait a few minutes.' });
@@ -244,6 +245,7 @@ async function api(req, res, url) {
     if (user.demo || user.demoCopy) return send(res, 400, { error: 'The demo account resets itself; it cannot be deleted.' });
     for (const [t, P] of Object.entries(db.portals)) if (P.uid === user.id) { for (const f of P.files || []) { try { if (KV_URL) await kv(['DEL', 'briefready:file:' + f.id]); else fs.unlinkSync(path.join(FILES, f.id)); } catch (e) {} } delete db.portals[t]; }
     for (const k of Object.keys(db.sessions)) if (db.sessions[k].uid === user.id) delete db.sessions[k];
+    leaveTeam(user); delete db.profiles[user.id]; for (const L of Object.values(db.market.listings)) if (L.uid === user.id) { for (const [aid, A] of Object.entries(db.market.apps)) if (A.lid === L.id) delete db.market.apps[aid]; delete db.market.listings[L.id]; } for (const [aid, A] of Object.entries(db.market.apps)) if (A.uid === user.id) delete db.market.apps[aid];
     delete db.briefs[user.id]; delete db.places[user.id]; delete db.subs[user.id]; delete db.byEmail[user.email]; delete db.users[user.id];
     db.outbox = (db.outbox || []).filter(j => !(j.evt && j.evt.uid === user.id)); save(); return send(res, 200, { ok: true }); }
   if (p === 'auth/forgot' && m === 'POST') {
@@ -265,7 +267,7 @@ async function api(req, res, url) {
     if (dirty) save();
     return send(res, 200, { briefs: Object.values(mine).sort((a, b) => b.updated - a.updated) }); }
   const bm = p.match(/^briefs\/([\w-]{4,40})$/);
-  if (bm && m === 'PUT') { if (!need()) return; const b = await body(req); b.id = bm[1]; b.updated = Date.now(); (db.briefs[user.id] = db.briefs[user.id] || {})[b.id] = b; save(); return send(res, 200, { ok: true }); }
+  if (bm && m === 'PUT') { if (!need()) return; const b = await body(req); b.id = bm[1]; b.updated = Date.now(); const had = (db.briefs[user.id] || {})[b.id]; (db.briefs[user.id] = db.briefs[user.id] || {})[b.id] = b; teamLog(user, had ? 'edited' : 'created', user.id, b); save(); return send(res, 200, { ok: true }); }
   if (bm && m === 'DELETE') { if (!need()) return; delete (db.briefs[user.id] || {})[bm[1]]; save(); return send(res, 200, { ok: true }); }
   if (p === 'places') { if (!need()) return; if (m === 'POST') { const b = await body(req); const pl = { name: String(b.name).slice(0, 80), cc: String(b.cc || '—').slice(0, 3), lat: +b.lat || 0, lon: +b.lon || 0, tz: String(b.tz || 'UTC'), cont: String(b.cont || 'Asia'), approx: !!b.approx }; db.places[user.id] = (db.places[user.id] || []).filter(x => x.name !== pl.name).concat([pl]).slice(-100); save(); } return send(res, 200, { places: db.places[user.id] || [] }); }
 
@@ -290,6 +292,87 @@ async function api(req, res, url) {
   if (p === 'geo/land') { try { const t = await landJson(); res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' }); return res.end(t); } catch (e) { return send(res, 503, { error: 'coastlines unreachable' }); } }
 
   // --- client portal: the client's side of the workspace (answers, line-by-line review, change requests, shared status) ---
+  // ================= freelancer profile: private until switched on; stats are counted, never typed in =================
+  if (p === 'profile/me') { if (!need()) return;
+    if (m === 'GET') return send(res, 200, { profile: db.profiles[user.id] || { public: false, slug: '', headline: '', role: '', skills: [], availability: '', location: '', bio: '', links: {}, portfolio: [] }, stats: profStats(user.id) });
+    if (m === 'PUT') { const b = await body(req), url = u => { u = String(u || '').trim().slice(0, 300); return /^https?:\/\/[^\s<>"]+$/i.test(u) ? u : ''; };
+      const slug = String(b.slug || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
+      if (b.public && slug.length < 3) return send(res, 400, { error: 'Pick a profile address of at least 3 letters or numbers.' });
+      if (slug && Object.entries(db.profiles).some(([id, P]) => id !== user.id && P.slug === slug)) return send(res, 409, { error: 'That profile address is taken.' });
+      const t = (v, n) => String(v || '').replace(/[<>]/g, '').trim().slice(0, n);
+      db.profiles[user.id] = { public: !!b.public, slug, headline: t(b.headline, 120), role: t(b.role, 60), skills: (Array.isArray(b.skills) ? b.skills : String(b.skills || '').split(',')).map(x => t(x, 30)).filter(Boolean).slice(0, 20), availability: t(b.availability, 40), location: t(b.location, 60), bio: t(b.bio, 800), rate: t(b.rate, 40),
+        links: { linkedin: url((b.links || {}).linkedin), github: url((b.links || {}).github), instagram: url((b.links || {}).instagram), site: url((b.links || {}).site) }, portfolio: (b.portfolio || []).map(url).filter(Boolean).slice(0, 12), updated: Date.now() };
+      save(); return send(res, 200, { profile: db.profiles[user.id] }); } }
+  const prm = p.match(/^profile\/u\/([a-z0-9-]{3,30})$/);
+  if (prm) { const e = Object.entries(db.profiles).find(([, P]) => P.slug === prm[1] && P.public); if (!e) return send(res, 404, { error: 'This profile is private or does not exist.' });
+    const u = db.users[e[0]]; return send(res, 200, { profile: Object.assign({}, e[1], { name: u ? u.name : '' }), stats: profStats(e[0]) }); }
+
+  // ================= team: one workspace, three roles (owner · editor · viewer), invite links, shared briefs, activity =================
+  if (p.startsWith('team')) { if (!need()) return; const T = user.team && db.teams[user.team], role = T && T.members[user.id] && T.members[user.id].role;
+    const view = () => ({ team: T ? { id: T.id, name: T.name, owner: T.owner, members: Object.entries(T.members).map(([id, x]) => ({ id, role: x.role, joined: x.joined, name: (db.users[id] || {}).name || '—', email: (db.users[id] || {}).email || '' })), invites: role === 'owner' ? Object.values(T.invites || {}).filter(i => i.exp > Date.now()).map(i => ({ role: i.role, exp: i.exp, id: i.id })) : [] } : null, role: role || null });
+    if (p === 'team' && m === 'GET') return send(res, 200, view());
+    if (p === 'team' && m === 'POST') { if (T) return send(res, 400, { error: 'You are already in a team. Leave it first.' }); const b = await body(req); const id = crypto.randomBytes(8).toString('hex');
+      db.teams[id] = { id, name: String(b.name || (user.name + "'s team")).replace(/[<>]/g, '').slice(0, 60), owner: user.id, members: { [user.id]: { role: 'owner', joined: Date.now() } }, invites: {}, log: [] }; user.team = id; save(); return send(res, 200, { ok: true, id }); }
+    if (p === 'team/join' && m === 'POST') { const b = await body(req); const h = sha(String(b.token || '')); const team = Object.values(db.teams).find(x => x.invites && x.invites[h]); const inv = team && team.invites[h];
+      if (!inv || inv.exp < Date.now()) return send(res, 404, { error: 'This invite link has expired or was already used.' });
+      if (T && T.id !== team.id) return send(res, 400, { error: 'Leave your current team before joining another.' });
+      team.members[user.id] = { role: inv.role, joined: Date.now() }; delete team.invites[h]; user.team = team.id; logT(team, user, 'joined as ' + inv.role); save(); return send(res, 200, { ok: true, team: team.name, role: inv.role }); }
+    if (!T) return send(res, 404, { error: 'You are not in a team yet.' });
+    if (p === 'team/invite' && m === 'POST') { if (role !== 'owner') return send(res, 403, { error: 'Only the team owner can invite.' }); const b = await body(req); const r = ['editor', 'viewer'].includes(b.role) ? b.role : 'viewer';
+      const tok = crypto.randomBytes(18).toString('base64url'), id = crypto.randomBytes(4).toString('hex'); T.invites[sha(tok)] = { id, role: r, exp: Date.now() + 7 * 864e5, by: user.id }; save();
+      const em = String(b.email || '').trim().toLowerCase(); let emailed = false; if (em && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) && process.env.SMTP_HOST && typeof sendMail === 'function') { try { await sendMail(em, user.name + ' invited you to ' + T.name + ' on BriefReady', 'Join as ' + r + ': ' + (b.origin || '') + '/console.html?join=' + tok + '\nThe link works once and expires in 7 days.'); emailed = true; } catch (e) {} }
+      return send(res, 200, { token: tok, role: r, exp: Date.now() + 7 * 864e5, emailed }); }
+    if (p === 'team/role' && m === 'POST') { if (role !== 'owner') return send(res, 403, { error: 'Only the team owner can change roles.' }); const b = await body(req); const mm = T.members[b.uid];
+      if (!mm || b.uid === T.owner || !['editor', 'viewer'].includes(b.role)) return send(res, 400, { error: 'That role change is not allowed.' }); mm.role = b.role; logT(T, user, 'made ' + ((db.users[b.uid] || {}).name || 'a member') + ' ' + b.role); save(); return send(res, 200, view()); }
+    if (p === 'team/remove' && m === 'POST') { const b = await body(req); const target = b.uid || user.id; if (target !== user.id && role !== 'owner') return send(res, 403, { error: 'Only the owner can remove people.' });
+      if (target === T.owner) { if (target !== user.id) return send(res, 400, { error: 'The owner cannot be removed.' }); for (const id of Object.keys(T.members)) if (db.users[id]) delete db.users[id].team; delete db.teams[T.id]; save(); return send(res, 200, { ok: true, closed: true }); }
+      delete T.members[target]; if (db.users[target]) delete db.users[target].team; logT(T, user, target === user.id ? 'left the team' : 'removed ' + ((db.users[target] || {}).name || 'a member')); save(); return send(res, 200, { ok: true }); }
+    if (p === 'team/briefs' && m === 'GET') { const out = []; for (const id of Object.keys(T.members)) if (id !== user.id) for (const b of Object.values(db.briefs[id] || {})) out.push(Object.assign({}, b, { _owner: id, _ownerName: (db.users[id] || {}).name || '—' }));
+      return send(res, 200, { briefs: out.sort((a, b) => b.updated - a.updated), role }); }
+    const tb = p.match(/^team\/briefs\/([\w-]{4,40})\/([\w-]{4,40})$/);
+    if (tb && m === 'PUT') { if (role === 'viewer') return send(res, 403, { error: 'Viewers can read team briefs but not change them.' }); if (!T.members[tb[1]]) return send(res, 404, { error: 'Not a member of your team.' });
+      const store = db.briefs[tb[1]] || {}; if (!store[tb[2]]) return send(res, 404, { error: 'Brief not found.' }); const b = await body(req); delete b._owner; delete b._ownerName; b.id = tb[2]; b.updated = Date.now(); b.lastEditBy = user.name; store[tb[2]] = b; teamLog(user, 'edited', tb[1], b); save(); return send(res, 200, { ok: true }); }
+    if (p === 'team/log' && m === 'GET') return send(res, 200, { log: (T.log || []).slice(-80).reverse() });
+  }
+
+  // ================= marketplace: clients post a project; BriefReady checks the post before it goes live =================
+  if (p === 'market' || p.startsWith('market/')) {
+    const M = db.market, nm = id => ((db.users[id] || {}).name || 'Member').split(' ')[0];
+    const card = (L, mine) => ({ id: L.id, title: L.title, request: L.request, budget: L.budget, deadline: L.deadline, skills: L.skills, type: L.type, status: L.status, created: L.created, clarity: L.clarity, missing: L.missing, questions: L.questions, by: nm(L.uid), mine: !!mine, apps: Object.values(M.apps).filter(A => A.lid === L.id).length });
+    if (p === 'market' && m === 'GET') { const q = String(url.searchParams.get('q') || '').toLowerCase().slice(0, 60);
+      return send(res, 200, { listings: Object.values(M.listings).filter(L => L.status === 'open' || (user && L.uid === user.id)).filter(L => !q || (L.title + ' ' + L.request + ' ' + L.skills.join(' ')).toLowerCase().includes(q)).sort((a, b) => b.created - a.created).slice(0, 100).map(L => card(L, user && L.uid === user.id)) }); }
+    if (!need()) return;
+    const clean = b => { const t = (v, n) => String(v || '').replace(/[<>]/g, '').trim().slice(0, n); const r = E.analyze(t(b.request, 4000));
+      return { title: t(b.title, 90), request: t(b.request, 4000), budget: t(b.budget, 40), deadline: t(b.deadline, 40), type: t(b.type, 40), skills: (Array.isArray(b.skills) ? b.skills : String(b.skills || '').split(',')).map(x => t(x, 30)).filter(Boolean).slice(0, 10), clarity: r.scores.clarity, missing: E.SLOTS.filter(s => r.slotStatus[s.id] === 'missing').map(s => s.label).slice(0, 8), questions: r.questions.slice(0, 5).map(q => q.q) }; };
+    if (p === 'market' && m === 'POST') { if (limited('mk' + user.id, 10, 3600e3)) return send(res, 429, { error: 'Too many posts this hour.' }); const b = await body(req); const c = clean(b); if (c.title.length < 4 || c.request.length < 20) return send(res, 400, { error: 'Add a title and describe the project (at least 20 characters).' });
+      const id = crypto.randomBytes(6).toString('hex'); M.listings[id] = Object.assign(c, { id, uid: user.id, status: 'open', created: Date.now() }); save(); return send(res, 200, { listing: card(M.listings[id], true) }); }
+    if (p === 'market/mine' && m === 'GET') return send(res, 200, { listings: Object.values(M.listings).filter(L => L.uid === user.id).map(L => card(L, true)), applications: Object.values(M.apps).filter(A => A.uid === user.id).map(A => ({ id: A.id, status: A.status, created: A.created, listing: M.listings[A.lid] ? card(M.listings[A.lid]) : null, unread: (A.msgs || []).filter(x => x.from !== user.id && x.at > (A.readA || 0)).length })) });
+    const lm = p.match(/^market\/([a-f0-9]{12})$/);
+    if (lm) { const L = M.listings[lm[1]]; if (!L) return send(res, 404, { error: 'Listing not found.' }); const own = L.uid === user.id;
+      if (m === 'GET') { const apps = Object.values(M.apps).filter(A => A.lid === L.id && (own || A.uid === user.id)).map(A => { const P = db.profiles[A.uid];
+          return { id: A.id, status: A.status, created: A.created, proposal: A.proposal, price: A.price, days: A.days, questions: A.questions, name: (db.users[A.uid] || {}).name || '—', mine: A.uid === user.id, profile: P && P.public ? { slug: P.slug, headline: P.headline, skills: P.skills } : null, history: A.history || [], unread: (A.msgs || []).filter(x => x.from !== user.id && x.at > ((own ? A.readO : A.readA) || 0)).length }; });
+        return send(res, 200, { listing: card(L, own), apps }); }
+      if (m === 'PUT') { if (!own) return send(res, 403, { error: 'Only the person who posted this can edit it.' }); const b = await body(req); if (b.status) L.status = b.status === 'closed' ? 'closed' : 'open'; else Object.assign(L, clean(b)); L.updated = Date.now(); save(); return send(res, 200, { listing: card(L, true) }); } }
+    const am = p.match(/^market\/([a-f0-9]{12})\/apply$/);
+    if (am && m === 'POST') { const L = M.listings[am[1]]; if (!L || L.status !== 'open') return send(res, 404, { error: 'This project is not taking applications.' }); if (L.uid === user.id) return send(res, 400, { error: 'You cannot apply to your own project.' });
+      if (Object.values(M.apps).some(A => A.lid === L.id && A.uid === user.id)) return send(res, 409, { error: 'You already applied to this project.' }); const b = await body(req); const prop = String(b.proposal || '').replace(/[<>]/g, '').trim().slice(0, 3000); if (prop.length < 20) return send(res, 400, { error: 'Write a short proposal (at least 20 characters).' });
+      const id = crypto.randomBytes(6).toString('hex'); M.apps[id] = { id, lid: L.id, uid: user.id, proposal: prop, price: String(b.price || '').slice(0, 40), days: String(b.days || '').slice(0, 20), questions: (b.questions || []).map(q => String(q).replace(/[<>]/g, '').slice(0, 300)).slice(0, 8), status: 'pending', created: Date.now(), history: [{ at: Date.now(), status: 'pending' }], msgs: [] };
+      enqueue(L.uid, 'New application', nm(user.id) + ' applied to “' + L.title + '”'); save(); return send(res, 200, { ok: true, id }); }
+    const sm = p.match(/^market\/app\/([a-f0-9]{12})\/(status|msgs)$/);
+    if (sm) { const A = M.apps[sm[1]], L = A && M.listings[A.lid]; if (!A || !L || (L.uid !== user.id && A.uid !== user.id)) return send(res, 404, { error: 'Application not found.' }); const own = L.uid === user.id;
+      if (sm[2] === 'status' && m === 'POST') { if (!own) return send(res, 403, { error: 'Only the client decides.' }); const b = await body(req); const st = b.status;
+        const ok = { pending: ['shortlisted', 'changes', 'accepted', 'declined'], shortlisted: ['changes', 'accepted', 'declined'], changes: ['shortlisted', 'accepted', 'declined'] }[A.status] || [];
+        if (!ok.includes(st)) return send(res, 400, { error: 'A ' + A.status + ' application cannot become ' + st + '.' });
+        A.status = st; A.history.push({ at: Date.now(), status: st, note: String(b.note || '').slice(0, 300) });
+        let brief = null; if (st === 'accepted') { const id = 'mk' + A.id; (db.briefs[A.uid] = db.briefs[A.uid] || {})[id] = { id, title: L.title, original: L.request, answers: '', client: { name: (db.users[L.uid] || {}).name || '', city: '' }, updated: Date.now(), versions: [], fromMarket: L.id }; brief = id; }
+        enqueue(A.uid, 'Application ' + st, '“' + L.title + '”: ' + st + (st === 'accepted' ? ' — the brief is ready in your command centre' : '')); save(); return send(res, 200, { ok: true, status: st, brief }); }
+      if (sm[2] === 'msgs') { if (m === 'POST') { if (limited('mm' + user.id, 60, 600e3)) return send(res, 429, { error: 'Slow down a little.' }); const b = await body(req); const t = String(b.text || '').replace(/[<>]/g, '').trim().slice(0, 1500); if (!t) return send(res, 400, { error: 'Empty message.' });
+          A.msgs.push({ at: Date.now(), from: user.id, text: t }); if (A.msgs.length > 300) A.msgs.shift(); enqueue(own ? A.uid : L.uid, 'New message', nm(user.id) + ': ' + t.slice(0, 80)); }
+        if (own) A.readO = Date.now(); else A.readA = Date.now(); save();
+        return send(res, 200, { msgs: A.msgs.map(x => ({ at: x.at, mine: x.from === user.id, name: nm(x.from), text: x.text })), status: A.status, title: L.title }); } }
+    return send(res, 404, { error: 'Not found' });
+  }
+
   if (p === 'portal' && m === 'POST') { if (!need()) return; const b = await body(req); const tok = crypto.randomBytes(16).toString('hex');
     db.portals[tok] = { uid: user.id, briefId: String(b.briefId || ''), title: String(b.title || 'Your project').slice(0, 120), client: String(b.client || '').slice(0, 60), questions: (b.questions || []).map(q => String(q).slice(0, 300)).slice(0, 15), lang: String(b.lang || 'en').slice(0, 5),
       lines: cleanLines(b.lines), pay: cleanPay(b.pay), created: Date.now(), answers: [], at: 0, opened: 0, reviews: {}, reviewAt: 0, changes: [], stage: '', events: [], thread: [], files: [], payments: {} }; save(); return send(res, 200, { token: tok }); }
@@ -371,6 +454,12 @@ function serveStatic(req, res, url) {
   });
 }
 
+function profStats(uid) { const bs = Object.values(db.briefs[uid] || {}).filter(b => String(b.original || '').trim()); const cl = bs.map(b => (b.versions && b.versions.length ? b.versions[b.versions.length - 1].clarity : null)).filter(x => x != null);
+  const u = db.users[uid] || {}; return { briefs: bs.length, signed: bs.filter(b => b.signed).length, avgClarity: cl.length ? Math.round(cl.reduce((a, b) => a + b, 0) / cl.length) : null, since: u.created || null, clientsSigned: Object.values(db.portals).filter(P => P.uid === uid && P.signed && !P.signed.stale).length }; }
+function logT(T, user, act, brief) { T.log = T.log || []; T.log.push({ at: Date.now(), who: user.name, act, brief: brief || '' }); if (T.log.length > 400) T.log.splice(0, T.log.length - 400); }
+function teamLog(user, act, ownerId, b) { const T = user.team && db.teams[user.team]; if (!T || /^Demo \d/.test(b.title || '')) return;   // the seeded demo projects are not team activity
+  logT(T, user, act + (ownerId !== user.id ? ' ' + (((db.users[ownerId] || {}).name || '').split(' ')[0] + '’s') : '') + ' brief', b.title || 'Untitled'); }
+function leaveTeam(user) { const T = user.team && db.teams[user.team]; if (!T) return; if (T.owner === user.id) { for (const id of Object.keys(T.members)) if (db.users[id]) delete db.users[id].team; delete db.teams[T.id]; } else { delete T.members[user.id]; logT(T, user, 'left the team'); } delete user.team; }
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   try {

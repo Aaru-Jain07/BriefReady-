@@ -1,8 +1,8 @@
 /* BriefReady service worker — offline app shell + web-push alerts (brief signed, answers changed, deadline risk).
  * Versioned assets (?v=) are immutable: cache-first. Pages: network-first, cached copy when offline.
  * The API, other sites and anything that is not a GET are never cached. */
-const CACHE = 'briefready-v28';
-const SHELL = ['./', 'index.html', 'console.html', 'signin.html', 'guide.html', 'client.html', 'privacy.html', 'terms.html', 'refund.html', 'manifest.webmanifest', 'assets/icons/icon-192.png'];
+const CACHE = 'briefready-v29';
+const SHELL = ['./', 'index.html', 'console.html', 'signin.html', 'guide.html', 'client.html', 'market.html', 'profile.html', 'privacy.html', 'terms.html', 'refund.html', 'ai.html', 'security.html', 'status.html', 'manifest.webmanifest', 'assets/icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('briefready-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
