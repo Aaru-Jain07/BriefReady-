@@ -1,0 +1,11 @@
+# secrets: keys live in Vercel, or in a local .env that is never committed
+.env
+.env.*
+!.env.example
+
+# local server data (accounts, briefs, client uploads)
+data/
+
+node_modules/
+.vercel/
+.DS_Store
