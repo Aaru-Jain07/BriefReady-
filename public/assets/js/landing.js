@@ -42,13 +42,13 @@
   // the six core features first (what the brief review does), then every extra behind "See all features"
   const F = [
     ['Confirmed · Unclear · Missing', 'Every point is sorted into one of three groups, and each one shows the exact words from the client\'s message.', 0],
-    ['Vague words, highlighted', E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' fuzzy words are watched in 7 languages, like "modern", "ASAP", Hinglish "jaldi", Hindi "सस्ता" or Tamil "சீக்கிரம்", each with a ready question.', 0],
+    ['Vague words, highlighted', E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' fuzzy words are watched in 11 languages, like "modern", "ASAP", Hinglish "jaldi", Hindi "सस्ता" or Tamil "சீக்கிரம்", each with a ready question.', 0],
     ['Editable brief', 'Only what the client actually said is filled in. Everything else says "To be confirmed" until they answer. Click any value to edit.', 0],
     ['Deliverables checklist', 'A to-do list built only from confirmed details. Tick items off as you build them.', 0],
     ['Questions for the client', 'The most important questions first, in a friendly, formal or WhatsApp tone. Edit, then copy or send in one click.', 0],
     ['Nothing is invented', 'Every detail must quote the client word for word. AI guesses that do not are blocked and shown to you.', 0],
     ['Catches contradictions', 'Two budgets, two deadlines, two page counts? Both quotes appear side by side and the question goes first — nothing is silently picked. A later answer updates the value and keeps the old one as history.', 2],
-    ['Understands 5 Indian languages', 'Requests in Hindi, Marathi, Tamil, Bengali and Gujarati are read like English: dates, ₹ हज़ार / ஆயிரம் / হাজার amounts, pages and features. Questions go back in the client\'s own language.', 2],
+    ['Understands 9 Indian languages', 'Requests in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi are read like English: dates, ₹ हज़ार / ஆயிரம் / ಸಾವಿರ / ਹਜ਼ਾਰ amounts, pages and features. Questions go back in the client\'s own language.', 2],
     ['A workspace for the client', 'One link where the client answers (typing, voice or files), checks every line, asks for changes, signs with a fingerprint, pays by UPI and chats with you.', 2],
     ['Clarity score and risks', 'A 0–100 score for how decided the project is, plus scope, timeline and money risk, each explained.', 1],
     ['Client answers loop', 'Paste the client\'s reply and watch Missing turn into Confirmed, with a record of what changed.', 1],
@@ -63,7 +63,7 @@
     ['Extra work check', 'After sign-off, paste a new request and see what is outside the agreed brief, with hours, in a tamper-proof log.', 1],
     ['Alerts', 'Live alerts in the app, notifications on your phone, email and secure links to other apps when a brief changes.', 1],
     ['CLARA assistant', 'A robot helper you can type or talk to in 17 languages. It only answers with the app\'s own numbers.', 1],
-    ['Tested in front of you', E.CORPUS.length + ' hand-labelled requests in 7 languages run live, showing how accurate the engine is — including its first unseen score.', 1],
+    ['Tested in front of you', E.CORPUS.length + ' hand-labelled requests in 11 languages run live, showing how accurate the engine is — including its first unseen score.', 1],
     ['Import chats and emails', 'Drop in a WhatsApp chat export or an email file and the client\'s messages become the request.', 1],
     ['Every word in your language', 'The whole screen switches to any of 17 languages, Urdu right-to-left, while the client\'s own words stay exactly as written.', 1]
   ];
@@ -134,7 +134,7 @@
     ['Do I need AI keys?', 'No. The core engine is deterministic code that runs in your browser. With a free Gemini or Groq key on the server, CLARA can phrase answers more naturally, but a critic blocks any reply containing a number the engine did not compute.'],
     ['What do the scores mean?', 'The clarity score is a weighted share of the 14 decision slots that are confirmed (unclear counts 40%), minus 2 points per vague term (max 20). It is a transparent rule, not a probability.'],
     ['Where is my data kept?', 'Offline, everything stays in your browser. With the server, briefs are stored in your account on that server only. No request text is sent to an AI unless you turn the gateway on.'],
-    ['Which languages work?', 'Client requests are understood in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati — and the questions go back in that language. Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu are detected and their numbers and ₹ amounts read. The interface and CLARA cover 17 languages, Urdu right-to-left.'],
+    ['Which languages work?', 'Client requests are understood in English, Hinglish, Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi — and the questions go back in that language. Odia and Urdu are detected and their numbers and ₹ amounts read. The interface and CLARA cover 17 languages, Urdu right-to-left.'],
     ['What does my client see?', 'One private link, no account needed: the questions (answer by typing, voice or files), every brief line to agree with or question, change requests with an instant hours estimate, a sign-off with a fingerprint, UPI payments, and a chat with you. Your private labels and risk notes are never shown.'],
     ['Who built it?', 'Team Table For Two — Aaradhya Jain and Aaditya Kore — for the BriefReady problem statement.']
   ];

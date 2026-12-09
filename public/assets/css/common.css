@@ -9,7 +9,7 @@
   --p:#9b4dff;--p2:#c084ff;--c:#22e5ff;--c2:#8ff4ff;--bolt:#e6fdff;
   --ok:#2bff9a;--warn:#ffc23d;--bad:#ff3d6e;
   --grad:linear-gradient(100deg,#9b4dff 0%,#c084ff 40%,#22e5ff 100%);
-  --disp:"Space Grotesk",var(--script-font,) system-ui,sans-serif;
+  --disp:"Space Grotesk",var(--script-font,) "Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Gurmukhi",system-ui,sans-serif;
   --mono:"IBM Plex Mono",var(--script-font,) ui-monospace,monospace;
   --ease:cubic-bezier(.22,1,.36,1);--ease2:cubic-bezier(.65,0,.35,1);
   color-scheme:dark;

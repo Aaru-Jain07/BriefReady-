@@ -68,7 +68,7 @@ Paste a client message and get the three-colour review, risk gauges, red flags a
 
 **How it works**
 
-- Vague words ("modern", "ASAP", "सस्ता", "சீக்கிரம்") are matched from a list of 469 vague words and 56 hedges in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati; each one makes its decision Unclear and adds a question.
+- Vague words ("modern", "ASAP", "सस्ता", "சீக்கிரம்") are matched from a list of 587 vague words and 71 hedges in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati; each one makes its decision Unclear and adds a question.
 - Hedges ("maybe", "शायद") downgrade a Confirmed item to Unclear — a maybe is not a commitment.
 - Red flags are risky terms for you (unlimited revisions, payment only after launch, "exposure", equity instead of fee, free sample work, outcome guarantees, big product + small budget, rush, open-ended scope).
 - "Usually needed" items (domain, hosting, SSL, privacy policy, DPDP consent, payment KYC, backups, analytics, accessibility) are suggestions only — they never become Confirmed.
@@ -128,9 +128,9 @@ Catches a client saying two different things — two budgets, two deadlines, two
 - A different value inside the client's answers = an update: the newer one wins and the old one is kept as history.
 - Hosting costs, monthly fees, percentages and ranges are not mistaken for a second budget (0 false alarms on the test set).
 
-### अ Indian-language requests (Hindi, Marathi, Tamil, Bengali, Gujarati)
+### अ Indian-language requests (9 languages)
 
-Requests written in Devanagari, Tamil, Bengali or Gujarati script are understood — and the questions and the client's page go back in that language.
+Requests written in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati or Punjabi are understood — and the questions and the client's page go back in that language.
 
 **How to use it**
 
@@ -142,9 +142,9 @@ Requests written in Devanagari, Tamil, Bengali or Gujarati script are understood
 **How it works**
 
 - Hindi and Marathi: dates ("15 मार्च 2027 तक", "अगले शुक्रवार तक"), amounts ("40 हज़ार", "डेढ़ लाख", "30-40 हज़ार"), Devanagari digits (५), pages ("5 पेजची"), features, who provides content, approver and revisions — with 214 vague words and hedges.
-- Tamil, Bengali and Gujarati: project type, pages, features, dates, amounts (ஆயிரம் / হাজার / હજાર), who provides content and devices — with a smaller vocabulary of 132 vague words and hedges.
+- Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi: project type, pages, features, dates, amounts (ஆயிரம் / వేలు / ಸಾವಿರ / ലക്ഷം / হাজার / હજાર / ਹਜ਼ਾਰ), who provides content and devices — with a smaller vocabulary.
 - Contradictions work in every one of these languages ("budget 40 ஆயிரம்" … "30 ஆயிரம் போதும்").
-- Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu are detected and named honestly; their numbers and ₹ amounts are read, but their words are not understood yet.
+- Odia and Urdu are detected and named honestly; their numbers and ₹ amounts are read, but their words are not understood yet.
 
 ### ⇄ Client workspace — your side
 
@@ -190,7 +190,7 @@ What your client sees when they open the link. No account and no app needed.
 
 **How it works**
 
-- The page is written in English, Hindi, Marathi, Tamil, Bengali or Gujarati (the client can switch language at the top).
+- The page is written in English or any of the 9 Indian languages (the client can switch language at the top).
 - It refreshes itself every 20 seconds, so replies, accepted changes and confirmed payments appear without reloading.
 - The extra-work estimate uses the same engine: named features carry hours; otherwise a page adds about 6 h and anything else about 4 h.
 
@@ -287,7 +287,7 @@ Approve the agreed brief and get a fingerprint that proves later that nothing ch
 
 ### 9 Test lab — proof the engine works
 
-Runs 124 hand-labelled client messages in seven languages (English, Hinglish, Hindi, Marathi, Tamil, Bengali, Gujarati) live in your browser and shows the scores.
+Runs 148 hand-labelled client messages in 11 languages (English, Hinglish and 9 Indian languages) live in your browser and shows the scores.
 
 **How to use it**
 
@@ -346,6 +346,53 @@ Bring in a real conversation instead of copying it by hand.
 - For a WhatsApp export, timestamps are removed and only the client's messages are kept (yours are dropped); the client's name is filled in.
 - For an email, the subject and body are kept and HTML is stripped.
 
+### ▦ Pipeline board — every brief by stage
+
+One screen that shows where every project stands, from first message to delivered.
+
+**How to use it**
+
+1. Press "▦ Board" under "+ New brief" (or the B key, or "Open the pipeline board" in the command palette).
+2. Seven columns: Draft, Questions to ask, Waiting on client, In review, Agreed, In progress, Delivered. Each card shows the client, the date and the clarity score.
+3. The line at the top counts what needs you: briefs waiting on the client, change requests to decide and payments to confirm.
+4. On Agreed and later cards: "Start work →", "Mark delivered →" or "← Reopen" — the client's page shows the new status too.
+5. Click a card to open that brief. Esc closes the board.
+
+**How it works**
+
+- For briefs with a client link the stage comes live from the client workspace (answers, reviews, signature); others are placed from what is in the brief (empty, analysed, signed).
+- Only the stages a freelancer decides (in progress, delivered) can be moved by hand — the rest follow what the client actually did.
+
+### ⇆ Version history — compare two versions
+
+See exactly what changed in the brief between any two moments.
+
+**How to use it**
+
+1. On Client questions, every re-check after the client's answers saves a version (time, what triggered it, clarity).
+2. Open "Compare two versions", pick the older and the newer one.
+3. Each of the 14 decisions shows its status (✓ confirmed, ? unclear, — missing) and value in both versions; changed rows are highlighted, with "n of 14 decisions changed · clarity a → b" on top.
+
+**How it works**
+
+- A version stores a snapshot of every decision when it is made, so later edits cannot rewrite history.
+- Versions made before this feature existed show their status changes only.
+
+### ⤓ Install as an app (works offline)
+
+Put BriefReady on your phone's home screen or your computer like a normal app.
+
+**How to use it**
+
+1. Chrome / Edge on a computer: the install icon in the address bar, or menu → "Install BriefReady".
+2. Android: menu → "Add to Home screen". iPhone: Share → "Add to Home Screen".
+3. Long-press the icon for the "New brief" and "User guide" shortcuts.
+
+**How it works**
+
+- A service worker keeps the app's pages and files on the device, so the console opens and the rules engine runs without internet; briefs saved in your account sync when you are back online.
+- The server (sign-in, client links) is never cached, so nothing private is stored offline beyond what your browser already keeps.
+
 ### ✦ Samples, templates and demos
 
 Ways to start without a real client message.
@@ -355,6 +402,7 @@ Ways to start without a real client message.
 1. Sample chips on the Analyze tab: vague, clear, app, hinglish, हिन्दी, मराठी, two budgets.
 2. "✦ Start from a template" in the sidebar creates a new brief from a typical request: Restaurant website, Clinic booking site, Online store, Portfolio, Mobile app.
 3. The demo account includes four complete projects: Sweet Crumbs (answers loop), Dr. Mehta (Hinglish app), Thread & Wick (signed, with a change log) and Sharma Sweets (Hindi, two budgets, client workspace in use).
+4. On a new, empty brief: "Or start from a template" — Website, Online store, Mobile app, Logo & branding, Video / reel or Social media — adds the 5 questions that kind of project always needs to Client questions (also in the command palette).
 
 **How it works**
 
@@ -406,4 +454,3 @@ Use the app in your language and by voice.
 
 - The main labels are written by hand for all 17 languages; everything else on screen is machine-translated on the fly. If that service is offline, a missing piece falls back to English instead of showing a broken label.
 - Client quotes are never translated — they always stay in the client's own words.
-

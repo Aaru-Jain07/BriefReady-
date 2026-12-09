@@ -48,7 +48,7 @@ const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Str
 const hits = new Map(); function limited(key, max, winMs) { const now = Date.now(); const a = (hits.get(key) || []).filter(t => now - t < winMs); a.push(now); hits.set(key, a); return a.length > max; }
 
 // ---------- http helpers ----------
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.md': 'text/markdown' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.md': 'text/markdown' };
 function send(res, code, obj, headers) { const body = typeof obj === 'string' ? obj : JSON.stringify(obj); res.writeHead(code, Object.assign({ 'content-type': typeof obj === 'string' ? 'text/plain; charset=utf-8' : 'application/json', 'cache-control': 'no-store' }, headers)); res.end(body); }
 function body(req) { let pre; try { pre = req.body; } catch (e) { pre = undefined; } if (pre !== undefined && pre !== null) { try { return Promise.resolve(typeof pre === 'string' ? (pre ? JSON.parse(pre) : {}) : Buffer.isBuffer(pre) ? (pre.length ? JSON.parse(pre.toString()) : {}) : pre); } catch (e) { return Promise.reject(new Error('bad json')); } } return new Promise((ok, no) => { let n = 0; const c = []; req.on('data', d => { n += d.length; if (n > 1e6) { no(new Error('too large')); req.destroy(); } else c.push(d); }); req.on('end', () => { try { ok(c.length ? JSON.parse(Buffer.concat(c).toString()) : {}); } catch (e) { no(new Error('bad json')); } }); }); }
 function userOf(req, q) { const h = req.headers.authorization || ''; const tok = h.startsWith('Bearer ') ? h.slice(7) : (q && q.get('token')) || ''; if (!tok) return null; const s = db.sessions[sha(tok)]; if (!s || s.exp < Date.now()) return null; return db.users[s.uid] || null; }
@@ -363,8 +363,11 @@ function serveStatic(req, res, url) {
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found');
     const ext = path.extname(full).toLowerCase();
-    res.writeHead(200, { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || ext === '.json' ? 'no-cache' : 'public, max-age=3600', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN', 'permissions-policy': 'microphone=(self), camera=()' });
-    fs.createReadStream(full).pipe(res);
+    const gz = /\.(html|js|css|json|svg|webmanifest)$/.test(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && st.size > 1024;   // text compresses ~4x
+    const versioned = /[?&]v=/.test(url.search) && /^\.(js|css|png|svg)$/.test(ext);
+    res.writeHead(200, Object.assign(gz ? { 'content-encoding': 'gzip', vary: 'Accept-Encoding' } : {}, { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || ext === '.json' || f === '/sw.js' ? 'no-cache' : versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=3600', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN', 'permissions-policy': 'microphone=(self), camera=()' }));
+    if (req.method === 'HEAD') return res.end();
+    const rs = fs.createReadStream(full); if (gz) rs.pipe(require('zlib').createGzip({ level: 6 })).pipe(res); else rs.pipe(res);
   });
 }
 

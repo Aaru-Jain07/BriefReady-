@@ -120,8 +120,9 @@
     // a decision you recorded is only added when the rules did not already confirm it from the same note (no duplicates)
     const man = (cur.manual || []).filter(m => !res.items.some(i => i.slot === m.slot && i.status === 'confirmed' && i.quote && m.quote.includes(i.quote.text)));
     if (man.length) { const fw = res.firewall || []; res = E.mergeProposals(res, man.map(m => ({ slot: m.slot, value: m.value, status: 'confirmed', quote: m.quote }))); res.firewall = fw.concat(res.firewall.slice(fw.length)); res.items.forEach(i => { if (i.source === 'ai' && cur.manual.some(m => m.quote === i.quote.text)) { i.source = 'you'; i.reason = 'Confirmed by the client — recorded by you from their reply.'; } }); }
-    if (before && opts && opts.version) { const d = E.diff(before, res); cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: d.changes, label: opts.version }); if (d.changes.length) notify('Brief updated', d.changes.length + ' decision(s) changed — clarity ' + before.scores.clarity + ' → ' + res.scores.clarity); }
-    if (!cur.versions.length) cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: [], label: 'first analysis' });
+    if (before && opts && opts.version) { const d = E.diff(before, res); cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: d.changes, label: opts.version, snap: snap(res) }); if (d.changes.length) notify('Brief updated', d.changes.length + ' decision(s) changed — clarity ' + before.scores.clarity + ' → ' + res.scores.clarity); }
+    if (res.lang && res.lang.code !== 'en' && I.font) I.font(res.lang.code);   // the client's script gets its own font, loaded only when needed
+    if (!cur.versions.length) cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: [], label: 'first analysis', snap: snap(res) }); else if (!cur.versions[0].snap && cur.versions.length === 1) cur.versions[0].snap = snap(res);
     if (cur.title === 'Untitled brief' && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = (cur.client.name ? cur.client.name + ' · ' : '') + res.items.find(i => i.slot === 'type').value;
     pulse(4); SFX.tone(2, .2); persist(); render();
   }
@@ -133,6 +134,31 @@
     if (cur.qmsg) md += '\n\n## Message to send the client (edited)\n' + cur.qmsg;
     return md;
   }
+  // a version keeps what each decision said at that moment, so any two versions can be compared line by line
+  function snap(r) { const o = {}; E.SLOTS.forEach(sl => { const its = r.items.filter(i => i.slot === sl.id && i.status !== 'missing'); o[sl.id] = [r.slotStatus[sl.id], its.map(i => i.value).join('; ').slice(0, 160)]; }); return o; }
+  function compareBox() {
+    const vs = cur.versions.filter(v => v.snap); if (vs.length < 2) return el('p', { class: 'dim', style: 'margin:0', text: 'Compare appears once there are two versions — paste the client\'s answers and press Re-analyse.' });
+    const opt = v => el('option', { value: String(v.at), text: new Date(v.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + v.label });
+    const a = el('select', { class: 'lang', 'aria-label': 'Older version' }, vs.map(opt)), b = el('select', { class: 'lang', 'aria-label': 'Newer version' }, vs.map(opt));
+    a.value = String(vs[0].at); b.value = String(vs[vs.length - 1].at);
+    const out = el('div', { class: 'vcmp' }), ST = { confirmed: '✓', unclear: '?', missing: '—' };
+    const draw = () => { const A = vs.find(v => String(v.at) === a.value), B = vs.find(v => String(v.at) === b.value); out.textContent = ''; let n = 0;
+      const rows = E.SLOTS.map(sl => { const x = A.snap[sl.id] || ['missing', ''], y = B.snap[sl.id] || ['missing', '']; const ch = x[0] !== y[0] || x[1] !== y[1]; if (ch) n++;
+        return el('tr', { class: ch ? 'chg' : '' }, el('th', { text: sl.label }), el('td', { class: 'st-' + x[0] }, el('b', { text: ST[x[0]] + ' ' }), x[1] || el('span', { class: 'dim', text: x[0] })), el('td', { class: 'st-' + y[0] }, el('b', { text: ST[y[0]] + ' ' }), y[1] || el('span', { class: 'dim', text: y[0] }))); });
+      out.append(el('p', { class: 'mono dim', style: 'margin:6px 0', text: n + ' of ' + E.SLOTS.length + ' decisions changed · clarity ' + A.clarity + ' → ' + B.clarity }), el('table', { class: 'bt vtab' }, el('thead', null, el('tr', null, el('th', { text: 'Decision' }), el('th', { text: 'Older' }), el('th', { text: 'Newer' }))), el('tbody', null, rows))); };
+    a.addEventListener('change', draw); b.addEventListener('change', draw); draw();
+    return el('div', { class: 'stack' }, el('div', { class: 'row' }, a, el('span', { class: 'dim', text: '→' }), b), out);
+  }
+  // starter templates: the questions each kind of project always needs, added to the client questions
+  const TPL = [
+    ['Website', '🌐', ['Which pages do you need, and what goes on each one?', 'Will you edit text and photos yourself after launch (CMS), or should we?', 'Do you already own the domain name and hosting?', 'Which languages should the site be in?', 'Is basic SEO (titles, Google listing) part of the work?']],
+    ['Online store', '🛒', ['How many products at launch, and who uploads them?', 'Which payment methods: UPI, cards, cash on delivery?', 'Where do you ship, and how is the delivery charge worked out?', 'Do you need GST invoices from the store?', 'What is your return and refund rule?']],
+    ['Mobile app', '📱', ['Android, iPhone, or both?', 'Who owns the Play Store / App Store developer accounts?', 'Does it need to work without internet?', 'Do you need push notifications?', 'Is there an admin panel to manage users and content?']],
+    ['Logo & branding', '✒', ['How many logo concepts should we show first?', 'Which files do you need (SVG, PNG, PDF), and in which colours?', 'Where will the logo be used most: signboard, app icon, packaging, social media?', 'Any colours, symbols or styles to avoid?', 'Do you also need a business card or a brand guide?']],
+    ['Video / reel', '🎬', ['How long should it be, and for which platform (Reels, YouTube, ad)?', 'Which shape: vertical 9:16, square or wide 16:9?', 'Who provides the footage, and do we shoot anything?', 'Voice-over or captions — in which language?', 'Is licensed music needed, or royalty-free is fine?']],
+    ['Social media', '📣', ['Which platforms, and how many posts per week?', 'For how many months?', 'Who writes the captions, and in which language?', 'Who approves each post before it goes live, and how fast?', 'Is paid advertising (and its budget) part of this?']]];
+  function applyTemplate(name) { const t = TPL.find(x => x[0] === name); if (!t || !cur) return; cur.template = name; const have = new Set(cur.extraQs || []); cur.extraQs = (cur.extraQs || []).concat(t[2].filter(q => !have.has(q)));
+    if (cur.title === 'Untitled brief') cur.title = name + ' · new'; persist(); render(); renderList(); toast(t[2].length + ' ' + name.toLowerCase() + ' questions added to Client questions', 'ok'); }
   function loadSample(k) { if (!cur) return; cur.original = E.SAMPLES[k]; cur.answers = ''; cur.versions = []; cur.title = 'Sample · ' + k; tab = 0; analyze(); }
 
   // ---------------- tabs ----------------
@@ -166,12 +192,13 @@
     const samples = el('div', { class: 'row' }, el('span', { class: 'mono dim', text: 'samples:' }), Object.keys(E.SAMPLES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => loadSample(k) })));
     if (!res && !cur.original.trim()) p.appendChild(el('div', { class: 'card startcard' },
       el('div', null, el('p', { class: 'kicker', text: 'New brief · start here' }), el('h2', { text: 'Paste what the client sent. Get a brief you can sign.' }),
-        el('p', { class: 'dim', text: 'WhatsApp, email or a voice note, in English, Hinglish, Hindi, Marathi, Tamil, Bengali or Gujarati. Nothing gets invented: every line quotes the client.' })),
+        el('p', { class: 'dim', text: 'WhatsApp, email or a voice note, in English, Hinglish and 9 Indian languages (Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi). Nothing gets invented: every line quotes the client.' })),
       el('div', { class: 'startopts' },
         el('button', { class: 'sopt', type: 'button', onclick: () => { const t2 = $('reqIn'); if (t2) { t2.focus(); t2.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } }, el('b', { text: '✎ Paste a request' }), el('small', { text: 'Analysed the moment you paste' })),
         el('button', { class: 'sopt', type: 'button', onclick: pickFile }, el('b', { text: '⇪ Import a chat or email' }), el('small', { text: 'WhatsApp export, .eml or .txt' })),
         el('button', { class: 'sopt', type: 'button', onclick: () => loadSample(Object.keys(E.SAMPLES)[0]) }, el('b', { text: '▶ Try a sample' }), el('small', { text: 'See a full result in one click' })),
-        el('button', { class: 'sopt', type: 'button', onclick: () => $('guideBtn').click() }, el('b', { text: '◎ 2-minute tour' }), el('small', { text: 'Every step, guided' })))));
+        el('button', { class: 'sopt', type: 'button', onclick: () => $('guideBtn').click() }, el('b', { text: '◎ 2-minute tour' }), el('small', { text: 'Every step, guided' }))),
+      el('div', { class: 'tplrow' }, el('p', { class: 'kicker', text: 'Or start from a template — adds the questions this kind of project always needs' }), el('div', { class: 'row' }, TPL.map(([n, ic]) => el('button', { type: 'button', class: 'chip tpl' + (cur.template === n ? ' on' : ''), 'aria-pressed': String(cur.template === n), onclick: () => applyTemplate(n) }, ic + ' ' + n))))));
     if (!res) p.appendChild(el('ol', { class: 'flow' }, [['Paste a client request', 'or pick a sample'], ['Press Analyze', 'rules engine, in seconds'], ['Review the labels', 'Confirmed · Unclear · Missing'], ['Edit the brief', 'tab 2 · click any value'], ['Copy the questions', 'tab 3 · send to the client']].map(([a, b], i) => el('li', { class: (i === 0 && !cur.original.trim()) || (i === 1 && cur.original.trim() && !res) || (i === 2 && res) ? 'on' : res && i < 2 ? 'done' : '' }, el('b', { text: a }), el('small', { text: b })))));
     p.appendChild(el('div', { class: 'card stack' }, el('div', { class: 'row' }, el('span', { class: 'kicker', 'data-i18n': 'original' }), samples), ta,
       el('div', { class: 'row' }, cname, place, mic, el('button', { class: 'btn ghost', type: 'button', text: 'Import file', title: 'WhatsApp chat export, email (.eml) or text — or drop a file anywhere', onclick: pickFile }), el('button', { class: 'btn pri mag', type: 'button', 'data-i18n': 'cc_analyze', onclick: () => analyze({ version: 'edited request' }) })),
@@ -288,7 +315,7 @@
 
   function paneQuestions(p) {
     if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
-    const LQ = { en: 'English', hi: 'हिन्दी', mr: 'मराठी', ta: 'தமிழ்', bn: 'বাংলা', gu: 'ગુજરાતી' }; const local = res.lang && res.lang.understood && res.lang.code !== 'en' ? res.lang.code : null; if (cur.qlang == null) cur.qlang = local || 'en'; if (cur.qlang !== 'en' && cur.qlang !== local) cur.qlang = 'en';
+    const LQ = { en: 'English', hi: 'हिन्दी', mr: 'मराठी', ta: 'தமிழ்', bn: 'বাংলা', gu: 'ગુજરાતી', te: 'తెలుగు', kn: 'ಕನ್ನಡ', ml: 'മലയാളം', pa: 'ਪੰਜਾਬੀ' }; const local = res.lang && res.lang.understood && res.lang.code !== 'en' ? res.lang.code : null; if (cur.qlang == null) cur.qlang = local || 'en'; if (cur.qlang !== 'en' && cur.qlang !== local) cur.qlang = 'en';
     const allQ = res.questions.concat((cur.extraQs || []).map(q => ({ q, pri: 2, why: 'Suggested: usually needed, not in the request' }))); const qres = Object.assign({}, res, { questions: allQ }); const pick = store.get('qpick_' + cur.id, null) || allQ.map((q, i) => i < 8);
     const list = el('ol', { class: 'qs' }, allQ.map((q, i) => { const cb = el('input', { type: 'checkbox', 'aria-label': 'Include question ' + (i + 1) }); cb.checked = pick[i] !== false; cb.addEventListener('change', () => { pick[i] = cb.checked; store.set('qpick_' + cur.id, pick); upd(); }); const done = (cur.answered || {})[q.q]; const li = el('li', { class: done ? 'answered' : '' }, cb, el('b', { class: 'p' + q.pri, title: ['', 'Must ask first — work cannot start without it', 'Important — ask soon', 'Nice to know'][q.pri], text: done ? '✓' : ['', 'Must ask', 'Important', 'Nice to know'][q.pri] }), el('div', null, q.q, local && q.loc && q.loc[local] ? el('span', { class: 'qloc notranslate', text: q.loc[local] }) : null, el('small', { text: done ? TX.str('Answered') + ': ' + done : q.why }), done ? null : el('button', { class: 'chip', type: 'button', text: '✓ Mark answered…', onclick: () => ask(li, TX.str('What did the client answer?'), '', v => { cur.answered = Object.assign(cur.answered || {}, { [q.q]: v }); pick[i] = false; store.set('qpick_' + cur.id, pick); confirmFromTick((E.SLOTS.find(x => x.id === q.slot) || { label: 'Answer' }).label, v, 'question answered', q.slot); }) }))); return li; }));
     const out = el('textarea', { class: 'msgp', 'aria-label': 'Message to send the client (editable)', spellcheck: 'true' }); const seg = el('div', { class: 'seg', role: 'group', 'aria-label': 'Tone' });
@@ -308,7 +335,7 @@
           el('a', { class: 'btn ghost', href: 'mailto:?subject=' + encodeURIComponent('A few questions before we start') + '&body=' + encodeURIComponent(msg()), text: 'Open in email' })))),
       el('div', { class: 'grid2', style: 'margin-top:14px' },
         el('div', { class: 'card stack' }, el('div', { class: 'note ok row', style: 'justify-content:space-between' }, el('span', { text: cur.portal ? '◎ The client has a workspace link — answers, reviews and payments arrive in the Client tab.' : '◎ Prefer a link? Give the client their own workspace — they answer there and the brief updates itself.' }), el('button', { class: 'btn sm', type: 'button', text: cur.portal ? 'Open the Client tab →' : 'Create the client link →', onclick: () => go(9) })), el('p', { class: 'kicker', text: 'Or paste the client\'s answers yourself' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client answers' }).then(() => { const n = (cur.answerIssues || []).length; if (n) toast(n + ' answer(s) need a clearer answer — not marked as confirmed', 'warn'); }); } }), answerIssuesBox()),
-        el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_history' }), vers)));
+        el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_history' }), vers, el('details', { class: 'morechecks', open: cur.versions.filter(v => v.snap).length > 1 ? true : null }, el('summary', null, el('b', { text: 'Compare two versions' })), compareBox()))));
   }
 
   function selectedQs() { const allQ = res.questions.concat((cur.extraQs || []).map(q => ({ q, pri: 2 }))); const pick = store.get('qpick_' + cur.id, null) || allQ.map((q, i) => i < 8); return allQ.filter((q, i) => pick[i] !== false); }
@@ -695,7 +722,7 @@
   // ---------------- lab ----------------
   function paneLab(p) {
     const b = E.benchmark();
-    const LN = { en: 'English', hinglish: 'Hinglish', hi: 'Hindi', mr: 'Marathi', ta: 'Tamil', bn: 'Bengali', gu: 'Gujarati' };
+    const LN = { en: 'English', hinglish: 'Hinglish', hi: 'Hindi', mr: 'Marathi', ta: 'Tamil', bn: 'Bengali', gu: 'Gujarati', te: 'Telugu', kn: 'Kannada', ml: 'Malayalam', pa: 'Punjabi' };
     const tbl = el('table', { class: 'bt lab' }, el('thead', null, el('tr', null, ['Test brief', 'Language', 'Clarity', 'Vague found/expected', 'Missing hit/expected', 'Contradictions'].map(h => el('th', { text: h })))), el('tbody', null, b.rows.map(r => el('tr', null, el('td', { class: 'notranslate', text: r.text }), el('td', { text: LN[r.lang] || r.lang }), el('td', { text: r.clarity }), el('td', { text: r.vagueFound + ' / ' + r.vagueExpected }), el('td', { text: r.missingHit + ' / ' + r.missingExpected }), el('td', { text: r.conflictsExpected.length || r.conflictsFound.length ? r.conflictsFound.length + ' / ' + r.conflictsExpected.length : '—' })))));
     const ltbl = el('table', { class: 'bt' }, el('thead', null, el('tr', null, ['Language', 'Test messages', 'Vague words (F1)', 'Missing details caught'].map(h => el('th', { text: h })))), el('tbody', null, Object.entries(b.langs).map(([k, L]) => el('tr', null, el('td', { text: LN[k] || k }), el('td', { text: L.n }), el('td', { text: L.vagueF1 + '%' }), el('td', { text: L.missingRecall + '%' })))));
     const fw = res && res.firewall.length ? el('ul', { class: 'chk' }, res.firewall.map(f => el('li', null, el('span', { text: '[BLOCK] ' + f.slot + ' · "' + f.value + '" — ' + f.why })))) : el('p', { class: 'dim', text: 'No blocked proposals for this brief.' });
@@ -705,7 +732,7 @@
         el('p', { class: 'note', text: 'Honest note: these ' + b.n + ' tests were also used to improve the rules, so the scores above are on familiar messages. The last ' + b.unseen.n + ' were labelled before the engine ever saw them — on that first, unseen run it scored: vague words ' + b.unseen.vagueF1 + '% · missing details ' + b.unseen.missingRecall + '% · stated details found ' + b.unseen.statedFound + '% · contradictions ' + b.unseen.conflicts + ' · false alarms ' + b.unseen.falseAlarms + '. The ' + b.unseen2.n + ' ' + b.unseen2.langs + ' tests were also labelled first; their unseen run: vague words ' + b.unseen2.vagueF1 + '% · missing details ' + b.unseen2.missingRecall + '% · stated details found ' + b.unseen2.statedFound + '% · contradictions ' + b.unseen2.conflicts + '.' })),
       el('div', { class: 'grid2', style: 'margin-top:14px' }, el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Test results · ' + b.n + ' sample requests with known answers, run live just now' }), tbl),
         el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Blocked guesses (Assumption Firewall)' }), fw, el('p', { class: 'kicker', text: 'Try it: type a detail the client never said' }), el('div', { class: 'row' }, trap, el('button', { class: 'btn', type: 'button', text: 'Inject', onclick: () => { if (!res) return; res = E.mergeProposals(res, [{ slot: 'scope', value: trap.value, status: 'confirmed', quote: trap.value }]); const blocked = res.firewall.length && res.firewall[res.firewall.length - 1].value === trap.value; toast(blocked ? 'Blocked: not in the request' : 'Accepted: quote exists verbatim', blocked ? 'bad' : 'ok'); render(); } })),
-          el('p', { class: 'mono dim', text: 'Honest limits: understanding covers English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati (Tamil, Bengali and Gujarati with a smaller vocabulary). Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu are detected and their numbers, ₹ amounts and dates are read, but their words are not understood yet. Scores are transparent rules, not probabilities.' }))));
+          el('p', { class: 'mono dim', text: 'Honest limits: understanding covers English, Hinglish and 9 Indian languages (Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi); the last seven with a smaller vocabulary and fewer test messages (6–8 each). Odia and Urdu are detected and their numbers and ₹ amounts are read, but their words are not understood yet. Scores are transparent rules, not probabilities.' }))));
   }
 
   // ---------------- helpers ----------------
@@ -765,11 +792,41 @@
   function open(b) { if (dirty.size) flush(); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
   $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
 
+  // ---------------- pipeline board: every brief by stage ----------------
+  const COLS = [['draft', 'Draft', 'No request pasted yet'], ['ask', 'Questions to ask', 'Analysed — no client link yet'], ['needs_answers', 'Waiting on client', 'Link sent, answers pending'], ['in_review', 'In review', 'Client is checking the lines'], ['agreed', 'Agreed', 'Every line agreed / signed'], ['in_progress', 'In progress', 'You are building'], ['delivered', 'Delivered', 'Done and handed over']];
+  async function board() {
+    if (document.querySelector('.boardm')) return;
+    const grid = el('div', { class: 'bcols' }), sum = el('p', { class: 'mono dim bsum', text: 'Loading statuses…' });
+    const m = el('div', { class: 'modal boardm', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'All briefs by stage', onclick: e => { if (e.target === m) close(); } },
+      el('div', { class: 'card stack bwrap' }, el('div', { class: 'row', style: 'justify-content:space-between;align-items:center' }, el('div', null, el('p', { class: 'kicker', text: 'Pipeline · all briefs' }), el('h3', { text: 'Where every project stands' })), el('button', { class: 'btn ghost sm', type: 'button', text: 'Close', onclick: () => close() })), sum, grid));
+    const close = () => { m.remove(); $('boardBtn').focus(); };
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); document.body.appendChild(m);
+    const live = {}; if (acct) await Promise.all(briefs.filter(b => b.portal).map(async b => { try { live[b.id] = await api('portal/' + b.portal.token + '/status'); } catch (e) {} }));
+    const stageOf = b => { const j = live[b.id]; if (j && j.stage) return j.stage; if (!String(b.original || '').trim()) return 'draft'; if (b.signed) return 'agreed'; return b.portal ? 'needs_answers' : 'ask'; };
+    const by = {}; COLS.forEach(c => by[c[0]] = []); briefs.forEach(b => (by[stageOf(b)] || by.ask).push(b));
+    const waiting = by.needs_answers.length, claims = Object.values(live).reduce((a, j) => a + Object.values(j.payments || {}).filter(x => x.status === 'claimed').length, 0), pend = Object.values(live).reduce((a, j) => a + (j.changes || []).filter(c => c.status === 'pending').length, 0);
+    sum.textContent = briefs.length + ' brief' + (briefs.length === 1 ? '' : 's') + ' · ' + waiting + ' waiting on the client · ' + pend + ' change request' + (pend === 1 ? '' : 's') + ' to decide · ' + claims + ' payment' + (claims === 1 ? '' : 's') + ' to confirm';
+    const move = async (b, stage) => { try { await api('portal/' + b.portal.token + '/stage', { stage }); toast('Moved “' + b.title + '” to ' + COLS.find(c => c[0] === stage)[1], 'ok'); m.remove(); board(); } catch (x) { toast('Could not move: ' + x.message, 'warn'); } };
+    COLS.forEach(([k, name, help]) => {
+      const list = el('ul', { class: 'bcards' }, by[k].map(b => { const j = live[b.id], v = b.versions && b.versions.length ? b.versions[b.versions.length - 1].clarity : null;
+        const flags = j ? [(j.changes || []).some(c => c.status === 'pending') ? '✎ change asked' : '', Object.values(j.payments || {}).some(x => x.status === 'claimed') ? '₹ payment claimed' : '', j.signed && !j.signed.stale ? '✓ signed' : ''].filter(Boolean) : (b.signed ? ['✓ signed'] : []);
+        const moves = b.portal && acct ? (k === 'agreed' ? [['in_progress', 'Start work →']] : k === 'in_progress' ? [['delivered', 'Mark delivered →'], ['', '← Back']] : k === 'delivered' ? [['in_progress', '← Reopen']] : []) : [];
+        return el('li', { class: 'bcard' + (cur && b.id === cur.id ? ' on' : '') },
+          el('button', { type: 'button', class: 'bopen', onclick: () => { m.remove(); open(b); } }, el('b', { text: b.title }), el('span', { class: 'dim', text: (b.client && b.client.name ? b.client.name + ' · ' : '') + new Date(b.updated).toLocaleDateString() }),
+            v != null ? el('span', { class: 'bclar' }, el('i', { style: 'transform:scaleX(' + (v / 100).toFixed(2) + ')' }), el('small', { class: 'mono', text: 'clarity ' + v })) : null,
+            flags.length ? el('span', { class: 'bflags mono', text: flags.join(' · ') }) : null),
+          moves.length ? el('div', { class: 'bmoves' }, moves.map(([st, lab]) => el('button', { type: 'button', class: 'chip', text: lab, onclick: () => move(b, st) }))) : null); }));
+      grid.appendChild(el('section', { class: 'bcol bc-' + k, 'aria-label': name + ', ' + by[k].length }, el('header', null, el('b', { text: name }), el('span', { class: 'bcount mono', text: String(by[k].length) })), el('small', { class: 'dim', text: help }), by[k].length ? list : el('p', { class: 'bempty dim', text: '—' })));
+    });
+    const f = m.querySelector('.bopen') || m.querySelector('button'); if (f) f.focus();
+  }
+  $('boardBtn').addEventListener('click', board);
+
   // ---------------- command palette ----------------
   function palette() {
     if (document.querySelector('.palette')) return;
     const acts = [...TABS.map((x, i) => ['Go to ' + (x[0] ? t(x[0]) : x[1]), String(i + 1), () => go(i)]), ...Object.keys(E.SAMPLES).map(k => ['Load sample: ' + k, '', () => loadSample(k)]),
-      ['Copy client questions', '', () => copy(E.questionsMessage(res, cur.tone, cur.client.name))], ['New brief', '', () => $('newBrief').click()], ['Delete this brief', '', () => delBrief(cur)], ['Download brief PDF', '', () => makeDoc('brief', 'pdf')], ['Download proposal PDF', '', () => makeDoc('proposal', 'pdf')], ['Download sign-off certificate', '', () => makeDoc('signoff', 'pdf')], ['Open the user guide', '', () => userGuide()], ['Replay the tour', '', () => tour(true)], ['Toggle sound', '', () => sb.click()], ['Ask CLARA', '/', () => volt.toggle(true)],
+      ['Copy client questions', '', () => copy(E.questionsMessage(res, cur.tone, cur.client.name))], ['New brief', '', () => $('newBrief').click()], ['Open the pipeline board', 'B', () => board()], ...TPL.map(t => ['Template: ' + t[0] + ' questions', '', () => applyTemplate(t[0])]), ['Delete this brief', '', () => delBrief(cur)], ['Download brief PDF', '', () => makeDoc('brief', 'pdf')], ['Download proposal PDF', '', () => makeDoc('proposal', 'pdf')], ['Download sign-off certificate', '', () => makeDoc('signoff', 'pdf')], ['Open the user guide', '', () => userGuide()], ['Replay the tour', '', () => tour(true)], ['Toggle sound', '', () => sb.click()], ['Ask CLARA', '/', () => volt.toggle(true)],
       ...I.LANGS.map(l => ['Language: ' + l[1], '', () => I.set(l[0])]), ...briefs.map(b => ['Open brief: ' + b.title, '', () => open(b)])];
     const inp = el('input', { placeholder: 'Type a command, or paste a client request to analyse it', 'aria-label': 'Command palette' }); const ul = el('ul', { role: 'listbox' }); let on = 0, shown = [];
     const fz = (q, s) => { q = q.toLowerCase(); s = s.toLowerCase(); let i = 0, sc = 0; for (const c of s) { if (c === q[i]) { i++; sc++; } } return i === q.length ? sc - s.length * .01 : -1; };
@@ -789,6 +846,7 @@
     if (/^[1-9]$/.test(e.key)) go(+e.key - 1);
     else if (e.key === '/') { e.preventDefault(); cIn.focus(); }
     else if (e.key === '?') shortcuts();
+    else if (e.key === 'b' || e.key === 'B') { if (!document.querySelector('.modal')) board(); }
     else if ((e.key === 'j' || e.key === 'k') && tab === 0) { const its = [...document.querySelectorAll('.it')]; if (!its.length) return; selIdx = Math.max(0, Math.min(its.length - 1, selIdx + (e.key === 'j' ? 1 : -1))); its.forEach((x, i) => x.classList.toggle('sel', i === selIdx)); its[selIdx].focus(); }
     else if (e.key.toLowerCase() === 'a' && tab === 7) { const b = document.querySelector('.hold'); if (b) { b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); const up = () => { b.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' })); removeEventListener('keyup', up); }; addEventListener('keyup', up); } }
   });
@@ -954,6 +1012,7 @@
     $('guideBtn') && $('guideBtn').addEventListener('click', guide);
     $('ugBtn') && $('ugBtn').addEventListener('click', () => userGuide());
     if (location.hash === '#userguide') setTimeout(() => userGuide(), 600);
+    if (/[?&]new=1/.test(location.search)) { history.replaceState(null, '', 'console.html'); setTimeout(() => $('newBrief').click(), 300); }   // the installed app's "New brief" shortcut
     if (location.hash === '#welcome' && store.get('tour_seen_' + sess.email, false)) history.replaceState(null, '', 'console.html');
   })();
 })();

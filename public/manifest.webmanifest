@@ -1,0 +1,22 @@
+{
+  "name": "BriefReady — client requests into clear briefs",
+  "short_name": "BriefReady",
+  "description": "Turn a vague client message into a brief both sides can sign: what is confirmed, unclear or missing, the questions to ask, a quote, and a client workspace.",
+  "start_url": "console.html?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05030c",
+  "theme_color": "#0a0618",
+  "lang": "en",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New brief", "url": "console.html?new=1", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "User guide", "url": "guide.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

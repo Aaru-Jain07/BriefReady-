@@ -161,6 +161,6 @@
     sel.textContent = ''; for (const [c, n] of LANGS) { const o = document.createElement('option'); o.value = c; o.textContent = n + (REVIEW.includes(c) ? ' ·' : ''); sel.appendChild(o); }
     sel.value = lang; sel.addEventListener('change', () => set(sel.value)); subs.push(l => { sel.value = l; });
   }
-  const api = { t, set, apply, bindSelect, onChange: f => subs.push(f), get lang() { return lang; }, voice: () => (LANGS.find(x => x[0] === lang) || LANGS[0])[2], LANGS, KEYS, REVIEW, init() { loadFont(lang); apply(); } };
+  const api = { t, set, apply, bindSelect, font: loadFont, onChange: f => subs.push(f), get lang() { return lang; }, voice: () => (LANGS.find(x => x[0] === lang) || LANGS[0])[2], LANGS, KEYS, REVIEW, init() { loadFont(lang); apply(); } };
   root.I18N = api;
 })(typeof self !== 'undefined' ? self : globalThis);
