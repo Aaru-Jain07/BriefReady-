@@ -42,16 +42,16 @@
   function mount(opts) {
     opts = opts || {}; const host = opts.host || document.body;
     const btn = el('button', { class: 'volt', type: 'button', 'aria-label': 'Open CLARA assistant', title: 'CLARA' });
-    btn.innerHTML = '<svg viewBox="0 0 80 100" aria-hidden="true"><defs><linearGradient id="vg" x1="0" x2="1"><stop offset="0" stop-color="#9b4dff"/><stop offset="1" stop-color="#22e5ff"/></linearGradient></defs>' +
+    btn.innerHTML = '<svg viewBox="0 0 80 100" aria-hidden="true"><defs><linearGradient id="vg" x1="0" x2="1"><stop offset="0" stop-color="#e8dcc2"/><stop offset="1" stop-color="#ffe45c"/></linearGradient></defs>' +
       // pen antenna
-      '<g class="ant"><rect x="52" y="2" width="5" height="18" rx="2" transform="rotate(25 54 11)" fill="#c084ff"/><path d="M58 19 l-3 6 l-2 -5z" fill="#e6fdff"/></g>' +
+      '<g class="ant"><rect x="52" y="2" width="5" height="18" rx="2" transform="rotate(25 54 11)" fill="#fff0a3"/><path d="M58 19 l-3 6 l-2 -5z" fill="#fffbe6"/></g>' +
       // speech-bubble head (a client request) with one big lens eye + small eye
-      '<path d="M12 18 h56 a8 8 0 0 1 8 8 v24 a8 8 0 0 1 -8 8 h-30 l-10 9 v-9 h-16 a8 8 0 0 1 -8 -8 v-24 a8 8 0 0 1 8 -8z" fill="#120c28" stroke="url(#vg)" stroke-width="2.5"/>' +
-      '<g class="eyes"><circle cx="30" cy="38" r="9" fill="#05030c" stroke="#22e5ff" stroke-width="2"/><circle class="eye" cx="30" cy="38" r="4.5" fill="#22e5ff"/><line x1="37" y1="45" x2="43" y2="51" stroke="#22e5ff" stroke-width="3" stroke-linecap="round"/><ellipse class="eye" cx="56" cy="37" rx="4" ry="5" fill="#c084ff"/></g>' +
+      '<path d="M12 18 h56 a8 8 0 0 1 8 8 v24 a8 8 0 0 1 -8 8 h-30 l-10 9 v-9 h-16 a8 8 0 0 1 -8 -8 v-24 a8 8 0 0 1 8 -8z" fill="#1b1916" stroke="url(#vg)" stroke-width="2.5"/>' +
+      '<g class="eyes"><circle cx="30" cy="38" r="9" fill="#0f0e0c" stroke="#ffe45c" stroke-width="2"/><circle class="eye" cx="30" cy="38" r="4.5" fill="#ffe45c"/><line x1="37" y1="45" x2="43" y2="51" stroke="#ffe45c" stroke-width="3" stroke-linecap="round"/><ellipse class="eye" cx="56" cy="37" rx="4" ry="5" fill="#fff0a3"/></g>' +
       // clipboard body with three ticks that light up
-      '<rect x="22" y="66" width="36" height="32" rx="4" fill="#120c28" stroke="url(#vg)" stroke-width="2"/><rect x="32" y="63" width="16" height="6" rx="2" fill="#9b4dff"/>' +
-      '<g class="ticks" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M27 75 l3 3 l5 -6" stroke="#2bff9a"/><path d="M27 84 l3 3 l5 -6" stroke="#ffc23d"/><path d="M27 93 l3 3 l5 -6" stroke="#ff3d6e"/></g>' +
-      '<g stroke="#3d2d70" stroke-width="2"><line x1="39" y1="75" x2="52" y2="75"/><line x1="39" y1="84" x2="52" y2="84"/><line x1="39" y1="93" x2="50" y2="93"/></g></svg>';
+      '<rect x="22" y="66" width="36" height="32" rx="4" fill="#1b1916" stroke="url(#vg)" stroke-width="2"/><rect x="32" y="63" width="16" height="6" rx="2" fill="#e8dcc2"/>' +
+      '<g class="ticks" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M27 75 l3 3 l5 -6" stroke="#3ddc97"/><path d="M27 84 l3 3 l5 -6" stroke="#ff9f43"/><path d="M27 93 l3 3 l5 -6" stroke="#ff5a5f"/></g>' +
+      '<g stroke="#423c33" stroke-width="2"><line x1="39" y1="75" x2="52" y2="75"/><line x1="39" y1="84" x2="52" y2="84"/><line x1="39" y1="93" x2="50" y2="93"/></g></svg>';
     const badge = el('span', { class: 'badge', text: '1' }); btn.appendChild(badge);
     const log = el('div', { class: 'vlog', role: 'log', 'aria-live': 'polite' });
     const input = el('input', { type: 'text', 'data-i18n-ph': 'cc_ask', placeholder: t('cc_ask'), 'aria-label': 'Message CLARA' });

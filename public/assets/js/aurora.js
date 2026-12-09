@@ -22,10 +22,10 @@ void main(){
   vec2 r=vec2(fbm(p*1.5+2.*q+vec2(1.7,9.2)+t*.6),fbm(p*1.5+2.*q+vec2(8.3,2.8)-t*.5));
   float f=fbm(p*1.15+2.3*r+vec2(0.,uS*1.4));
   float band=pow(1.-abs(sin(f*8.5+t*2.6+uS*3.)),9.);
-  vec3 vio=vec3(.46,.24,1.),cya=vec3(.13,.86,1.),pk=vec3(.85,.3,1.);
+  vec3 vio=vec3(.62,.46,.16),cya=vec3(1.,.89,.36),pk=vec3(.96,.93,.86);
   vec3 col=mix(vio,cya,smoothstep(.25,.85,r.x+uv.x*.35+sin(uS*2.)*.15));col=mix(col,pk,smoothstep(.65,.95,q.y)*.35);
-  vec3 c=vec3(.019,.012,.047);
-  c+=col*(f*f*.22);c+=col*band*(.12+.3*r.y)*uE;
+  vec3 c=vec3(.058,.054,.046);
+  c+=col*(f*f*.16);c+=col*band*(.05+.15*r.y)*uE;
   float d=length(p-uM);c+=mix(cya,vio,.4)*.085*exp(-d*d*5.);
   c*=1.-.42*length(uv-.5);
   gl_FragColor=vec4(c,1.);

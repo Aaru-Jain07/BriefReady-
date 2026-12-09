@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BriefReady · Your project workspace</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=27">
+<link rel="stylesheet" href="assets/css/common.css?v=28">
 <style>
-body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#1d0f45 0%,#05030c 60%)}
+body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 60%)}
 body,textarea,button{font-family:var(--script-font,) "Space Grotesk","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gurmukhi",system-ui,sans-serif}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,14px)}
 .top b{font:700 20px var(--disp)}
@@ -16,51 +16,51 @@ h1{font:700 clamp(28px,5vw,44px)/1.1 var(--disp);margin:.2em 0}
 h2{font:700 22px/1.2 var(--disp);margin:0 0 4px}
 section.card{margin-top:16px}
 .q{margin:14px 0}.q label{display:block;font-weight:600;margin-bottom:6px}
-.q textarea,.cw textarea,.ln textarea{width:100%;min-height:74px;background:#05030c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
+.q textarea,.cw textarea,.ln textarea{width:100%;min-height:74px;background:#0f0e0c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
 .q .n{font:11px var(--mono);color:var(--c)}
 .qrow{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
 .track{display:flex;gap:0;margin:16px 0 4px;counter-reset:s}
 .track li{flex:1;list-style:none;position:relative;padding-top:26px;font:12px/1.3 var(--mono);color:var(--dim,#9aa);text-align:center}
-.track li::before{counter-increment:s;content:counter(s);position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:#05030c;font-size:11px;line-height:20px;z-index:1}
+.track li::before{counter-increment:s;content:counter(s);position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:#0f0e0c;font-size:11px;line-height:20px;z-index:1}
 .track li::after{content:"";position:absolute;top:10px;left:-50%;width:100%;height:1px;background:var(--line2)}
 .track li:first-child::after{display:none}
-.track li.done{color:var(--ok,#3ddc97)}.track li.done::before{background:var(--ok,#3ddc97);color:#05030c;border-color:transparent;content:"✓"}
-.track li.on{color:#fff;font-weight:600}.track li.on::before{border-color:var(--c,#22d3ee);box-shadow:0 0 0 3px rgba(34,211,238,.25)}
+.track li.done{color:var(--ok,#3ddc97)}.track li.done::before{background:var(--ok,#3ddc97);color:#0f0e0c;border-color:transparent;content:"✓"}
+.track li.on{color:#fff;font-weight:600}.track li.on::before{border-color:var(--c,#ffe45c);box-shadow:0 0 0 3px rgba(255,228,92,.25)}
 .ln{border:1px solid var(--line2);padding:12px 14px;margin:10px 0;transition:border-color .2s}
 .ln .lab{font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
 .ln .val{font-size:17px;font-weight:600;margin:2px 0}
 .ln .qt{display:block;color:var(--dim,#aab);font-size:14px;margin-top:2px}
-.ln .tag{font:11px var(--mono);color:var(--warn,#f5b041);margin-left:6px}
+.ln .tag{font:11px var(--mono);color:var(--warn,#ff9f43);margin-left:6px}
 .ln .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.ln .acts button[aria-pressed="true"]{background:var(--c,#22d3ee);color:#05030c;border-color:transparent}
-.ln.v-agree{border-color:var(--ok,#3ddc97)}.ln.v-question{border-color:var(--warn,#f5b041)}.ln.v-change{border-color:var(--bad,#ff5d73)}
+.ln .acts button[aria-pressed="true"]{background:var(--c,#ffe45c);color:#0f0e0c;border-color:transparent}
+.ln.v-agree{border-color:var(--ok,#3ddc97)}.ln.v-question{border-color:var(--warn,#ff9f43)}.ln.v-change{border-color:var(--bad,#ff5a5f)}
 .ln textarea{margin-top:8px;min-height:58px}
 .chg{list-style:none;padding:0;margin:10px 0 0}.chg li{border-left:3px solid var(--line2);padding:6px 10px;margin:6px 0}
-.chg li.accepted{border-color:var(--ok,#3ddc97)}.chg li.declined{border-color:var(--bad,#ff5d73)}.chg li.pending{border-color:var(--warn,#f5b041)}
+.chg li.accepted{border-color:var(--ok,#3ddc97)}.chg li.declined{border-color:var(--bad,#ff5a5f)}.chg li.pending{border-color:var(--warn,#ff9f43)}
 .chg small{display:block;font:12px var(--mono);color:var(--dim,#99a)}
 .okmsg{color:var(--ok,#3ddc97);font-weight:600}
 .done{text-align:center;padding:40px 10px}
 .files{list-style:none;padding:0;margin:6px 0 0}.files li{margin:4px 0;font-size:14px}.files audio{height:32px;vertical-align:middle;max-width:240px}
 .signed{border:1px solid var(--ok,#3ddc97);padding:12px 14px;display:flex;flex-direction:column;gap:6px}.signed code{font:12px var(--mono);word-break:break-all;color:var(--dim,#aab)}
 .ckl{display:flex;gap:8px;align-items:center;margin:10px 0}
-.inp{width:100%;background:#05030c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
-.pays{list-style:none;padding:0;margin:0}.pay{border-left:3px solid var(--line2);padding:8px 12px;margin:8px 0}.pay.confirmed{border-color:var(--ok,#3ddc97)}.pay.claimed{border-color:var(--warn,#f5b041)}.pay.not_received{border-color:var(--bad,#ff5d73)}
+.inp{width:100%;background:#0f0e0c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
+.pays{list-style:none;padding:0;margin:0}.pay{border-left:3px solid var(--line2);padding:8px 12px;margin:8px 0}.pay.confirmed{border-color:var(--ok,#3ddc97)}.pay.claimed{border-color:var(--warn,#ff9f43)}.pay.not_received{border-color:var(--bad,#ff5a5f)}
 .pay b{margin-right:10px}.pay .amt{font:600 16px var(--mono)}.pay small{display:block;color:var(--dim,#99a);margin-top:2px}.pay .inp{max-width:260px;padding:6px 10px;font-size:14px}
 .thread{list-style:none;padding:0;margin:8px 0;max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.thread li{max-width:80%;padding:8px 12px;border:1px solid var(--line2)}.thread li.client{align-self:flex-end;border-color:var(--c,#22d3ee)}.thread li small{display:block;font:11px var(--mono);color:var(--dim,#99a);margin-bottom:2px}
-#msgs textarea{width:100%;min-height:60px;background:#05030c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
+.thread li{max-width:80%;padding:8px 12px;border:1px solid var(--line2)}.thread li.client{align-self:flex-end;border-color:var(--c,#ffe45c)}.thread li small{display:block;font:11px var(--mono);color:var(--dim,#99a);margin-bottom:2px}
+#msgs textarea{width:100%;min-height:60px;background:#0f0e0c;border:1px solid var(--line2);padding:10px 12px;font-size:16px;color:inherit}
 @media (max-width:560px){.track li{font-size:10px}}
 /* v25: stepper — one section at a time, progress always visible */
-.stepper{position:sticky;top:0;z-index:5;margin:16px -16px 0;padding:10px 16px;background:linear-gradient(180deg,#07041299 0,#070412f2 30%);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.stepper{position:sticky;top:0;z-index:5;margin:16px -16px 0;padding:10px 16px;background:linear-gradient(180deg,#11100d99 0,#11100df2 30%);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .stepper::-webkit-scrollbar{display:none}
 @media (min-width:561px){.stepper{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));overflow:visible}nav.stepper>button{white-space:normal;text-align:left;line-height:1.2;font-size:12.5px;padding:6px 10px}}
-.stepper button{flex:1 0 auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--line2);background:#05030c;color:var(--dim,#aab);font:600 13px var(--disp);cursor:pointer;white-space:nowrap;transition:border-color .25s,color .25s,background .25s,transform .25s cubic-bezier(.22,1,.36,1)}
+.stepper button{flex:1 0 auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid var(--line2);background:#0f0e0c;color:var(--dim,#aab);font:600 13px var(--disp);cursor:pointer;white-space:nowrap;transition:border-color .25s,color .25s,background .25s,transform .25s cubic-bezier(.22,1,.36,1)}
 .stepper button i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);font:600 11px var(--mono);font-style:normal;flex:none}
-.stepper button.done{color:var(--ok,#3ddc97)}.stepper button.done i{background:var(--ok,#3ddc97);border-color:transparent;color:#05030c}
-.stepper button.wait i{border-color:var(--warn,#f5b041);color:var(--warn,#f5b041)}
-.stepper button[aria-current=step]{border-color:var(--c,#22d3ee);color:#fff;background:#22e5ff14}.stepper button[aria-current=step] i{border-color:var(--c,#22d3ee);box-shadow:0 0 0 3px #22e5ff33}
-.stepper button b{font:700 10px var(--mono);background:var(--bad,#ff5d73);color:#fff;border-radius:9px;padding:1px 6px}
-.stepper button:hover{border-color:var(--c,#22d3ee)}
+.stepper button.done{color:var(--ok,#3ddc97)}.stepper button.done i{background:var(--ok,#3ddc97);border-color:transparent;color:#0f0e0c}
+.stepper button.wait i{border-color:var(--warn,#ff9f43);color:var(--warn,#ff9f43)}
+.stepper button[aria-current=step]{border-color:var(--c,#ffe45c);color:#fff;background:#ffe45c14}.stepper button[aria-current=step] i{border-color:var(--c,#ffe45c);box-shadow:0 0 0 3px #ffe45c33}
+.stepper button b{font:700 10px var(--mono);background:var(--bad,#ff5a5f);color:#fff;border-radius:9px;padding:1px 6px}
+.stepper button:hover{border-color:var(--c,#ffe45c)}
 .steps section.card{display:none}.steps section.card.onstep{display:block;animation:stin .45s cubic-bezier(.22,1,.36,1)}
 @keyframes stin{from{opacity:0;transform:translate3d(0,14px,0)}}
 .stepnav{display:flex;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
@@ -77,13 +77,13 @@ section.card{margin-top:16px}
   .pay .qrow{display:grid;grid-template-columns:1fr 1fr}.pay .inp{max-width:none;grid-column:1/-1}
   .stepper{margin:12px -12px 0;padding:8px 12px}.stepper button{flex:0 0 auto;padding:6px 10px;font-size:12px}
   body{padding-bottom:72px}
-  .stepnav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#070412f2;border-top:1px solid var(--line);flex-wrap:nowrap}
+  .stepnav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#11100df2;border-top:1px solid var(--line);flex-wrap:nowrap}
   .stepnav .btn{flex:1;justify-content:center;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){.steps section.card.onstep{animation:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0a0618">
+<meta name="theme-color" content="#14120f">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') addEventListener('load', () => navigator.serviceWorker && navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </head>
@@ -91,9 +91,9 @@ section.card{margin-top:16px}
 <div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
 <main id="app"><p class="dim">Loading your workspace…</p></main>
 <p class="mono" style="text-align:center;font-size:11px;color:var(--mute);padding:0 16px 24px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a> · nothing in this workspace is shared with anyone but you and your freelancer</p>
-<script src="assets/js/i18n.js?v=27"></script>
-<script src="assets/js/tx.js?v=27"></script>
-<script src="assets/js/fx.js?v=27"></script>
+<script src="assets/js/i18n.js?v=28"></script>
+<script src="assets/js/tx.js?v=28"></script>
+<script src="assets/js/fx.js?v=28"></script>
 <script>
 {
   const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));

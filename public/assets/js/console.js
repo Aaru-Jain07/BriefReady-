@@ -46,10 +46,10 @@
   // ---------------- background lattice (console's own motion: pulses along a charged grid, no sparks) ----------------
   const lat = $('lattice'), lg = lat.getContext('2d'); let LW, LH; const pulses = [];
   const lsz = () => { LW = innerWidth; LH = innerHeight; lat.width = LW; lat.height = LH; }; lsz(); addEventListener('resize', lsz);
-  function pulse(n) { for (let i = 0; i < (n || 3); i++) pulses.push({ h: Math.random() < .5, k: Math.floor(Math.random() * 40), p: 0, sp: .4 + Math.random() * .5, c: Math.random() < .5 ? '#22e5ff' : '#c084ff' }); }
+  function pulse(n) { for (let i = 0; i < (n || 3); i++) pulses.push({ h: Math.random() < .5, k: Math.floor(Math.random() * 40), p: 0, sp: .4 + Math.random() * .5, c: Math.random() < .5 ? '#ffe45c' : '#fff0a3' }); }
   (function lloop(now) {
     lg.clearRect(0, 0, LW, LH); const s = 64, tt = now / 1000;
-    lg.strokeStyle = 'rgba(155,77,255,.07)'; lg.lineWidth = 1; lg.beginPath();
+    lg.strokeStyle = 'rgba(232,220,194,.07)'; lg.lineWidth = 1; lg.beginPath();
     for (let x = (tt * 4) % s; x < LW; x += s) { lg.moveTo(x, 0); lg.lineTo(x, LH); } for (let y = (tt * 2) % s; y < LH; y += s) { lg.moveTo(0, y); lg.lineTo(LW, y); } lg.stroke();
     for (const p of pulses) { p.p += p.sp * .016; const g = lg.createLinearGradient(0, 0, 1, 1); lg.strokeStyle = p.c; lg.globalAlpha = Math.max(0, 1 - p.p) * .8; lg.lineWidth = 2; lg.beginPath();
       if (p.h) { const y = (p.k * s + (tt * 2) % s) % LH; const x = p.p * LW; lg.moveTo(x - 120, y); lg.lineTo(x, y); } else { const x = (p.k * s + (tt * 4) % s) % LW; const y = p.p * LH; lg.moveTo(x, y - 120); lg.lineTo(x, y); } lg.stroke(); }
@@ -61,6 +61,7 @@
   const sb = $('sndBtn'); const syncS = () => { sb.setAttribute('aria-pressed', FX.soundOn()); sb.style.opacity = FX.soundOn() ? 1 : .45; }; sb.addEventListener('click', () => { FX.setSound(!FX.soundOn()); syncS(); }); syncS();
   const recent = new Map();
   function notify(title, body, kind) { const key = title + '|' + String(body).slice(0, 40); if (Date.now() - (recent.get(key) || 0) < 6000) return; recent.set(key, Date.now()); notes.unshift({ at: new Date(), title, body }); $('bellN').textContent = notes.length; $('bellN').classList.remove('hidden'); tlog.appendChild(el('div', { class: 'alert' }, el('b', { text: title + ' · ' }), body)); tlog.scrollTop = tlog.scrollHeight; toast(title + ' — ' + body, kind || 'ok'); pulse(6); SFX.chord([0, 2, 4]); }
+  document.addEventListener('br:toastmore', () => $('bellBtn').click());
   $('bellBtn').addEventListener('click', () => {
     const box = el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Notification centre' }),
       notes.length ? el('ul', { class: 'chk' }, notes.slice(0, 20).map(n => el('li', null, el('span', null, el('b', { text: n.title }), ' — ' + n.body, el('small', { class: 'dim', text: ' ' + n.at.toLocaleTimeString() }))))) : el('p', { class: 'dim', text: 'No alerts yet. Alerts fire when a brief is signed, when client answers change its status, and when a deadline does not fit.' }),
@@ -622,19 +623,19 @@
     const NS = 'http://www.w3.org/2000/svg'; const sv = document.createElementNS(NS, 'svg'); const vb = () => sv.setAttribute('viewBox', (zoom.x) + ' ' + (zoom.y) + ' ' + (1000 / zoom.k) + ' ' + (500 / zoom.k)); vb();
     const add = (tag, a, parent) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); (parent || sv).appendChild(n); return n; };
     const outline = []; for (let lat = -90; lat <= 90; lat += 5) outline.push(EE(-180, lat)); for (let lat = 90; lat >= -90; lat -= 5) outline.push(EE(180, lat));
-    add('path', { d: 'M' + outline.map(q => q.join(',')).join('L') + 'Z', fill: '#0b0820', stroke: '#2a1f4d', 'stroke-width': 1 });
-    for (let lon = -150; lon <= 150; lon += 30) { const g = []; for (let lat = -90; lat <= 90; lat += 5) g.push(EE(lon, lat)); add('path', { d: 'M' + g.map(q => q.join(',')).join('L'), fill: 'none', stroke: '#1d1540', 'stroke-width': .6 }); }
-    for (let lat = -60; lat <= 60; lat += 30) { const g = []; for (let lon = -180; lon <= 180; lon += 5) g.push(EE(lon, lat)); add('path', { d: 'M' + g.map(q => q.join(',')).join('L'), fill: 'none', stroke: '#1d1540', 'stroke-width': .6 }); }
-    if (land) add('path', { d: land.map(r => 'M' + r.map(q => EE(q[0], q[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z').join(''), fill: '#2a1a5e', stroke: '#6a4cff', 'stroke-width': .5, 'fill-rule': 'evenodd' });
+    add('path', { d: 'M' + outline.map(q => q.join(',')).join('L') + 'Z', fill: '#171511', stroke: '#2e2a24', 'stroke-width': 1 });
+    for (let lon = -150; lon <= 150; lon += 30) { const g = []; for (let lat = -90; lat <= 90; lat += 5) g.push(EE(lon, lat)); add('path', { d: 'M' + g.map(q => q.join(',')).join('L'), fill: 'none', stroke: '#221f1a', 'stroke-width': .6 }); }
+    for (let lat = -60; lat <= 60; lat += 30) { const g = []; for (let lon = -180; lon <= 180; lon += 5) g.push(EE(lon, lat)); add('path', { d: 'M' + g.map(q => q.join(',')).join('L'), fill: 'none', stroke: '#221f1a', 'stroke-width': .6 }); }
+    if (land) add('path', { d: land.map(r => 'M' + r.map(q => EE(q[0], q[1]).map(v => v.toFixed(1)).join(',')).join('L') + 'Z').join(''), fill: '#463f32', stroke: '#c9a227', 'stroke-width': .5, 'fill-rule': 'evenodd' });
     add('path', { d: nightPath(now), fill: '#000', opacity: .38 });
     const mapBox = el('div', { class: 'map' }); const tip = el('div', { class: 'tip hidden' });
     const cp = placeOf(cur.client.place); const me = window.SS_CITIES.find(c => c[5] === myTz) || ['You', 'IN', 'Asia', 28.46, 77.03, myTz];
-    const [ax, ay] = EE(me[4], me[3]), [bx, by] = EE(cp.lon, cp.lat); add('path', { d: 'M' + ax + ',' + ay + ' Q' + (ax + bx) / 2 + ',' + (Math.min(ay, by) - 60) + ' ' + bx + ',' + by, fill: 'none', stroke: '#22e5ff', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', class: 'arcline' });
+    const [ax, ay] = EE(me[4], me[3]), [bx, by] = EE(cp.lon, cp.lat); add('path', { d: 'M' + ax + ',' + ay + ' Q' + (ax + bx) / 2 + ',' + (Math.min(ay, by) - 60) + ' ' + bx + ',' + by, fill: 'none', stroke: '#ffe45c', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', class: 'arcline' });
     rows.filter(r => mapCont === 'All' || r.pl.cont === mapCont).forEach(r => {
       const [x, y] = EE(r.pl.lon, r.pl.lat);
-      const c = add('circle', { cx: x, cy: y, r: 2.5 + r.s / 25, fill: r.open ? '#2bff9a' : r.s > 30 ? '#22e5ff' : '#c084ff', opacity: .9, tabindex: 0, stroke: '#05030c', 'stroke-width': .6 });
-      if (r.pl.added) add('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: '#ffc23d', 'stroke-dasharray': '2 2', 'stroke-width': 1 });
-      if (r.pl.name === cur.client.place) { add('circle', { cx: x, cy: y, r: 12, fill: 'none', stroke: '#e6fdff', 'stroke-width': 1.2, class: 'pulse' }); }
+      const c = add('circle', { cx: x, cy: y, r: 2.5 + r.s / 25, fill: r.open ? '#3ddc97' : r.s > 30 ? '#ffe45c' : '#fff0a3', opacity: .9, tabindex: 0, stroke: '#0f0e0c', 'stroke-width': .6 });
+      if (r.pl.added) add('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: '#ff9f43', 'stroke-dasharray': '2 2', 'stroke-width': 1 });
+      if (r.pl.name === cur.client.place) { add('circle', { cx: x, cy: y, r: 12, fill: 'none', stroke: '#fffbe6', 'stroke-width': 1.2, class: 'pulse' }); }
       const show = () => { tip.classList.remove('hidden'); tip.textContent = r.pl.name + ' · ' + r.local + ' · ' + TX.str('overlap') + ' ' + r.ov.toFixed(1) + 'h · ' + TX.str('score') + ' ' + r.s + (r.weekend ? ' · ' + TX.str('weekend') : '') + (r.hol ? ' · ' + r.hol : ''); const b = mapBox.getBoundingClientRect(), cb = c.getBoundingClientRect(); tip.style.left = (cb.left - b.left + cb.width / 2) + 'px'; tip.style.top = (cb.top - b.top) + 'px'; };
       c.addEventListener('pointerenter', show); c.addEventListener('focus', show); c.addEventListener('pointerleave', () => tip.classList.add('hidden'));
       c.addEventListener('click', () => { cur.client.place = r.pl.name; persist(); toast(TX.str('Client location set to') + ' ' + r.pl.name, 'ok'); render(); });
@@ -743,7 +744,14 @@
   // ---------------- left panel: workspace insights ----------------
   const TEMPLATES = { 'Restaurant website': 'We run a restaurant and need a website with our menu, photo gallery, table booking and Google Maps. Should work on mobile.', 'Clinic booking site': 'Our clinic needs a website where patients can book appointments, see doctors and timings, and get SMS reminders.', 'Online store': 'We want an online store for handmade products with cart, Razorpay payments, order tracking and an admin panel to add products.', 'Portfolio': 'I need a portfolio website to show my design work, an about page and a contact form.', 'Mobile app': 'We need a mobile app for Android and iOS where members can log in, book classes and get notifications.' };
   let sideT = 0;
-  function renderSide() { clearTimeout(sideT); sideT = setTimeout(drawSide, 60); }
+  function renderSide() { clearTimeout(sideT); sideT = setTimeout(() => { drawSide(); foldSide(); }, 60); }
+  // a calm sidebar: "This brief" stays visible, the workspace-wide panels fold into one line until opened
+  function foldSide() {
+    const box = $('sideInsights'); if (!box) return; const cards = [...box.children].filter(c => c.classList.contains('sidecard') && !/^This brief/.test((c.querySelector('.kicker') || {}).textContent || ''));
+    if (!cards.length) return; const openNow = store.get('sideOpen', false);
+    const d = el('details', { class: 'sidemore', open: openNow ? true : null }, el('summary', null, el('span', { class: 'kicker', text: 'Workspace insights' }), el('span', { class: 'mono dim', text: cards.length + ' panels' })));
+    d.addEventListener('toggle', () => store.set('sideOpen', d.open)); cards.forEach(c => d.appendChild(c)); box.appendChild(d);
+  }
   function drawSide() {
     const box = $('sideInsights'); if (!box) return; box.textContent = '';
     const all = briefs.map(b => ({ b, r: b.original && b.original.trim() ? (b === cur && res ? res : E.analyze(b.original + (b.answers ? '\n' + b.answers : ''))) : null })).filter(x => x.r);

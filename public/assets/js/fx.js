@@ -68,11 +68,27 @@
   }
 
   // ---------- toasts ----------
-  let tbox;
+  // One toast at a time: the rest wait in a queue (shown as "+N more"), so a burst of updates never covers the screen.
+  let tbox, cur = null, more = null; const queue = [];
   function toast(msg, kind, ms) {
     if (!tbox) { tbox = el('div', { class: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.appendChild(tbox); }
-    const t = el('div', { class: 'toast ' + (kind || '') , text: msg }); tbox.appendChild(t);
-    setTimeout(() => { t.style.transition = 'opacity .4s,transform .4s'; t.style.opacity = 0; t.style.transform = 'translateX(30px)'; setTimeout(() => t.remove(), 450); }, ms || 3600);
+    queue.push([msg, kind, ms]); if (queue.length > 12) queue.splice(0, queue.length - 12);
+    if (!cur) next(); else badge();
+  }
+  function badge() {
+    const n = queue.length;
+    if (!n) { if (more) { more.remove(); more = null; } return; }
+    if (!more) { more = el('button', { class: 'toast more', type: 'button', onclick: () => { queue.length = 0; badge(); document.dispatchEvent(new CustomEvent('br:toastmore')); } }); tbox.prepend(more); }
+    more.textContent = '+' + n + ' more update' + (n === 1 ? '' : 's') + ' · show all';
+  }
+  function next() {
+    const it = queue.shift(); badge(); if (!it) { cur = null; return; }
+    const [msg, kind, ms] = it; const t = el('div', { class: 'toast ' + (kind || ''), text: msg }); cur = t; tbox.appendChild(t);
+    let left = ms || Math.max(2200, 3800 - queue.length * 450), t0 = performance.now(), timer = 0;
+    const go = () => { timer = setTimeout(() => { t.classList.add('out'); setTimeout(() => { t.remove(); next(); }, 380); }, left); };
+    t.addEventListener('pointerenter', () => { clearTimeout(timer); left -= performance.now() - t0; });
+    t.addEventListener('pointerleave', () => { t0 = performance.now(); go(); });
+    go();
   }
 
   // ---------- hold-to-confirm (button or key) ----------

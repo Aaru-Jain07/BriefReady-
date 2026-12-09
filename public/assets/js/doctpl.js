@@ -5,51 +5,51 @@
 (function (root) {
   'use strict';
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const LOGO = '<svg viewBox="0 0 64 64" width="34" height="34"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#9b4dff"/><stop offset="1" stop-color="#22c5e5"/></linearGradient></defs><path d="M32 3 57 17v30L32 61 7 47V17z" fill="#120c28" stroke="url(#lg)" stroke-width="4"/><path d="M36 12 22 36h10l-4 16 16-26H34z" fill="#22c5e5"/></svg>';
+  const LOGO = '<svg viewBox="0 0 64 64" width="34" height="34"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#c9a227"/><stop offset="1" stop-color="#f2c94c"/></linearGradient></defs><path d="M32 3 57 17v30L32 61 7 47V17z" fill="#120c28" stroke="url(#lg)" stroke-width="4"/><path d="M36 12 22 36h10l-4 16 16-26H34z" fill="#f2c94c"/></svg>';
   const CSS = `
   @page{size:A4;margin:16mm 14mm 18mm}
   *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{margin:0;font:10.5pt/1.5 "Space Grotesk","Noto Sans","Segoe UI",Arial,sans-serif;color:#1a1530;background:#fff}
+  body{margin:0;font:10.5pt/1.5 "Space Grotesk","Noto Sans","Segoe UI",Arial,sans-serif;color:#1b1a17;background:#fff}
   .page{max-width:820px;margin:0 auto;padding:28px 30px 40px}
-  .head{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#9b4dff,#22c5e5) 1}
-  .brand{display:flex;gap:10px;align-items:center;font:700 18pt/1 "Space Grotesk",Arial,sans-serif}.brand span{background:linear-gradient(90deg,#9b4dff,#22c5e5);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .meta{text-align:right;font:8.5pt/1.5 "IBM Plex Mono",Consolas,monospace;color:#5b547a}
-  .kicker{font:600 8pt "IBM Plex Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#7a3cf0;margin:22px 0 4px}
+  .head{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#c9a227,#f2c94c) 1}
+  .brand{display:flex;gap:10px;align-items:center;font:700 18pt/1 "Space Grotesk",Arial,sans-serif}.brand span{background:linear-gradient(90deg,#c9a227,#f2c94c);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .meta{text-align:right;font:8.5pt/1.5 "IBM Plex Mono",Consolas,monospace;color:#6e675b}
+  .kicker{font:600 8pt "IBM Plex Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#7a5c00;margin:22px 0 4px}
   h1{font:700 24pt/1.1 "Space Grotesk",Arial,sans-serif;margin:4px 0 6px}
-  h2{font:700 13pt "Space Grotesk",Arial,sans-serif;margin:22px 0 8px;padding-bottom:4px;border-bottom:1px solid #e4def7;break-after:avoid}
-  .lead{color:#4a4366;margin:0 0 6px}
+  h2{font:700 13pt "Space Grotesk",Arial,sans-serif;margin:22px 0 8px;padding-bottom:4px;border-bottom:1px solid #efe8d6;break-after:avoid}
+  .lead{color:#57514a;margin:0 0 6px}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
-  .stat{border:1px solid #e4def7;border-radius:8px;padding:10px 12px;background:linear-gradient(180deg,#faf8ff,#fff)}
-  .stat b{display:block;font:700 18pt/1.1 "Space Grotesk",Arial;font-variant-numeric:tabular-nums}.stat span{font:7.5pt "IBM Plex Mono",monospace;color:#6b6390;text-transform:uppercase;letter-spacing:.08em}
+  .stat{border:1px solid #efe8d6;border-radius:8px;padding:10px 12px;background:linear-gradient(180deg,#fbf8f1,#fff)}
+  .stat b{display:block;font:700 18pt/1.1 "Space Grotesk",Arial;font-variant-numeric:tabular-nums}.stat span{font:7.5pt "IBM Plex Mono",monospace;color:#6e675b;text-transform:uppercase;letter-spacing:.08em}
   table{width:100%;border-collapse:collapse;margin:6px 0;break-inside:auto}tr{break-inside:avoid}
-  th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid #eee9fb;font-size:9.5pt}
-  th{font:600 7.5pt "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#6b6390;background:#f7f4ff}
+  th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid #f1ead9;font-size:9.5pt}
+  th{font:600 7.5pt "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#6e675b;background:#f8f4ea}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .pill{display:inline-block;font:600 7pt "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid}
   .ok{color:#0a8f55;border-color:#9fe3c3;background:#ecfbf3}.warn{color:#9a6a00;border-color:#f3d58b;background:#fff8e6}.bad{color:#c0234e;border-color:#f5b2c4;background:#fff0f4}
-  q,.quote{color:#5b547a;font-style:italic}
-  .orig{white-space:pre-wrap;border-left:3px solid #9b4dff;background:#f7f4ff;padding:10px 12px;border-radius:0 8px 8px 0;font-size:9.5pt}
+  q,.quote{color:#6e675b;font-style:italic}
+  .orig{white-space:pre-wrap;border-left:3px solid #c9a227;background:#f8f4ea;padding:10px 12px;border-radius:0 8px 8px 0;font-size:9.5pt}
   mark.v{background:#fff1c2;border-bottom:2px solid #e0a800}mark.c{background:#dcf8ea;border-bottom:2px solid #18b26b}mark.u{background:#fff7dd;border-bottom:2px dashed #e0a800}
-  .check{display:inline-block;width:12px;height:12px;border:1.5px solid #7a3cf0;border-radius:3px;margin-right:6px;vertical-align:-1px;text-align:center;line-height:9px;font-size:9px;color:#fff}
-  .check.on{background:#7a3cf0}
-  .bar{height:8px;border-radius:99px;background:#eee9fb;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#9b4dff,#22c5e5)}
+  .check{display:inline-block;width:12px;height:12px;border:1.5px solid #7a5c00;border-radius:3px;margin-right:6px;vertical-align:-1px;text-align:center;line-height:9px;font-size:9px;color:#fff}
+  .check.on{background:#7a5c00}
+  .bar{height:8px;border-radius:99px;background:#f1ead9;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#c9a227,#f2c94c)}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .box{border:1px solid #e4def7;border-radius:10px;padding:12px 14px;break-inside:avoid}
-  .seal{display:flex;gap:16px;align-items:center;border:2px solid #7a3cf0;border-radius:12px;padding:14px 16px;margin:16px 0;background:linear-gradient(135deg,#faf8ff,#f0fbff);break-inside:avoid}
+  .box{border:1px solid #efe8d6;border-radius:10px;padding:12px 14px;break-inside:avoid}
+  .seal{display:flex;gap:16px;align-items:center;border:2px solid #7a5c00;border-radius:12px;padding:14px 16px;margin:16px 0;background:linear-gradient(135deg,#fbf8f1,#f0fbff);break-inside:avoid}
   .seal .qr{width:110px;flex:none}.seal .qr svg{width:100%;height:auto}
   .fp{font:8pt "IBM Plex Mono",Consolas,monospace;word-break:break-all;color:#3b2a78}
-  .sig{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px}.sig div{border-top:1.5px solid #1a1530;padding-top:6px;font-size:9pt;color:#4a4366}
-  .foot{margin-top:28px;padding-top:10px;border-top:1px solid #e4def7;display:flex;justify-content:space-between;font:7.5pt "IBM Plex Mono",monospace;color:#8a83a8}
-  .watermark{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:800 90pt "Space Grotesk";color:#7a3cf00a;transform:rotate(-24deg)}
+  .sig{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px}.sig div{border-top:1.5px solid #1b1a17;padding-top:6px;font-size:9pt;color:#57514a}
+  .foot{margin-top:28px;padding-top:10px;border-top:1px solid #efe8d6;display:flex;justify-content:space-between;font:7.5pt "IBM Plex Mono",monospace;color:#8a83a8}
+  .watermark{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font:800 90pt "Space Grotesk";color:#7a5c000a;transform:rotate(-24deg)}
   ul{margin:4px 0;padding-left:18px}li{margin:2px 0}
-  .small{font-size:8.5pt;color:#6b6390}
-  @media screen{body{background:#eceaf4}.page{background:#fff;margin:24px auto;box-shadow:0 10px 40px #1a153022;border-radius:6px}}
+  .small{font-size:8.5pt;color:#6e675b}
+  @media screen{body{background:#eceaf4}.page{background:#fff;margin:24px auto;box-shadow:0 10px 40px #1b1a1722;border-radius:6px}}
   @media print{.noprint{display:none}}`;
   function shell(title, kind, inner, meta) {
     return '<!DOCTYPE html><html lang="' + esc(meta.lang || 'en') + '" dir="' + (meta.lang === 'ur' ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title>' +
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=swap"><style>' + CSS + '</style></head><body>' +
       (meta.watermark ? '<div class="watermark">' + esc(meta.watermark) + '</div>' : '') +
-      '<div class="page"><div class="head"><div class="brand">' + LOGO + '<div>Brief<span>Ready</span><div class="small" style="font:8pt IBM Plex Mono,monospace;letter-spacing:.1em;color:#6b6390;margin-top:3px">' + esc(kind) + '</div></div></div>' +
+      '<div class="page"><div class="head"><div class="brand">' + LOGO + '<div>Brief<span>Ready</span><div class="small" style="font:8pt IBM Plex Mono,monospace;letter-spacing:.1em;color:#6e675b;margin-top:3px">' + esc(kind) + '</div></div></div>' +
       '<div class="meta">' + esc(meta.ref || '') + '<br>' + esc(new Date().toLocaleString()) + '<br>' + esc(meta.by || '') + '</div></div>' + inner +
       '<div class="foot"><span>BriefReady · Turn Project Chaos Into Crystal-Clear Specs</span><span>' + esc(meta.foot || 'Only confirmed details are agreed scope. "To be confirmed" items are excluded.') + '</span></div></div></body></html>';
   }
@@ -73,7 +73,7 @@
     return '<h2>Price</h2><table><tr><th>Item</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Amount</th></tr>' +
       '<tr><td>Agreed scope (confirmed items above)</td><td class="num">' + esc(p.hours) + '</td><td class="num">' + esc(p.rate) + '</td><td class="num">' + esc(p.sub) + '</td></tr>' +
       (p.discount ? '<tr><td>Discount</td><td></td><td class="num">' + esc(p.discount) + '%</td><td></td></tr>' : '') + (p.tax ? '<tr><td>GST 18%</td><td></td><td></td><td class="num">' + esc(p.tax) + '</td></tr>' : '') +
-      '<tr><th colspan="3">Total</th><th class="num" style="font-size:11pt;color:#1a1530">' + esc(p.total) + '</th></tr></table>' +
+      '<tr><th colspan="3">Total</th><th class="num" style="font-size:11pt;color:#1b1a17">' + esc(p.total) + '</th></tr></table>' +
       '<h2>Payment milestones</h2><table><tr><th>Milestone</th><th class="num">Share</th><th class="num">Amount</th><th>Due</th><th>Status</th></tr>' + p.milestones.map(m => '<tr><td>' + esc(m.name) + '</td><td class="num">' + esc(m.pct) + '%</td><td class="num">' + esc(m.amount) + '</td><td>' + esc(m.due) + '</td><td>' + (m.paid ? '<span class="pill ok">paid ' + esc(m.paid) + '</span>' : '<span class="pill warn">due</span>') + '</td></tr>').join('') + '</table>' +
       (p.upi ? '<div class="box" style="display:flex;gap:14px;align-items:center">' + (p.qr ? '<div style="width:110px">' + p.qr + '</div>' : '') + '<div><b>Pay the advance by UPI</b><br><span class="fp">' + esc(p.upi) + '</span><br><span class="small">Scan with any UPI app</span></div></div>' : '');
   }

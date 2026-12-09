@@ -13,7 +13,7 @@
   const E = window.SpecEngine;
   const cv = document.getElementById('scene'), g = cv.getContext('2d'); let W, H, dpr = Math.min(devicePixelRatio || 1, 1.5);
   const S = { mx: innerWidth * .7, my: innerHeight * .4, lx: innerWidth * .7, ly: innerHeight * .4, order: 0, orderT: 0, strength: 0, valid: 0, ink: [], stamps: [], beams: 0, done: 0 };
-  const COLS = { c: '#2bff9a', v: '#ffc23d', u: '#ffc23d' };
+  const COLS = { c: '#3ddc97', v: '#ff9f43', u: '#ff9f43' };
   let cards = [];
   function layoutCard(text, w) {
     const r = E.analyze(text); const marks = [];
@@ -48,20 +48,20 @@
   let last = performance.now(), T = 0;
   function card(c, lens) {
     g.save(); g.translate(c.x + c.w / 2, c.y + c.h / 2); g.rotate(c.rot); g.translate(-c.w / 2, -c.h / 2);
-    g.fillStyle = lens ? '#160d33' : 'rgba(20,12,40,' + (.55 + c.z * .3) + ')'; g.strokeStyle = lens ? '#22e5ff' : '#3d2d70'; g.lineWidth = lens ? 1.5 : 1;
+    g.fillStyle = lens ? '#25221b' : 'rgba(30,27,22,' + (.55 + c.z * .3) + ')'; g.strokeStyle = lens ? '#ffe45c' : '#423c33'; g.lineWidth = lens ? 1.5 : 1;
     g.beginPath(); g.roundRect(0, 0, c.w, c.h, 8); g.fill(); g.stroke();
-    g.font = '600 9px "IBM Plex Mono", monospace'; g.fillStyle = lens ? '#8ff4ff' : '#6f6699'; g.fillText(lens ? TX.str('CLARITY') + ' ' + c.L.clarity + '/100' : TX.str('CLIENT REQUEST'), 14, 16);
+    g.font = '600 9px "IBM Plex Mono", monospace'; g.fillStyle = lens ? '#fff0a3' : '#948c7e'; g.fillText(lens ? TX.str('CLARITY') + ' ' + c.L.clarity + '/100' : TX.str('CLIENT REQUEST'), 14, 16);
     g.font = '13px "Space Grotesk", sans-serif';
-    c.L.lines.forEach((ln, i) => ln.forEach(w => { const y = 34 + i * 19; if (lens && w.k) { g.fillStyle = COLS[w.k] + '33'; g.fillRect(14 + w.x - 1, y - 13, w.w + 2, 17); g.fillStyle = COLS[w.k]; } else g.fillStyle = lens ? '#eee9ff' : 'rgba(169,159,208,' + (.35 + c.z * .4) + ')'; g.fillText(w.t, 14 + w.x, y); }));
-    if (c.stamp) { const s = c.stamp; const k = Math.min(1, s.t * 4); g.save(); g.translate(c.w - 70, c.h / 2); g.rotate(-.2); g.scale(2 - k, 2 - k); g.globalAlpha = Math.min(1, k) * Math.max(0, 1 - Math.max(0, s.t - 1.4)); g.strokeStyle = g.fillStyle = s.kind === 'c' ? '#2bff9a' : s.kind === 'u' ? '#ffc23d' : '#ff3d6e'; g.lineWidth = 2; g.strokeRect(-48, -13, 96, 26); g.font = '700 11px "IBM Plex Mono"'; g.textAlign = 'center'; g.fillText(TX.str(s.kind === 'c' ? 'CONFIRMED' : s.kind === 'u' ? 'UNCLEAR' : 'MISSING'), 0, 4); g.restore(); }
+    c.L.lines.forEach((ln, i) => ln.forEach(w => { const y = 34 + i * 19; if (lens && w.k) { g.fillStyle = COLS[w.k] + '33'; g.fillRect(14 + w.x - 1, y - 13, w.w + 2, 17); g.fillStyle = COLS[w.k]; } else g.fillStyle = lens ? '#f4efe6' : 'rgba(199,189,168,' + (.35 + c.z * .4) + ')'; g.fillText(w.t, 14 + w.x, y); }));
+    if (c.stamp) { const s = c.stamp; const k = Math.min(1, s.t * 4); g.save(); g.translate(c.w - 70, c.h / 2); g.rotate(-.2); g.scale(2 - k, 2 - k); g.globalAlpha = Math.min(1, k) * Math.max(0, 1 - Math.max(0, s.t - 1.4)); g.strokeStyle = g.fillStyle = s.kind === 'c' ? '#3ddc97' : s.kind === 'u' ? '#ff9f43' : '#ff5a5f'; g.lineWidth = 2; g.strokeRect(-48, -13, 96, 26); g.font = '700 11px "IBM Plex Mono"'; g.textAlign = 'center'; g.fillText(TX.str(s.kind === 'c' ? 'CONFIRMED' : s.kind === 'u' ? 'UNCLEAR' : 'MISSING'), 0, 4); g.restore(); }
     g.restore();
   }
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; T += RM ? 0 : dt;
     S.order += (Math.max(S.orderT, S.done) - S.order) * Math.min(1, dt * 2.5); S.valid = Math.max(0, S.valid - dt); S.beams = Math.max(0, S.beams - dt * 1.5);
     S.lx += (S.mx - S.lx) * .18; S.ly += (S.my - S.ly) * .18;
-    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#07041a'); bg.addColorStop(1, '#120830'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(155,77,255,.07)'; g.lineWidth = 1; g.beginPath(); for (let x = (T * 6) % 48; x < W; x += 48) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = 0; y < H; y += 48) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#11100d'); bg.addColorStop(1, '#201d18'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(232,220,194,.07)'; g.lineWidth = 1; g.beginPath(); for (let x = (T * 6) % 48; x < W; x += 48) { g.moveTo(x, 0); g.lineTo(x, H); } for (let y = 0; y < H; y += 48) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
     const e = S.order * S.order * (3 - 2 * S.order);
     for (const c of cards) {
       if (!RM) { c.x += c.vx * dt * c.z * (1 - e); c.y += c.vy * dt * c.z * (1 - e); c.rot += Math.sin(T * .3 + c.slot) * .0006 * (1 - e); }
@@ -72,17 +72,17 @@
     const draw = lens => cards.slice().sort((a, b) => a.z - b.z).forEach(c => card({ ...c, x: c.dx, y: c.dy, rot: c.dr }, lens));
     draw(false);
     // the clarity lens: under it, every card reveals its labels
-    const R = 120; g.save(); g.beginPath(); g.arc(S.lx, S.ly, R, 0, 7); g.clip(); g.fillStyle = 'rgba(34,229,255,.05)'; g.fillRect(S.lx - R, S.ly - R, R * 2, R * 2); draw(true); g.restore();
-    g.strokeStyle = '#22e5ff'; g.lineWidth = 1.5; g.beginPath(); g.arc(S.lx, S.ly, R, 0, 7); g.stroke();
-    g.strokeStyle = '#c084ff'; g.lineWidth = 3; g.beginPath(); g.arc(S.lx, S.ly, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.order); g.stroke();
-    g.beginPath(); g.strokeStyle = 'rgba(34,229,255,.5)'; g.lineWidth = 1; const sa = T * 2; g.arc(S.lx, S.ly, R - 8, sa, sa + .9); g.stroke();
-    g.font = '600 10px "IBM Plex Mono"'; g.fillStyle = '#8ff4ff'; g.fillText(TX.str('BRIEF') + ' ' + Math.round(S.order * 100) + '%', S.lx + R * .72, S.ly + R * .9);
+    const R = 120; g.save(); g.beginPath(); g.arc(S.lx, S.ly, R, 0, 7); g.clip(); g.fillStyle = 'rgba(255,228,92,.05)'; g.fillRect(S.lx - R, S.ly - R, R * 2, R * 2); draw(true); g.restore();
+    g.strokeStyle = '#ffe45c'; g.lineWidth = 1.5; g.beginPath(); g.arc(S.lx, S.ly, R, 0, 7); g.stroke();
+    g.strokeStyle = '#fff0a3'; g.lineWidth = 3; g.beginPath(); g.arc(S.lx, S.ly, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.order); g.stroke();
+    g.beginPath(); g.strokeStyle = 'rgba(255,228,92,.5)'; g.lineWidth = 1; const sa = T * 2; g.arc(S.lx, S.ly, R - 8, sa, sa + .9); g.stroke();
+    g.font = '600 10px "IBM Plex Mono"'; g.fillStyle = '#fff0a3'; g.fillText(TX.str('BRIEF') + ' ' + Math.round(S.order * 100) + '%', S.lx + R * .72, S.ly + R * .9);
     // scan beam on keystrokes
-    if (S.beams > 0) { const bx = (1 - S.beams) * W; const sg = g.createLinearGradient(bx - 80, 0, bx, 0); sg.addColorStop(0, 'transparent'); sg.addColorStop(1, 'rgba(143,244,255,' + (S.beams * .35) + ')'); g.fillStyle = sg; g.fillRect(bx - 80, 0, 82, H); }
+    if (S.beams > 0) { const bx = (1 - S.beams) * W; const sg = g.createLinearGradient(bx - 80, 0, bx, 0); sg.addColorStop(0, 'transparent'); sg.addColorStop(1, 'rgba(252,236,146,' + (S.beams * .35) + ')'); g.fillStyle = sg; g.fillRect(bx - 80, 0, 82, H); }
     // ink glyphs fly from the field to a card
-    for (const k of S.ink) { k.t += dt * 1.6; const p = Math.min(1, k.t), q = 1 - Math.pow(1 - p, 3); const x = k.x + (k.tx - k.x) * q, y = k.y + (k.ty - k.y) * q - Math.sin(p * Math.PI) * 60; g.globalAlpha = 1 - Math.max(0, p - .8) * 5; g.fillStyle = '#8ff4ff'; g.font = '600 18px "IBM Plex Mono"'; g.fillText(k.ch, x, y); }
+    for (const k of S.ink) { k.t += dt * 1.6; const p = Math.min(1, k.t), q = 1 - Math.pow(1 - p, 3); const x = k.x + (k.tx - k.x) * q, y = k.y + (k.ty - k.y) * q - Math.sin(p * Math.PI) * 60; g.globalAlpha = 1 - Math.max(0, p - .8) * 5; g.fillStyle = '#fff0a3'; g.font = '600 18px "IBM Plex Mono"'; g.fillText(k.ch, x, y); }
     g.globalAlpha = 1; S.ink = S.ink.filter(k => k.t < 1);
-    if (S.valid > 0) { g.strokeStyle = 'rgba(43,255,154,' + S.valid + ')'; g.lineWidth = 2; g.beginPath(); g.arc(S.lx, S.ly, R + 14 + (1 - S.valid) * 40, 0, 7); g.stroke(); }
+    if (S.valid > 0) { g.strokeStyle = 'rgba(61,220,151,' + S.valid + ')'; g.lineWidth = 2; g.beginPath(); g.arc(S.lx, S.ly, R + 14 + (1 - S.valid) * 40, 0, 7); g.stroke(); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

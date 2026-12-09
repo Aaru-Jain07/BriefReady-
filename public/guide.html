@@ -6,10 +6,10 @@
 <title>BriefReady · User guide</title>
 <meta name="description" content="Every BriefReady tool: what it does, how to use it and how it works.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=27">
-<link rel="stylesheet" href="assets/css/userguide.css?v=27">
+<link rel="stylesheet" href="assets/css/common.css?v=28">
+<link rel="stylesheet" href="assets/css/userguide.css?v=28">
 <style>
-body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#1d0f45 0%,#05030c 60%);font-family:"Space Grotesk","Noto Sans Devanagari",system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 60%);font-family:"Space Grotesk","Noto Sans Devanagari",system-ui,sans-serif}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(4vw,14px);flex-wrap:wrap}
 .top b{font:700 20px var(--disp)}
 main{max-width:1180px;margin:0 auto;padding:0 16px 60px}
@@ -19,7 +19,7 @@ h1{font:700 clamp(30px,5vw,48px)/1.1 var(--disp);margin:.1em 0 .2em}
 .ugp .ug-body{overflow:visible}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0a0618">
+<meta name="theme-color" content="#14120f">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') addEventListener('load', () => navigator.serviceWorker && navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </head>
@@ -32,7 +32,7 @@ h1{font:700 clamp(30px,5vw,48px)/1.1 var(--disp);margin:.1em 0 .2em}
   <p class="dim">The same guide is inside the app: press <b>📖 User guide</b> in the top bar.</p>
   <div class="ugp card" id="ug"></div>
 </main>
-<script src="assets/js/userguide.js?v=27"></script>
+<script src="assets/js/userguide.js?v=28"></script>
 <script>
 { const box = document.getElementById('ug'); const start = location.hash.slice(1) || 'start'; let first = true;
   BRGuide.render(box, { start, onShow: id => { history.replaceState(null, '', '#' + id); if (first) { first = false; return; } if (innerWidth < 760) box.querySelector('.ug-body').scrollIntoView({ block: 'start' }); } }); }

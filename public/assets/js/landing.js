@@ -149,7 +149,7 @@
   (function prism() {
     const cv = document.getElementById('prism'), g = cv.getContext('2d'), stat = document.getElementById('prismStat');
     let round = 0, W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), mx = -999, my = -999, words = [], bolts = [], sparks = [], cleared = 0;
-    const COL = { confirmed: '#2bff9a', unclear: '#ffc23d', missing: '#ff3d6e', noise: '#a99fd0' };
+    const COL = { confirmed: '#3ddc97', unclear: '#ff9f43', missing: '#ff5a5f', noise: '#bdb5a6' };
     function build() {
       round++; const req = E.randomRequest(Date.now() + round * 7919); const r = E.analyze(req); words = []; cv._req = req;
       const rq = document.getElementById('prismReq'); if (rq) rq.textContent = '“' + req.trim() + '”';
@@ -179,30 +179,39 @@
       if (visible) {
         g.clearRect(0, 0, W, H); const cx = W / 2, cy = H * .33, R = Math.min(W, H);
         // storm eye
-        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * .42); gr.addColorStop(0, '#9b4dff33'); gr.addColorStop(1, 'transparent'); g.fillStyle = gr; g.fillRect(0, 0, W, H * .62);
-        g.strokeStyle = '#22e5ff22'; for (let k = 1; k < 5; k++) { g.beginPath(); g.ellipse(cx, cy, R * .1 * k + Math.sin(now / 900 + k) * 4, R * .045 * k, 0, 0, 7); g.stroke(); }
+        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * .42); gr.addColorStop(0, '#e8dcc233'); gr.addColorStop(1, 'transparent'); g.fillStyle = gr; g.fillRect(0, 0, W, H * .62);
+        g.strokeStyle = '#ffe45c22'; for (let k = 1; k < 5; k++) { g.beginPath(); g.ellipse(cx, cy, R * .1 * k + Math.sin(now / 900 + k) * 4, R * .045 * k, 0, 0, 7); g.stroke(); }
         // columns
-        g.strokeStyle = '#3d2d70'; g.beginPath(); g.moveTo(10, H * .62); g.lineTo(W - 10, H * .62); g.stroke();
+        g.strokeStyle = '#423c33'; g.beginPath(); g.moveTo(10, H * .62); g.lineTo(W - 10, H * .62); g.stroke();
         ['confirmed', 'unclear', 'missing'].forEach((s, k) => { g.fillStyle = COL[s]; g.font = '600 11px IBM Plex Mono, monospace'; g.textAlign = 'center'; g.fillText(t('st_' + s).toUpperCase(), W * (k + .5) / 3, H * .66); });
         g.textAlign = 'center';
+        // orbiting words: place, then nudge overlapping labels apart and keep them inside the panel, so every word stays readable
+        const live = words.filter(w => !w.done);
+        live.forEach(w => { w.a += w.sp * dt * (RM ? 0 : 1); let x = cx + Math.cos(w.a) * w.r * R * 1.25, y = cy + Math.sin(w.a) * w.r * R * .55;
+          const d = Math.hypot(x - mx, y - my); if (d < 90 && d > 0) { x += (x - mx) / d * (90 - d) * .4; y += (y - my) / d * (90 - d) * .4; }
+          g.font = '500 ' + (w.st === 'noise' ? 12 : 14) + 'px Space Grotesk, sans-serif'; const tw = TX.str(w.txt); w.lab = tw.length > 26 ? tw.slice(0, 25) + '…' : tw; w.tw = g.measureText(w.lab).width;
+          w.px = x; w.py = y; w.md = d; });
+        for (let it = 0; it < 6; it++) for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j];
+          const ox = (a.tw + b.tw) / 2 + 12 - Math.abs(a.px - b.px), oy = 21 - Math.abs(a.py - b.py);
+          if (ox > 0 && oy > 0) { const s2 = (a.py <= b.py ? -1 : 1) * oy / 2; a.py += s2; b.py -= s2; } }
+        live.forEach(w => { const x = Math.max(w.tw / 2 + 8, Math.min(W - w.tw / 2 - 8, w.px)), y = Math.max(16, Math.min(H * .6 - 8, w.py));
+          w.ox = w.ox == null ? x : w.ox + (x - w.ox) * Math.min(1, dt * 10); w.oy = w.oy == null ? y : w.oy + (y - w.oy) * Math.min(1, dt * 10);
+          w.x = w.ox; w.y = w.oy; if (w.md < 34) strike(w); });
         for (const w of words) {
           if (w.gone && w.fly >= 1) continue;
           if (!w.done) {
-            w.a += w.sp * dt * (RM ? 0 : 1); let x = cx + Math.cos(w.a) * w.r * R * 1.25, y = cy + Math.sin(w.a) * w.r * R * .55;
-            const d = Math.hypot(x - mx, y - my); if (d < 90 && d > 0) { x += (x - mx) / d * (90 - d) * .4; y += (y - my) / d * (90 - d) * .4; }
-            w.x = x; w.y = y; if (d < 34) strike(w);
-            g.font = '500 ' + (w.st === 'noise' ? 12 : 14) + 'px Space Grotesk, sans-serif'; g.fillStyle = w.st === 'noise' ? '#6f6699' : '#eee9ff'; const tw = TX.str(w.txt); g.fillText(tw.length > 26 ? tw.slice(0, 25) + '…' : tw, x, y);
+            g.font = '500 ' + (w.st === 'noise' ? 12 : 14) + 'px Space Grotesk, sans-serif'; g.fillStyle = w.st === 'noise' ? '#948c7e' : '#f4efe6'; g.fillText(w.lab, w.x, w.y);
           } else {
             w.fly = Math.min(1, w.fly + dt * 1.6); const e = 1 - Math.pow(1 - w.fly, 3);
-            if (w.gone) { g.globalAlpha = 1 - w.fly; g.fillStyle = '#6f6699'; g.fillText(w.txt, w.fx, w.fy - e * 30); g.globalAlpha = 1; continue; }
+            if (w.gone) { g.globalAlpha = 1 - w.fly; g.fillStyle = '#948c7e'; g.fillText(w.txt, w.fx, w.fy - e * 30); g.globalAlpha = 1; continue; }
             const x = w.fx + (w.tx - w.fx) * e, y = w.fy + (w.ty - w.fy) * e; g.font = '500 12px Space Grotesk, sans-serif'; g.fillStyle = COL[w.st]; const tw2 = TX.str(w.txt); g.fillText(tw2.length > 22 ? tw2.slice(0, 21) + '…' : tw2, x, y);
           }
         }
-        for (const b of bolts) { g.globalAlpha = b.life; g.strokeStyle = '#e6fdff'; g.shadowColor = '#22e5ff'; g.shadowBlur = 14; g.lineWidth = 2; g.beginPath(); b.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); b.life -= dt * 3; }
+        for (const b of bolts) { g.globalAlpha = b.life; g.strokeStyle = '#fffbe6'; g.shadowColor = '#ffe45c'; g.shadowBlur = 14; g.lineWidth = 2; g.beginPath(); b.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); b.life -= dt * 3; }
         g.shadowBlur = 0; g.globalAlpha = 1; bolts = bolts.filter(b => b.life > 0);
         for (const s of sparks) { s.x += s.vx; s.y += s.vy; s.life -= dt * 2; g.globalAlpha = Math.max(0, s.life); g.fillStyle = s.c; g.fillRect(s.x, s.y, 2, 2); } g.globalAlpha = 1; sparks = sparks.filter(s => s.life > 0);
-        if (cleared) { g.fillStyle = '#05030cdd'; g.fillRect(0, H * .2, W, H * .24); g.fillStyle = '#eee9ff'; g.font = '700 22px Space Grotesk'; g.fillText(TX.str('All sorted. Clarity') + ' ' + cv._score + '/100', cx, H * .3); g.font = '12px IBM Plex Mono'; g.fillStyle = '#8ff4ff'; g.fillText(TX.str('A new client request is coming…'), cx, H * .36); if (now - cleared > 5000) { cleared = 0; build(); } }
-        if (mx < 0 && !words.some(w => w.done) && !RM) { g.fillStyle = '#a99fd0'; g.font = '11px IBM Plex Mono'; g.fillText(TX.str('Move your cursor here — you are the lightning rod'), cx, H * .58); }
+        if (cleared) { g.fillStyle = '#0f0e0cdd'; g.fillRect(0, H * .2, W, H * .24); g.fillStyle = '#f4efe6'; g.font = '700 22px Space Grotesk'; g.fillText(TX.str('All sorted. Clarity') + ' ' + cv._score + '/100', cx, H * .3); g.font = '12px IBM Plex Mono'; g.fillStyle = '#fff0a3'; g.fillText(TX.str('A new client request is coming…'), cx, H * .36); if (now - cleared > 5000) { cleared = 0; build(); } }
+        if (mx < 0 && !words.some(w => w.done) && !RM) { g.fillStyle = '#bdb5a6'; g.font = '11px IBM Plex Mono'; g.fillText(TX.str('Move your cursor here — you are the lightning rod'), cx, H * .58); }
       }
       requestAnimationFrame(loop);
     }
