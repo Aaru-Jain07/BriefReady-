@@ -124,3 +124,6 @@ mark.flash{animation:mflash 1.2s var(--ease)}
 .backbtn:hover{border-color:var(--c);color:var(--c);transform:translateX(-2px)}
 .backbtn:active{transform:scale(.95)}
 .backbtn:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+/* trust & legal pages on phones: the menu becomes one swipeable row under the name, never on top of it */
+@media(max-width:700px){header.top{flex-wrap:wrap;row-gap:10px}header.top nav[aria-label="Trust and legal"]{width:100%;flex-wrap:nowrap;overflow-x:auto;gap:16px;padding-bottom:4px;scrollbar-width:none;white-space:nowrap}header.top nav[aria-label="Trust and legal"]::-webkit-scrollbar{display:none}}
+nav a.btn,.top nav a.btn{font:600 13px var(--disp);letter-spacing:0;text-transform:none;color:var(--ink)}

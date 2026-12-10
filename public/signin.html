@@ -6,14 +6,15 @@
 <title>BriefReady · Sign in</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%230f0e0c' stroke='%23ffe45c' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%23ffe45c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=35">
+<link rel="stylesheet" href="assets/css/common.css?v=37">
 <style>
 body{min-height:100vh;overflow:hidden}
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
 .top{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:14px max(3vw,14px)}
 .top a.brand{color:var(--ink);text-decoration:none;font:700 20px var(--disp)}
 .wrap{position:relative;z-index:2;min-height:100vh;display:grid;place-items:center;padding:80px 16px 40px;overflow:auto;max-height:100vh}
-.auth{width:min(440px,100%);padding:26px 26px 22px;background:linear-gradient(180deg,#1d1a16f0,#14120ff5);overflow:hidden}
+.auth{width:min(440px,100%);padding:26px 26px 22px;background:linear-gradient(180deg,#1d1a16fa,#14120ffc);overflow:hidden;border-radius:16px;box-shadow:0 30px 80px -30px #000,0 0 0 1px #ffffff0a inset}
+.auth input,.auth select,.auth textarea{background:#0f0e0c!important}
 .auth h1{font:700 30px/1.1 var(--disp);margin:6px 0 4px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line2);margin:16px 0}
 .tabs button{min-height:42px;background:transparent;border:0;font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);cursor:pointer}
@@ -113,11 +114,11 @@ body{min-height:100vh;overflow:hidden}
     <p class="status">By continuing you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy policy</a>.</p>
   </section>
 </main>
-<script src="assets/js/i18n.js?v=35"></script>
-<script src="assets/js/icons.js?v=35"></script>
-<script src="assets/js/engine.js?v=35"></script>
-<script src="assets/js/tx.js?v=35"></script>
-<script src="assets/js/fx.js?v=35"></script>
-<script src="assets/js/signin.js?v=35"></script>
+<script src="assets/js/i18n.js?v=37"></script>
+<script src="assets/js/icons.js?v=37"></script>
+<script src="assets/js/engine.js?v=37"></script>
+<script src="assets/js/tx.js?v=37"></script>
+<script src="assets/js/fx.js?v=37"></script>
+<script src="assets/js/signin.js?v=37"></script>
 </body>
 </html>
