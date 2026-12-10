@@ -276,7 +276,8 @@ async function api(req, res, url) {
   if (p === 'selftest' && m === 'GET') {
     if (limited('selftest' + ip, 8, 600e3)) return send(res, 429, { error: 'Too many checks — try again in a few minutes.' });
     const ai = await Promise.all(activeProviders().map(async pv => { const t = Date.now(); try { const o = await pv.call(env(pv.key), 'Reply with the single word OK.', 'Say OK', false); return { id: pv.id, ok: /ok/i.test(o || ''), ms: Date.now() - t }; } catch (e) { return { id: pv.id, ok: false, ms: Date.now() - t, error: String(e.message || e).replace(/(AIza|AQ\.|gsk_|sk-)[\w.-]+/g, '[key]').slice(0, 200) }; } }));
-    const out = { ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), payments: rzpOn(), paymentsMode: rzpOn() ? (env('RAZORPAY_KEY_ID').startsWith('rzp_test') ? 'test' : 'live') : null };
+    let rzpCheck = null; if (rzpOn()) { const t = Date.now(); try { await rzp('orders?count=1'); rzpCheck = { ok: true, ms: Date.now() - t }; } catch (e) { rzpCheck = { ok: false, error: String(e.message || e).slice(0, 160) }; } }
+    const out = { ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), razorpayKeysAccepted: rzpCheck, payments: rzpOn(), paymentsMode: rzpOn() ? (env('RAZORPAY_KEY_ID').startsWith('rzp_test') ? 'test' : 'live') : null };
     if (url.searchParams.get('mail') === '1') { if (!user) out.mail = 'sign in to send a test email to yourself'; else if (!smtpConfigured()) out.mail = 'email not configured';
       else { try { await sendMail(user.email, 'BriefReady test email', 'This is a test from BriefReady. If you can read this, email sending works.'); out.mail = 'sent to ' + user.email.replace(/^(.).*(@.*)$/, '$1…$2'); } catch (e) { out.mail = 'failed: ' + String(e.message || e).slice(0, 200); } } }
     return send(res, 200, out);
