@@ -56,7 +56,7 @@
   const svg = (name, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (P[name] || '') + '</svg>';
   const make = (name, cls) => { const t = document.createElement('template'); t.innerHTML = svg(name, cls); return t.content.firstChild; };
   const G = Object.keys(MAP).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  const LEAD = new RegExp('^(\\s*)(' + G + ')\\uFE0F?\\s+'), TRAIL = new RegExp('\\s+(→|↗)\\s*$');
+  const LEAD = new RegExp('^(\\s*)(' + G + ')\\uFE0F?(?:\\s+|\\s*$)'), TRAIL = new RegExp('\\s+(→|↗)\\s*$');
   const HOST = 'button,a,.chip,.pill,li,summary,label,.note,.kicker,th,td,small,h3,h4,.btn,.badge,.s-ok,.tag';
   const SKIP = 'script,style,textarea,input,select,option,code,pre,svg,canvas,.notranslate,[data-noicon],.addemo,.adui,.kword,#endcard,.boot,#boot,.mk,.cur,.fp';
   function fixText(n) {

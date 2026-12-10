@@ -185,7 +185,10 @@ ol.qs li > b{min-width:76px;text-align:center;font-size:11px;white-space:nowrap}
   .bar{gap:6px;padding-left:10px;padding-right:10px}
   .bar #sndBtn,.bar #liveDot{display:none}
   .bar #userBtn{max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;padding:6px 8px}
-  .bar .lang{max-width:64px}
+  .bar .brand b{display:none}
+  .bar .backbtn{width:34px;height:34px}
+  .bar #ugBtn{font-size:0;padding:0;width:36px;height:36px;display:inline-grid;place-items:center}.bar #ugBtn .ic{width:17px;height:17px;margin:0}
+  .bar #langSel{max-width:78px;padding-inline:30px 22px;background-position:right 6px center,left 8px center,0 0}
   #kbBtn,#keysBar{display:none!important}
   #guideBtn{right:auto;left:10px;bottom:10px}
   .volt{width:52px;height:66px;left:auto;right:10px;bottom:10px}.vpanel{left:10px;right:10px}
