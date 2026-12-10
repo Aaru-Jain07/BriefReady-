@@ -39,6 +39,8 @@ section.card{margin-top:16px}
 .chg li.accepted{border-color:var(--ok,#3ddc97)}.chg li.declined{border-color:var(--bad,#ff5a5f)}.chg li.pending{border-color:var(--warn,#ff9f43)}
 .chg small{display:block;font:12px var(--mono);color:var(--dim,#99a)}
 .okmsg{color:var(--ok,#3ddc97);font-weight:600}
+.rzsub{display:block;font:500 10.5px var(--mono);opacity:.75;margin-top:2px}.qrow .btn.pri{flex-direction:column;gap:0;min-height:44px;padding:4px 16px}
+.rztest{margin:4px 0 10px;padding:8px 12px;border:1px dashed #ffe45c88;border-radius:10px;color:var(--c,#ffe45c);font-size:13px}
 .roundtag{display:inline-block;margin-inline-start:10px;padding:2px 10px;border-radius:999px;background:#ffe45c1f;border:1px solid #ffe45c66;color:var(--c);font:600 12px var(--mono);vertical-align:middle}
 .pastr{margin:8px 0 4px;border:1px solid var(--line2,#423c33);border-radius:10px;padding:8px 12px}.pastr summary{cursor:pointer;color:var(--dim,#bdb5a6)}.pastr ul{margin:8px 0 0;padding-left:18px}.pastr li{margin:6px 0}.pastr li b{display:block;font-size:13px;color:var(--dim,#bdb5a6);font-weight:500}
 .done{text-align:center;padding:40px 10px}
@@ -178,6 +180,18 @@ section.card{margin-top:16px}
   const pickLang = () => { lc = S[I18N.lang] ? I18N.lang : S[J.lang] ? J.lang : 'en'; L = Object.assign({}, S[lc], S2[lc]); };
   const api = (path, data) => fetch('api/portal/' + encodeURIComponent(tok) + (path ? (path[0] === '?' ? path : '/' + path) : ''), data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : undefined).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
   const fail = m => { app.textContent = ''; app.appendChild(el('p', { class: 'note bad', text: m })); };
+  // online payment through Razorpay Checkout (card, UPI, netbanking); the server checks the signature AND asks Razorpay before marking it paid
+  const RZ = ({ hi: ['ऑनलाइन भुगतान करें', 'कार्ड · यूपीआई · नेटबैंकिंग', 'टेस्ट मोड: असली पैसा नहीं कटेगा — Razorpay का टेस्ट कार्ड या यूपीआई इस्तेमाल करें'], mr: ['ऑनलाइन पैसे भरा', 'कार्ड · यूपीआय · नेटबँकिंग', 'टेस्ट मोड: खरे पैसे जाणार नाहीत'], ta: ['ஆன்லைனில் செலுத்து', 'கார்டு · UPI · நெட்பேங்கிங்', 'சோதனை முறை: உண்மையான பணம் இல்லை'], bn: ['অনলাইনে পেমেন্ট', 'কার্ড · UPI · নেটব্যাংকিং', 'টেস্ট মোড: আসল টাকা কাটবে না'], gu: ['ઑનલાઇન ચુકવણી', 'કાર્ડ · UPI · નેટબેંકિંગ', 'ટેસ્ટ મોડ: સાચા પૈસા નહીં કપાય'] })[lc] || ['Pay online', 'Card · UPI · netbanking', 'Test mode: no real money moves — use a Razorpay test card or test UPI ID'];
+  let rzLoad = null; const rzScript = () => rzLoad || (rzLoad = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.onload = ok; sc.onerror = () => { rzLoad = null; no(new Error('could not load Razorpay')); }; document.head.appendChild(sc); }));
+  async function payOnline(it, btn, perr) {
+    perr.textContent = ''; btn.disabled = true;
+    try { const [o] = await Promise.all([api('rzporder', { label: it.label }), rzScript()]);
+      const rz = new window.Razorpay({ key: o.key, order_id: o.order, amount: o.amount, currency: o.currency, name: o.name, description: o.description, theme: { color: '#ffe45c' }, prefill: { name: J.client || '' },
+        handler: async r => { try { const j = await api('rzpverify', r); J.payments[it.label] = j.payment; render(); } catch (x) { perr.textContent = L.couldNot + x.message; } },
+        modal: { ondismiss: () => { btn.disabled = false; } } });
+      rz.on('payment.failed', f => { perr.textContent = L.couldNot + ((f.error || {}).description || 'payment failed'); btn.disabled = false; }); rz.open();
+    } catch (x) { perr.textContent = L.couldNot + x.message; btn.disabled = false; }
+  }
   function dictate(btn, ta) { if (!SR) { btn.disabled = true; return; } const r = new SR(); r.lang = { hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN', bn: 'bn-IN', gu: 'gu-IN', te: 'te-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' }[lc] || 'en-IN'; r.interimResults = false; btn.classList.add('on'); r.onresult = e => { ta.value += (ta.value ? ' ' : '') + e.results[0][0].transcript; ta.dispatchEvent(new Event('input')); }; r.onend = () => btn.classList.remove('on'); r.onerror = () => btn.classList.remove('on'); r.start(); }
 
   function render() {
@@ -232,10 +246,10 @@ section.card{margin-top:16px}
     if (J.pay && J.pay.items.length) { const cur = J.pay.currency, fmt = n => (cur === 'INR' ? '₹' : cur + ' ') + Math.round(n).toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US');
       const upi = it => 'upi://pay?pa=' + encodeURIComponent(J.pay.upi) + '&pn=' + encodeURIComponent(J.pay.name || 'Freelancer') + '&am=' + it.amount + '&cu=INR&tn=' + encodeURIComponent((J.title + ' · ' + it.label).slice(0, 60));
       const bt = BT[lc] || BT.en; const bank = J.pay.bank ? el('div', { class: 'bank' }, el('div', null, el('small', { text: bt[0] }), el('code', { class: 'notranslate', translate: 'no', text: J.pay.bank })), el('button', { class: 'chip', type: 'button', text: bt[1], onclick: e => { navigator.clipboard && navigator.clipboard.writeText(J.pay.bank).then(() => { e.target.textContent = bt[2]; }); } })) : null;
-      app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s5 }), el('p', { class: 'dim', text: L.s5help }), bank, el('ul', { class: 'pays' }, J.pay.items.map(it => { const st = (J.payments[it.label] || {}).status || 'none'; const ref = el('input', { class: 'inp', placeholder: L.refPh, 'aria-label': L.refPh, hidden: true }), perr = el('p', { class: 'err', role: 'alert' });
+      app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s5 }), el('p', { class: 'dim', text: L.s5help }), J.rzp && J.rzpTest ? el('p', { class: 'rztest', text: RZ[2] }) : null, bank, el('ul', { class: 'pays' }, J.pay.items.map(it => { const st = (J.payments[it.label] || {}).status || 'none'; const ref = el('input', { class: 'inp', placeholder: L.refPh, 'aria-label': L.refPh, hidden: true }), perr = el('p', { class: 'err', role: 'alert' });
         const send2 = el('button', { class: 'chip', type: 'button', text: L.sendRef, hidden: true, onclick: async () => { perr.textContent = ''; try { const j = await api('paid', { label: it.label, ref: ref.value }); J.payments[it.label] = j.payment; render(); } catch (x) { perr.textContent = L.couldNot + x.message; } } });
         return el('li', { class: 'pay ' + st }, el('div', null, el('b', { text: it.label }), el('span', { class: 'amt', text: fmt(it.amount) }), el('small', { text: L.due + ' ' + it.due + ' · ' + L.pst[st] })),
-          st === 'confirmed' || st === 'claimed' ? null : el('div', { class: 'qrow' }, J.pay.upi && cur === 'INR' ? el('a', { class: 'btn sm', href: upi(it), text: L.payUpi }) : null, el('button', { class: 'chip', type: 'button', text: L.paidBtn, onclick: () => { ref.hidden = false; send2.hidden = false; ref.focus(); } }), ref, send2), perr); }))));
+          st === 'confirmed' || st === 'claimed' ? null : el('div', { class: 'qrow' }, J.rzp ? el('button', { class: 'btn pri sm', type: 'button', title: RZ[1], onclick: e => payOnline(it, e.currentTarget, perr) }, RZ[0], el('small', { class: 'rzsub', text: RZ[1] })) : null, J.pay.upi && cur === 'INR' ? el('a', { class: 'btn sm', href: upi(it), text: L.payUpi }) : null, el('button', { class: 'chip', type: 'button', text: L.paidBtn, onclick: () => { ref.hidden = false; send2.hidden = false; ref.focus(); } }), ref, send2), perr); }))));
     }
     // 6 · messages
     const thread = el('ul', { class: 'thread' }, J.thread.length ? J.thread.map(m => el('li', { class: m.from }, el('small', { text: (m.from === 'client' ? L.you : L.them) + ' · ' + new Date(m.at).toLocaleString() }), el('span', { text: m.text }))) : el('li', { class: 'dim', text: L.noMsgs }));

@@ -19,7 +19,7 @@ const PORT = +env('PORT') || 8787, BASE = env('PUBLIC_URL') || (env('VERCEL_PROJ
 fs.mkdirSync(DATA, { recursive: true });
 const DBF = path.join(DATA, 'db.json');
 let db = { users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {}, teams: {}, profiles: {}, market: { listings: {}, apps: {} } };
-const fill = () => { db.teams = db.teams || {}; db.profiles = db.profiles || {}; db.market = db.market || {}; db.market.listings = db.market.listings || {}; db.market.apps = db.market.apps || {}; };
+const fill = () => { db.teams = db.teams || {}; db.profiles = db.profiles || {}; db.market = db.market || {}; db.market.listings = db.market.listings || {}; db.market.apps = db.market.apps || {}; db.rzp = db.rzp || {}; };
 try { db = Object.assign(db, JSON.parse(fs.readFileSync(DBF, 'utf8'))); } catch (e) {} fill();
 let saveT = null, dirty = false;
 function writeFile() { try { const tmp = DBF + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db)); fs.renameSync(tmp, DBF); } catch (e) { console.error('save failed', e.message); } }
@@ -139,6 +139,25 @@ async function drainOutbox() {
 }
 if (!ON_VERCEL) setInterval(() => drainOutbox().catch(e => console.error(e)), 15000).unref();
 
+// ---------- Razorpay (test or live keys): orders, signature check, and a server-side look-up of every payment ----------
+const rzpOn = () => !!(env('RAZORPAY_KEY_ID') && env('RAZORPAY_KEY_SECRET'));
+async function rzp(path, method, data) {
+  const r = await fetch('https://api.razorpay.com/v1/' + path, { method: method || 'GET', headers: { authorization: 'Basic ' + Buffer.from(env('RAZORPAY_KEY_ID') + ':' + env('RAZORPAY_KEY_SECRET')).toString('base64'), 'content-type': 'application/json' }, body: data ? JSON.stringify(data) : undefined, signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error('razorpay ' + r.status + ': ' + ((j.error || {}).description || '').slice(0, 160)); e.status = r.status; throw e; } return j;
+}
+// mark a milestone paid once Razorpay itself says the payment for OUR order went through (never on the browser's word alone)
+async function rzpSettle(orderId, paymentId, how) {
+  const tok = db.rzp[orderId]; const P = tok && db.portals[tok]; if (!P || !P.rzp || !P.rzp[orderId]) return null; const o = P.rzp[orderId];
+  const pay = await rzp('payments/' + encodeURIComponent(paymentId));
+  if (pay.order_id !== orderId || !['captured', 'authorized'].includes(pay.status) || pay.amount !== o.amount) return null;
+  if (!(P.payments[o.label] && P.payments[o.label].status === 'confirmed')) {
+    P.payments[o.label] = { status: 'confirmed', ref: 'Razorpay ' + pay.id + (pay.method ? ' · ' + pay.method : ''), at: Date.now(), checkedAt: Date.now(), via: 'razorpay' + (env('RAZORPAY_KEY_ID').startsWith('rzp_test') ? ' (test)' : '') };
+    P.events.push({ at: Date.now(), kind: 'pay', text: ('Paid online via Razorpay (' + how + '): ' + o.label).slice(0, 200) });
+    enqueue(P.uid, 'Payment received', (P.client || 'Your client') + ' paid ' + o.label + ' online — ₹' + Math.round(o.amount / 100).toLocaleString('en-IN') + ' · ' + pay.id, { kind: 'portal', token: tok }); save();
+  }
+  return P.payments[o.label];
+}
+
 // ---------- LLM gateway: many free providers, bandit-ordered, 429 never kills the demo ----------
 // which Gemini models this key can use right now (asked from Google, cached 6 h): Flash models, newest first, never a retired name
 let gmCache = { t: 0, list: null };
@@ -249,11 +268,15 @@ async function api(req, res, url) {
   const user = userOf(req, url.searchParams);
   const need = () => { if (!user) { send(res, 401, { error: 'Sign in again' }); return false; } return true; };
   if (p === 'health') return send(res, 200, { app: 'briefready', ok: true, time: new Date().toISOString(), store: KV_URL ? (kvOk ? 'shared (Upstash) · connected' : 'shared (Upstash) · NOT reachable') : ON_VERCEL ? 'temporary — connect Upstash in Vercel so accounts and client links persist' : 'disk' });
+  // Razorpay webhook (Settings → Webhooks → payment.captured / order.paid): the payment is looked up with our own key before anything is marked paid
+  if (p === 'rzp/webhook' && m === 'POST') { if (!rzpOn()) return send(res, 200, { ok: true }); const b = await body(req).catch(() => ({}));
+    const pe = (((b.payload || {}).payment || {}).entity) || {}; if (pe.id && pe.order_id && db.rzp[pe.order_id]) { try { await rzpSettle(pe.order_id, pe.id, 'webhook'); } catch (e) { console.warn('rzp webhook', e.message); } }
+    return send(res, 200, { ok: true }); }
   // live self-check of the keys: each AI provider answers a 6-word prompt; signed in, ?mail=1 sends a test email to your own address. Never shows a key.
   if (p === 'selftest' && m === 'GET') {
     if (limited('selftest' + ip, 8, 600e3)) return send(res, 429, { error: 'Too many checks — try again in a few minutes.' });
     const ai = await Promise.all(activeProviders().map(async pv => { const t = Date.now(); try { const o = await pv.call(env(pv.key), 'Reply with the single word OK.', 'Say OK', false); return { id: pv.id, ok: /ok/i.test(o || ''), ms: Date.now() - t }; } catch (e) { return { id: pv.id, ok: false, ms: Date.now() - t, error: String(e.message || e).replace(/(AIza|AQ\.|gsk_|sk-)[\w.-]+/g, '[key]').slice(0, 200) }; } }));
-    const out = { ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), payments: !!env('RAZORPAY_KEY_ID') };
+    const out = { ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), payments: rzpOn(), paymentsMode: rzpOn() ? (env('RAZORPAY_KEY_ID').startsWith('rzp_test') ? 'test' : 'live') : null };
     if (url.searchParams.get('mail') === '1') { if (!user) out.mail = 'sign in to send a test email to yourself'; else if (!smtpConfigured()) out.mail = 'email not configured';
       else { try { await sendMail(user.email, 'BriefReady test email', 'This is a test from BriefReady. If you can read this, email sending works.'); out.mail = 'sent to ' + user.email.replace(/^(.).*(@.*)$/, '$1…$2'); } catch (e) { out.mail = 'failed: ' + String(e.message || e).slice(0, 200); } } }
     return send(res, 200, out);
@@ -418,11 +441,11 @@ async function api(req, res, url) {
   const fm = p.match(/^portal\/([a-f0-9]{32})\/file\/([a-f0-9]{16})$/);
   if (fm && m === 'GET') { const P = db.portals[fm[1]]; const f = P && (P.files || []).find(x => x.id === fm[2]); if (!f) return send(res, 404, { error: 'no such file' }); const b = await getFile(fm[2]); if (!b) return send(res, 404, { error: 'file expired' });
     res.writeHead(200, { 'content-type': f.type, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-disposition': (/^(image|audio)\/|pdf$/.test(f.type) ? 'inline' : 'attachment') + '; filename="' + f.name.replace(/[^\w.\- ]/g, '_') + '"' }); return res.end(Buffer.from(b, 'base64')); }
-  const pm = p.match(/^portal\/([a-f0-9]{32})(?:\/(answers|review|change|status|decide|stage|lines|attach|msg|reply|sign|paid|payconfirm|round))?$/);
+  const pm = p.match(/^portal\/([a-f0-9]{32})(?:\/(answers|review|change|status|decide|stage|lines|attach|msg|reply|sign|paid|payconfirm|round|rzporder|rzpverify))?$/);
   if (pm) { const P = db.portals[pm[1]], act = pm[2] || ''; if (!P || Date.now() - P.created > 30 * 864e5) return send(res, 404, { error: 'link expired' });
     P.reviews = P.reviews || {}; P.changes = P.changes || []; P.events = P.events || []; P.lines = P.lines || []; P.thread = P.thread || []; P.files = P.files || []; P.payments = P.payments || {};
     const ev = (kind, text) => { P.events.push({ at: Date.now(), kind, text: String(text).slice(0, 200) }); if (P.events.length > 60) P.events.splice(0, P.events.length - 60); };
-    const pub = () => ({ title: P.title, client: P.client, questions: P.questions, lang: P.lang, lines: P.lines, reviews: P.reviews, answered: (P.answers || []).length, round: (P.rounds || []).length + 1, past: (P.rounds || []).map(r => ({ n: r.n, at: r.at, answers: r.answers })), changes: P.changes.map(c => ({ id: c.id, text: c.text, at: c.at, status: c.status, hrs: c.hrs, note: c.note })), stage: portalStage(P), thread: P.thread.slice(-80), files: P.files.map(f => ({ id: f.id, name: f.name, type: f.type, size: f.size, at: f.at, q: f.q, voice: f.voice })), signed: P.signed || null, ready: signReady(P), pay: P.pay || null, payments: P.payments });
+    const pub = () => ({ title: P.title, client: P.client, questions: P.questions, lang: P.lang, lines: P.lines, reviews: P.reviews, answered: (P.answers || []).length, rzp: rzpOn() && !!P.pay && P.pay.currency === 'INR', rzpTest: rzpOn() && env('RAZORPAY_KEY_ID').startsWith('rzp_test'), round: (P.rounds || []).length + 1, past: (P.rounds || []).map(r => ({ n: r.n, at: r.at, answers: r.answers })), changes: P.changes.map(c => ({ id: c.id, text: c.text, at: c.at, status: c.status, hrs: c.hrs, note: c.note })), stage: portalStage(P), thread: P.thread.slice(-80), files: P.files.map(f => ({ id: f.id, name: f.name, type: f.type, size: f.size, at: f.at, q: f.q, voice: f.voice })), signed: P.signed || null, ready: signReady(P), pay: P.pay || null, payments: P.payments });
     if (!act && m === 'GET' && url.searchParams.get('poll')) return send(res, 200, pub());   // the client page refreshing itself is not a new visit
     if (!act && m === 'GET') { const first = !P.opened; P.opened = (P.opened || 0) + 1; P.lastOpen = Date.now(); if (first) { P.firstOpen = P.lastOpen; ev('opened', 'Client opened the link'); enqueue(P.uid, 'Client opened your link', (P.client || 'Your client') + ' opened "' + P.title + '"', { kind: 'portal', token: pm[1] }); } save(); return send(res, 200, pub()); }
     if (act === 'answers' && m === 'POST') { if (limited('pans' + ip, 10, 600e3)) return send(res, 429, { error: 'Too many submissions' }); const b = await body(req); const ans = (b.answers || []).slice(0, 15).map(a => ({ q: String(a.q || '').slice(0, 300), a: String(a.a || '').slice(0, 1500) })).filter(a => P.questions.includes(a.q) && a.a); if (!ans.length) return send(res, 400, { error: 'No answers' }); P.answers = ans; P.at = Date.now(); ev('answered', 'Answered ' + ans.length + ' question(s)'); save(); enqueue(P.uid, 'Client answered', (P.client || 'Your client') + ' answered ' + ans.length + ' question(s) on "' + P.title + '"', { kind: 'portal', token: pm[1] }); return send(res, 200, { ok: true, stage: portalStage(P) }); }
@@ -442,6 +465,18 @@ async function api(req, res, url) {
       const msg = { from: owner ? 'freelancer' : 'client', text, at: Date.now() }; P.thread.push(msg); save(); if (!owner) enqueue(P.uid, 'Message from your client', (P.client || 'Your client') + ': "' + text.slice(0, 90) + '"', { kind: 'portal', token: pm[1] }); return send(res, 200, { ok: true, msg }); }
     if (act === 'sign' && m === 'POST') { const b = await body(req); const name = String(b.name || '').trim().slice(0, 80); if (name.length < 2 || !b.agree) return send(res, 400, { error: 'Type your full name and tick the box' }); if (!signReady(P)) return send(res, 400, { error: 'Agree to every line first (and wait for pending change requests)' });
       const at = new Date().toISOString(); const fp = sha(JSON.stringify([P.title, P.lines.map(l => [l.slot, l.value]), name, at])); P.signed = { name, at, fp, lines: P.lines.length, linesFp: sha(JSON.stringify(P.lines.map(l => [l.slot, l.value]))) }; ev('signed', 'Signed the brief as ' + name); save(); enqueue(P.uid, 'Client signed the brief', name + ' signed "' + P.title + '" · fingerprint ' + fp.slice(0, 12), { kind: 'portal', token: pm[1] }); return send(res, 200, { ok: true, signed: P.signed, stage: portalStage(P) }); }
+    if (act === 'rzporder' && m === 'POST') { if (!rzpOn()) return send(res, 400, { error: 'Online payment is not set up' }); if (limited('rzp' + ip, 30, 3600e3)) return send(res, 429, { error: 'Too many attempts' });
+      const b = await body(req); const it = P.pay && P.pay.currency === 'INR' && P.pay.items.find(x => x.label === String(b.label || '')); if (!it || !(it.amount >= 1)) return send(res, 400, { error: 'Unknown payment' });
+      if ((P.payments[it.label] || {}).status === 'confirmed') return send(res, 400, { error: 'Already paid' });
+      try { const o = await rzp('orders', 'POST', { amount: it.amount * 100, currency: 'INR', receipt: ('br_' + pm[1].slice(0, 12) + '_' + Date.now().toString(36)).slice(0, 40), notes: { portal: pm[1].slice(0, 8), milestone: it.label.slice(0, 60) } });
+        P.rzp = P.rzp || {}; P.rzp[o.id] = { label: it.label, amount: o.amount, at: Date.now() }; db.rzp[o.id] = pm[1]; save();
+        return send(res, 200, { order: o.id, key: env('RAZORPAY_KEY_ID'), amount: o.amount, currency: 'INR', name: P.pay.name || 'BriefReady', description: (P.title + ' · ' + it.label).slice(0, 100), test: env('RAZORPAY_KEY_ID').startsWith('rzp_test') }); }
+      catch (e) { return send(res, 502, { error: 'Payment service: ' + e.message }); } }
+    if (act === 'rzpverify' && m === 'POST') { if (!rzpOn()) return send(res, 400, { error: 'Online payment is not set up' }); const b = await body(req);
+      const oid = String(b.razorpay_order_id || ''), pid = String(b.razorpay_payment_id || ''), sig = String(b.razorpay_signature || ''); if (!P.rzp || !P.rzp[oid]) return send(res, 400, { error: 'Unknown order' });
+      const want = crypto.createHmac('sha256', env('RAZORPAY_KEY_SECRET')).update(oid + '|' + pid).digest('hex');
+      if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return send(res, 400, { error: 'Signature check failed' });
+      try { const pay = await rzpSettle(oid, pid, 'checkout'); if (!pay) return send(res, 400, { error: 'Razorpay has not confirmed this payment yet' }); return send(res, 200, { ok: true, payment: pay }); } catch (e) { return send(res, 502, { error: 'Payment service: ' + e.message }); } }
     if (act === 'paid' && m === 'POST') { const b = await body(req); const label = String(b.label || ''); if (!P.pay || !P.pay.items.some(x => x.label === label)) return send(res, 400, { error: 'Unknown payment' }); const ref = String(b.ref || '').trim().slice(0, 40); if (ref.length < 4) return send(res, 400, { error: 'Add the UPI / bank reference number' });
       if ((P.payments[label] || {}).status === 'confirmed') return send(res, 400, { error: 'Already confirmed' }); P.payments[label] = { status: 'claimed', ref, at: Date.now() }; ev('paid', 'Says they paid: ' + label + ' (ref ' + ref + ')'); save(); enqueue(P.uid, 'Client says they paid', (P.client || 'Your client') + ': ' + label + ' · ref ' + ref + ' — check your bank and confirm', { kind: 'portal', token: pm[1] }); return send(res, 200, { ok: true, payment: P.payments[label] }); }
     // the freelancer's side (only the owner of the link)
