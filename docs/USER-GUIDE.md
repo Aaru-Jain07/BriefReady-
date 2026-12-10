@@ -227,7 +227,7 @@ A second reader (Gemini, with Groq as backup) looks at the request after the rul
 **How it works**
 
 - The server keeps a note only if its quote appears word for word in the request.
-- Every number in a note (budgets, dates, counts) must also appear in the request; a note that mentions a number the client never wrote is blocked.
+- Every number in a finding (budgets, dates, counts) must also appear in the request; a finding that states a number the client never wrote is blocked. The suggested question may offer options ("2 or 3 rounds?").
 - The AI never changes the brief by itself: its notes are suggestions you choose to act on.
 
 ### ₹ Getting paid — Razorpay, UPI QR and bank transfer
