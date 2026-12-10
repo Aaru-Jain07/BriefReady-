@@ -152,6 +152,16 @@ async function geminiModels(k) {
     ms.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
     gmCache = { t: Date.now(), list: ms.length ? ms.slice(0, 5) : fallback }; return gmCache.list; } catch (e) { return fallback; }
 }
+// Groq's chat models available to this key right now (cached 6 h); speech, guard and vision models are skipped
+let gqCache = { t: 0, list: null };
+async function groqModels(k) {
+  if (gqCache.list && Date.now() - gqCache.t < 6 * 3600e3) return gqCache.list;
+  const fallback = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'];
+  try { const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { authorization: 'Bearer ' + k }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return fallback;
+    const ids = ((await r.json()).data || []).filter(m => m.active !== false).map(m => m.id).filter(id => !/whisper|guard|tts|vision|playai|orpheus|compound|prompt-guard|distil/i.test(id));
+    const score = id => (/gpt-oss-120b/.test(id) ? 0 : /llama-4|llama-3\.3-70b/.test(id) ? 1 : /70b|120b|maverick/.test(id) ? 2 : /qwen|kimi|gpt-oss/.test(id) ? 3 : 4);
+    ids.sort((a, b) => score(a) - score(b)); gqCache = { t: Date.now(), list: ids.length ? ids.slice(0, 4) : fallback }; return gqCache.list; } catch (e) { return fallback; }
+}
 const PROV = [
   { id: 'gemini', key: 'GEMINI_API_KEY', call: async (k, sys, user, json) => { let last;
     // newest model first; a retired model (404) falls through to the next one. The key goes in a header (works for AIza… and the newer AQ.… keys)
@@ -161,7 +171,7 @@ const PROV = [
       if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (x) {} const e = new Error('gemini ' + r.status + (msg ? ': ' + msg.slice(0, 160) : '')); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; }
       const j = await r.json(); return (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text).join(''); }
     throw last; } },
-  { id: 'groq', key: 'GROQ_API_KEY', call: async (k, s, u, json) => { let last; for (const model of (env('GROQ_MODEL') ? [env('GROQ_MODEL')] : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])) { try { return await oaCompat('https://api.groq.com/openai/v1/chat/completions', k, model, s, u, json); } catch (e) { last = e; if (!(e.status === 404 || e.status === 400)) throw e; } } throw last; } },
+  { id: 'groq', key: 'GROQ_API_KEY', call: async (k, s, u, json) => { let last; for (const model of (env('GROQ_MODEL') ? [env('GROQ_MODEL')] : await groqModels(k))) { try { return await oaCompat('https://api.groq.com/openai/v1/chat/completions', k, model, s, u, json); } catch (e) { last = e; if (!(e.status === 404 || e.status === 400 || e.status === 503 || e.status === 429)) throw e; } } throw last; } },
   { id: 'openrouter', key: 'OPENROUTER_API_KEY', call: (k, s, u, json) => oaCompat('https://openrouter.ai/api/v1/chat/completions', k, env('OPENROUTER_MODEL') || 'meta-llama/llama-3.1-8b-instruct:free', s, u, json) }
 ];
 async function oaCompat(url, key, model, sys, user, json) { const r = await fetch(url, { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], response_format: json ? { type: 'json_object' } : undefined }), signal: AbortSignal.timeout(20000) }); if (!r.ok) { const e = new Error(model + ' ' + r.status); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; } return (await r.json()).choices[0].message.content; }
