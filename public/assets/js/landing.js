@@ -280,3 +280,6 @@
   // ---------- CLARA on the landing ----------
   window.CLARA.mount({ getResult: () => demoRes, onSample: () => { din.value = E.SAMPLES.vague; runDemo(); document.getElementById('how').scrollIntoView(); } });
 })();
+
+// a solid top bar once the page is scrolled, so text never shows through behind the logo
+(() => { let on = false; const f = () => { const s = scrollY > 40; if (s !== on) { on = s; document.body.classList.toggle('scrolled', s); } }; addEventListener('scroll', f, { passive: true }); f(); })();

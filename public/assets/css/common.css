@@ -64,8 +64,8 @@ a:hover>.ic.tr,button:hover>.ic.tr{transform:translateX(3px)}
 /* toasts */
 .toasts{position:fixed;right:18px;bottom:18px;z-index:9000;display:flex;flex-direction:column;gap:8px;max-width:min(380px,90vw)}
 .toast.out{opacity:0;transform:translate3d(24px,0,0);transition:opacity .35s var(--ease),transform .35s var(--ease)}
-.toast.more{align-self:flex-end;cursor:pointer;font:12px var(--mono);letter-spacing:.04em;color:var(--c);padding:6px 12px;border-left-color:var(--line2);animation:none}.toast.more:hover{border-color:var(--c)}
-.toast{background:#1b1916f2;border:1px solid var(--line2);border-left:3px solid var(--c);padding:10px 14px;font-size:14px;box-shadow:4px 4px 0 #000;animation:tin .45s var(--ease)}
+.toast.more{align-self:flex-end;cursor:pointer;font:600 12.5px var(--disp);color:var(--c);padding:6px 12px;border-radius:999px;border-left-color:var(--line2);animation:none}.toast.more:hover{border-color:var(--c)}
+.toast{background:#1b1916f5;border:1px solid var(--line2);border-left:3px solid var(--c);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45;box-shadow:0 10px 30px -10px #000,0 2px 6px #0008;backdrop-filter:none;animation:tin .45s var(--ease)}
 .toast.bad{border-left-color:var(--bad)}.toast.ok{border-left-color:var(--ok)}.toast.warn{border-left-color:var(--warn)}
 @keyframes tin{from{transform:translateX(30px);opacity:0}}
 

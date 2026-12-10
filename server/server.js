@@ -259,7 +259,20 @@ async function landJson() { try { return fs.readFileSync(LANDF, 'utf8'); } catch
 
 // ---------- demo account for judges ----------
 const DEMO = { email: 'demo@briefready.app', password: 'BriefReady@2026', name: 'Demo Judge' };
+// the marketplace never opens empty: three sample client posts (fixed ids, re-created only if missing), checked by the same engine as real posts
+function seedMarket() {
+  const M = db.market; if (!M) return; const em = 'sample-clients@briefready.app';
+  let uid = db.byEmail[em]; if (!uid) { const salt = crypto.randomBytes(16).toString('hex'); uid = createUser('Sample clients', em, { salt, hash: hashPw(crypto.randomBytes(24).toString('hex'), salt), demo: true }).id; }
+  const POSTS = [
+    ['sample-m1', 'Bakery website with online orders', 'Priya', 'Hi! We are Sweet Crumbs, a home bakery in Pune. Need a website with Home, Menu, Order and Contact pages. Customers should order cakes online and pay by UPI. Budget Rs 30,000. Launch before 20 January 2027. We will give photos and the menu.', 'Rs 30,000', '20 Jan 2027', 'Website', ['web design', 'UPI', 'Hindi/English']],
+    ['sample-m2', 'Clinic appointment booking app', 'Dr. Mehta', 'Hamare clinic ke liye appointment booking app chahiye, Android aur iPhone dono. Patients slot book karein aur WhatsApp reminder mile. Budget thoda flexible hai, jaldi chahiye.', 'flexible', 'ASAP', 'Mobile app', ['Flutter', 'WhatsApp API']],
+    ['sample-m3', 'Logo and Instagram kit for a café', 'Rahul', 'Need a logo and a set of 12 Instagram post templates for our new café Chai Kona in Pune. Brown and cream colours. Budget Rs 12,000. Final approval by Rahul. Two rounds of changes.', 'Rs 12,000', '', 'Logo & branding', ['branding', 'Canva', 'Instagram']]];
+  let added = 0; POSTS.forEach(([id, title, who, request, budget, deadline, type, skills], k) => { if (M.listings[id]) return; const r = E.analyze(request);
+    M.listings[id] = { id, uid, byName: who + ' · sample', title, request, budget, deadline, type, skills, clarity: r.scores.clarity, missing: E.SLOTS.filter(x => r.slotStatus[x.id] === 'missing').map(x => x.label).slice(0, 8), questions: r.questions.slice(0, 5).map(q => q.q), status: 'open', created: Date.now() - (k + 1) * 3600e3, sample: true }; added++; });
+  if (added) save();
+}
 function seedDemo() {
+  try { seedMarket(); } catch (e) { console.warn('sample market posts', e.message); }
   // the demo account starts empty on the server; the app fills it with the five sample projects (fixed ids, so never twice)
   const OLD = ['Priya · bakery website', 'Cafe Pune · 5 pages', 'Campus canteen app', 'Gym · Hinglish request', 'Oak & Co · London'];
   const id = db.byEmail[DEMO.email];
@@ -436,7 +449,7 @@ async function api(req, res, url) {
   // ================= marketplace: clients post a project; BriefReady checks the post before it goes live =================
   if (p === 'market' || p.startsWith('market/')) {
     const M = db.market, nm = id => ((db.users[id] || {}).name || 'Member').split(' ')[0];
-    const card = (L, mine) => ({ id: L.id, title: L.title, request: L.request, budget: L.budget, deadline: L.deadline, skills: L.skills, type: L.type, status: L.status, created: L.created, clarity: L.clarity, missing: L.missing, questions: L.questions, by: nm(L.uid), mine: !!mine, apps: Object.values(M.apps).filter(A => A.lid === L.id).length });
+    const card = (L, mine) => ({ id: L.id, title: L.title, request: L.request, budget: L.budget, deadline: L.deadline, skills: L.skills, type: L.type, status: L.status, created: L.created, clarity: L.clarity, missing: L.missing, questions: L.questions, by: L.byName || nm(L.uid), sample: !!L.sample, mine: !!mine, apps: Object.values(M.apps).filter(A => A.lid === L.id).length });
     if (p === 'market' && m === 'GET') { const q = String(url.searchParams.get('q') || '').toLowerCase().slice(0, 60);
       return send(res, 200, { listings: Object.values(M.listings).filter(L => L.status === 'open' || (user && L.uid === user.id)).filter(L => !q || (L.title + ' ' + L.request + ' ' + L.skills.join(' ')).toLowerCase().includes(q)).sort((a, b) => b.created - a.created).slice(0, 100).map(L => card(L, user && L.uid === user.id)) }); }
     if (!need()) return;

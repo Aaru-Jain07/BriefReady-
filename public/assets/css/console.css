@@ -197,7 +197,7 @@ ol.qs li > b{min-width:76px;text-align:center;font-size:11px;white-space:nowrap}
   textarea#reqIn{min-height:120px}
 }
 /* the tour and shortcuts buttons live in the top bar, so they never cover anything on the page */
-.bar .kbtn{position:static;z-index:auto;white-space:nowrap}
+.bar .kbtn{position:static;z-index:auto;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:10px;font:600 12.5px var(--disp);letter-spacing:0;text-transform:none;color:var(--ink);background:linear-gradient(180deg,#2a2620,#1f1c18);box-shadow:inset 0 1px 0 #ffffff14,0 1px 2px #0008;transition:border-color .2s,color .2s}.bar .kbtn:hover{border-color:var(--c);color:var(--c)}.bar .kbtn .ic{margin:0;width:15px;height:15px}
 @media(max-width:760px){.bar #guideBtn{position:fixed;left:10px;bottom:10px;z-index:30}}
 @media(max-width:1366px){.bar #liveDot{display:none}.bar #userBtn{white-space:nowrap}}
 
@@ -310,7 +310,7 @@ ul.why li.bad{color:var(--bad)}
 .side{padding-bottom:84px}
 /* the CLARA thread is already on screen at desktop widths, so the floating robot steps aside; notifications drop from the top-right instead of covering the composer */
 @media(min-width:1201px){.volt{display:none}}
-.toasts{top:122px;bottom:auto;right:330px;flex-direction:column}
+.toasts{top:auto;bottom:22px;right:330px;flex-direction:column}
 @media(max-width:1200px){.toasts{right:18px}}
 
 /* =========== v29: profile, team =========== */

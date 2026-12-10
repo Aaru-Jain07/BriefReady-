@@ -61,8 +61,8 @@
 
   // ---------------- sound + notifications ----------------
   const sb = $('sndBtn'); const syncS = () => { sb.setAttribute('aria-pressed', FX.soundOn()); sb.style.opacity = FX.soundOn() ? 1 : .45; }; sb.addEventListener('click', () => { FX.setSound(!FX.soundOn()); syncS(); }); syncS();
-  const recent = new Map();
-  function notify(title, body, kind) { const key = title + '|' + String(body).slice(0, 40); if (Date.now() - (recent.get(key) || 0) < 6000) return; recent.set(key, Date.now()); notes.unshift({ at: new Date(), title, body }); $('bellN').textContent = notes.length; $('bellN').classList.remove('hidden'); tlog.appendChild(el('div', { class: 'alert' }, el('b', { text: title + ' · ' }), body)); tlog.scrollTop = tlog.scrollHeight; toast(title + ' — ' + body, kind || 'ok'); pulse(6); SFX.chord([0, 2, 4]); }
+  const recent = new Map(); let quietBoot = true;   // events from loading the workspace (demo set-up, old alerts) go to the bell quietly, no pop-ups
+  function notify(title, body, kind) { const key = title + '|' + String(body).slice(0, 40); if (Date.now() - (recent.get(key) || 0) < 6000) return; recent.set(key, Date.now()); notes.unshift({ at: new Date(), title, body }); $('bellN').textContent = notes.length; $('bellN').classList.remove('hidden'); tlog.appendChild(el('div', { class: 'alert' }, el('b', { text: title + ' · ' }), body)); tlog.scrollTop = tlog.scrollHeight; if (quietBoot) return; toast(title + ' — ' + body, kind || 'ok'); pulse(6); SFX.chord([0, 2, 4]); }
   document.addEventListener('br:toastmore', () => $('bellBtn').click());
   $('bellBtn').addEventListener('click', () => {
     const box = el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Notification centre' }),
@@ -1129,7 +1129,7 @@
       try { const es = new EventSource('api/events?token=' + encodeURIComponent(sess.token)); es.onmessage = ev => { try { const d = JSON.parse(ev.data); if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) { pullPortal(true); const sb = document.querySelector('.pstat'); if (sb) portalStatus(sb); } } catch (x) {} }; } catch (e) {} }
     briefs = await DB.list();
     try { const added = await seedDemos(briefs); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
-    briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0));
+    briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0)); setTimeout(() => { quietBoot = false; }, 6000);
     { // never show the same brief twice: same id, or the same title with the same request (keep the newest, delete the rest)
       const seenK = new Set(), seenId = new Set(), dup = [];
       briefs = briefs.filter(b => { const k = (b.title || '') + '\u0000' + (b.original || '').trim(); const empty = !(b.original || '').trim();

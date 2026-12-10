@@ -47,12 +47,13 @@
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     stop: '<rect x="6" y="6" width="12" height="12" rx="1.5"/>',
     board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
     history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'
   };
   const MAP = { '✓': 'check', '✔': 'check', '✕': 'x', '✗': 'x', '✎': 'pencil', '🎙': 'mic', '📎': 'clip', '👁': 'eye', '☑': 'checksq', '⚠': 'alert', '✍': 'sign',
     '⬇': 'download', '⇩': 'download', '⇪': 'upload', '↗': 'external', '◎': 'link', '👥': 'users', '⇄': 'compare', '⇆': 'compare', '🌐': 'globe', '🛒': 'cart', '📱': 'phone',
     '✒': 'pen', '🎬': 'film', '📣': 'megaphone', '▶': 'play', '↻': 'refresh', '🔔': 'bell', '📖': 'book', '♪': 'music', '➤': 'send', '▦': 'grid', '☺': 'smile', '☻': 'smile',
-    '💬': 'msg', '☆': 'star', '★': 'star', '⚡': 'zap', '→': 'right', '←': 'left', '▾': 'down', '▴': 'up', '🔊': 'sound', '✦': 'sparkle', '⚖': 'scale', '☰': 'menu', '■': 'stop', '🕘': 'history' };
+    '💬': 'msg', '☆': 'star', '★': 'star', '⚡': 'zap', '→': 'right', '←': 'left', '▾': 'down', '▴': 'up', '🔊': 'sound', '✦': 'sparkle', '⚖': 'scale', '☰': 'menu', '■': 'stop', '🕘': 'history', '⌨': 'keyboard', '≡': 'menu' };
   const svg = (name, cls) => '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (P[name] || '') + '</svg>';
   const make = (name, cls) => { const t = document.createElement('template'); t.innerHTML = svg(name, cls); return t.content.firstChild; };
   const G = Object.keys(MAP).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');

@@ -399,3 +399,33 @@ body::before{background:linear-gradient(#ffffff07 1px,transparent 1px) 0 0/48px 
 /* tagline: soft white-gold ink (the highlighter stroke stays on the outer span) */
 .hero .hero-copy h1 span.tg,.hero h1 span.tg{display:inline;padding:0;animation:none;background:linear-gradient(100deg,#fffdf6 0%,#fbf0cf 30%,#f1d58a 58%,#e6bf5c 74%,#fff4d6 100%) 0 0/100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone;filter:drop-shadow(0 1px 0 #00000059)}
 .ectag{background:linear-gradient(100deg,#fffdf6,#f6e3a6 50%,#e6bf5c 80%,#fff4d6);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+/* phones: a solid bar once you scroll, a compact language box, the section dock and CLARA side by side (never on top of each other) */
+body.scrolled .nav{background:#0f0e0ceb;box-shadow:0 1px 0 var(--line2),0 8px 24px -12px #000}
+@media(max-width:600px){
+  .nav{background:#0f0e0cf2;box-shadow:0 1px 0 #ffffff10}
+  .nav .brand b{font-size:19px}.nav .brand svg{width:28px;height:28px}
+  .navr{gap:6px}.navr #langSel{max-width:112px;min-height:34px;font-size:12.5px;padding-left:30px;padding-right:26px;background-position:right 8px center,left 9px center,0 0}
+  .navr .btn{min-height:34px;padding:0 11px;font-size:13px}
+  .dock{left:12px;transform:none;bottom:14px}.dock a{padding:6px 8px;font-size:11px}
+  .volt{width:58px;height:74px;right:10px;bottom:10px}
+  .scrollcue{display:none!important}
+  .tour .credit{top:62px;bottom:auto;right:12px;max-width:72vw;font-size:9.5px}
+}
+/* hero fits any desktop height: headline scales with the window height too, copy starts below the menu,
+   a soft scrim keeps the photo thread behind the text, and the photo credit clears the scroll hint and CLARA */
+@media(min-width:901px){
+  .tour .hero-copy{bottom:max(4vh,28px);top:auto}
+  .tour .hero-copy h1{font-size:clamp(36px,min(5.2vw,7.4vh),82px);margin:.2em 0 .3em}
+  .tour .hero-copy .sub{font-size:clamp(15px,min(1.25vw,2.1vh),19px)}
+  .tour .credit{right:120px;max-width:32vw}
+}
+.tour .hero-copy::before{content:"";position:absolute;inset:-60px -90px -50px -120px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 70% 62% at 38% 52%,#0f0e0ce0 0%,#0f0e0cb8 48%,#0f0e0c00 78%)}
+@media(max-height:760px) and (min-width:901px){.tour .hero-copy .stats,.tour .hero-copy .hstats{display:none}}
+/* small laptops / tablets in landscape (901–1180 px): the word sorter steps aside so the headline has room */
+@media(min-width:901px) and (max-width:1180px){
+  .tour .stormwrap{width:min(400px,34vw);height:min(400px,34vw,58vh);top:auto;bottom:max(4vh,28px)}
+  .tour .hero-copy{max-width:56vw}
+  .tour .hero-copy h1{font-size:clamp(34px,min(4.6vw,6.4vh),60px)}
+}
+@media(min-width:901px) and (max-width:1180px){.tour .hero-copy{max-width:53vw}.scrollcue{display:none}}
+@media(max-height:760px) and (min-width:901px){.tour .hero-copy{bottom:74px}.scrollcue{display:none}}
