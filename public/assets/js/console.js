@@ -904,9 +904,10 @@
     m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); document.body.appendChild(m);
     const live = {}; if (acct) await Promise.all(briefs.filter(b => b.portal).map(async b => { try { live[b.id] = await api('portal/' + b.portal.token + '/status'); } catch (e) {} }));
     const stageOf = b => { const j = live[b.id]; if (j && j.stage) return j.stage; if (b.stage === 'delivered' || b.stage === 'in_progress') return b.stage; if (!String(b.original || '').trim()) return 'draft'; if (b.signed) return 'agreed'; return b.portal ? 'needs_answers' : 'ask'; };
-    const by = {}; COLS.forEach(c => by[c[0]] = []); briefs.forEach(b => (by[stageOf(b)] || by.ask).push(b));
+    const on = briefs.filter(b => String(b.original || '').trim() || b.demo || b.portal);   // the empty paste-a-request page is not a project
+    const by = {}; COLS.forEach(c => by[c[0]] = []); on.forEach(b => (by[stageOf(b)] || by.ask).push(b));
     const waiting = by.needs_answers.length, claims = Object.values(live).reduce((a, j) => a + Object.values(j.payments || {}).filter(x => x.status === 'claimed').length, 0), pend = Object.values(live).reduce((a, j) => a + (j.changes || []).filter(c => c.status === 'pending').length, 0);
-    sum.textContent = briefs.length + ' brief' + (briefs.length === 1 ? '' : 's') + ' · ' + waiting + ' waiting on the client · ' + pend + ' change request' + (pend === 1 ? '' : 's') + ' to decide · ' + claims + ' payment' + (claims === 1 ? '' : 's') + ' to confirm';
+    sum.textContent = on.length + ' brief' + (on.length === 1 ? '' : 's') + ' · ' + waiting + ' waiting on the client · ' + pend + ' change request' + (pend === 1 ? '' : 's') + ' to decide · ' + claims + ' payment' + (claims === 1 ? '' : 's') + ' to confirm';
     const move = async (b, stage) => { try { await api('portal/' + b.portal.token + '/stage', { stage }); toast('Moved “' + b.title + '” to ' + COLS.find(c => c[0] === stage)[1], 'ok'); m.remove(); board(); } catch (x) { toast('Could not move: ' + x.message, 'warn'); } };
     COLS.forEach(([k, name, help]) => {
       const list = el('ul', { class: 'bcards' }, by[k].map(b => { const j = live[b.id], v = b.versions && b.versions.length ? b.versions[b.versions.length - 1].clarity : null;

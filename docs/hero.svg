@@ -1,18 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="SPECSTORM — Turn Project Chaos Into Crystal-Clear Specs">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="BriefReady — Turn Project Chaos Into Crystal-Clear Specs">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#05030c"/><stop offset="1" stop-color="#1a0b3a"/></linearGradient>
-    <linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#9b4dff"><animate attributeName="stop-color" values="#9b4dff;#22e5ff;#9b4dff" dur="6s" repeatCount="indefinite"/></stop><stop offset="1" stop-color="#22e5ff"><animate attributeName="stop-color" values="#22e5ff;#c084ff;#22e5ff" dur="6s" repeatCount="indefinite"/></stop></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f0e0c"/><stop offset="1" stop-color="#1d1913"/></linearGradient>
+    <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".35" stop-color="#fbf0cf"/><stop offset=".7" stop-color="#f1d58a"/><stop offset="1" stop-color="#e6bf5c"/></linearGradient>
+    <linearGradient id="hl" x1="0" x2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset="1" stop-color="#fff0a3"/></linearGradient>
     <clipPath id="type"><rect x="0" y="230" height="60" width="0"><animate attributeName="width" values="0;1200;1200" keyTimes="0;.6;1" dur="7s" repeatCount="indefinite"/></rect></clipPath>
-    <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="lamp" cx=".78" cy=".2" r=".6"><stop offset="0" stop-color="#ffe45c" stop-opacity=".16"/><stop offset="1" stop-color="#ffe45c" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1200" height="340" fill="url(#bg)"/>
-  <g stroke="#2a1f4d" stroke-width="1" opacity=".6">
+  <rect width="1200" height="340" fill="url(#lamp)"/>
+  <g stroke="#2a2620" stroke-width="1" opacity=".7">
     <path d="M0 60H1200M0 120H1200M0 180H1200M0 240H1200M0 300H1200"/><path d="M100 0V340M300 0V340M500 0V340M700 0V340M900 0V340M1100 0V340"/>
   </g>
-  <rect x="0" y="0" width="1200" height="3" fill="#22e5ff" opacity=".5"><animate attributeName="y" values="0;340;0" dur="5s" repeatCount="indefinite"/></rect>
-  <path d="M960 0 935 70 960 70 920 170 990 60 962 60 985 0Z" fill="#e6fdff" filter="url(#glow)" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0;.8;0;0" keyTimes="0;.4;.42;.46;.6;.62;.66;1" dur="4s" repeatCount="indefinite"/></path>
-  <g transform="translate(80 70)"><path d="M70 0 140 40v80L70 160 0 120V40z" fill="none" stroke="url(#g)" stroke-width="5"/><path d="M82 22 44 92h26l-11 46 43-72H78z" fill="#22e5ff" filter="url(#glow)"><animateTransform attributeName="transform" type="translate" values="0 0;2 -2;0 0;-2 1;0 0" dur="3s" repeatCount="indefinite"/></path></g>
-  <text x="260" y="185" font-family="Space Grotesk, Segoe UI, Arial, sans-serif" font-weight="700" font-size="112" fill="#eee9ff" letter-spacing="-3">Brief<tspan fill="url(#g)">Ready</tspan></text>
-  <text x="264" y="270" clip-path="url(#type)" font-family="IBM Plex Mono, Consolas, monospace" font-size="27" fill="#8ff4ff">&gt; Turn Project Chaos Into Crystal-Clear Specs_</text>
-  <text x="264" y="312" font-family="IBM Plex Mono, Consolas, monospace" font-size="14" fill="#a99fd0" letter-spacing="3">BRIEFREADY · TEAM TABLE FOR TWO · AARADHYA JAIN · AADITYA KORE</text>
+  <!-- highlighter stroke sweeping under "Ready" -->
+  <rect x="514" y="198" height="8" width="0" rx="2" fill="url(#hl)"><animate attributeName="width" values="0;0;316;316;0" keyTimes="0;.15;.35;.9;1" dur="7s" repeatCount="indefinite"/></rect>
+  <g transform="translate(80 70)">
+    <path d="M70 0 140 40v80L70 160 0 120V40z" fill="none" stroke="#ffe45c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M82 22 44 92h26l-11 46 43-72H78z" fill="#ffe45c"><animate attributeName="opacity" values="1;.55;1;1" keyTimes="0;.1;.2;1" dur="3s" repeatCount="indefinite"/></path>
+  </g>
+  <text x="260" y="185" font-family="Space Grotesk, Segoe UI, Arial, sans-serif" font-weight="700" font-size="112" fill="#f4efe6" letter-spacing="-3">Brief<tspan fill="url(#hl)">Ready</tspan></text>
+  <text x="264" y="270" clip-path="url(#type)" font-family="IBM Plex Mono, Consolas, monospace" font-size="27" fill="url(#gold)">&gt; Turn Project Chaos Into Crystal-Clear Specs_</text>
+  <text x="264" y="312" font-family="IBM Plex Mono, Consolas, monospace" font-size="14" fill="#bdb5a6" letter-spacing="3">CODEASTRA · TEAM TABLE FOR TWO · AARADHYA JAIN · AADITYA KORE</text>
 </svg>
