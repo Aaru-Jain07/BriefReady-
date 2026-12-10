@@ -140,12 +140,24 @@ async function drainOutbox() {
 if (!ON_VERCEL) setInterval(() => drainOutbox().catch(e => console.error(e)), 15000).unref();
 
 // ---------- LLM gateway: many free providers, bandit-ordered, 429 never kills the demo ----------
+// which Gemini models this key can use right now (asked from Google, cached 6 h): Flash models, newest first, never a retired name
+let gmCache = { t: 0, list: null };
+async function geminiModels(k) {
+  if (gmCache.list && Date.now() - gmCache.t < 6 * 3600e3) return gmCache.list;
+  const fallback = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'];
+  try { const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return fallback;
+    const ms = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''))
+      .filter(n => /flash/.test(n) && !/image|tts|audio|live|thinking|embedding|exp/.test(n));
+    const ver = n => { const v = n.match(/gemini-(\d+(?:\.\d+)?)/); return v ? +v[1] : /latest/.test(n) ? 99 : 0; };
+    ms.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
+    gmCache = { t: Date.now(), list: ms.length ? ms.slice(0, 5) : fallback }; return gmCache.list; } catch (e) { return fallback; }
+}
 const PROV = [
   { id: 'gemini', key: 'GEMINI_API_KEY', call: async (k, sys, user, json) => { let last;
     // newest model first; a retired model (404) falls through to the next one. The key goes in a header (works for AIza… and the newer AQ.… keys)
-    for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'])) {
+    for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : await geminiModels(k))) {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0, responseMimeType: json ? 'application/json' : 'text/plain' } }), signal: AbortSignal.timeout(20000) });
-      if (r.status === 404 || r.status === 503) { last = new Error('gemini ' + model + (r.status === 404 ? ' not found' : ' busy (503)')); last.status = r.status; continue; }   // busy or retired: try the next model
+      if (r.status === 404 || r.status === 503 || r.status === 429) { last = new Error('gemini ' + model + (r.status === 404 ? ' not found' : r.status === 429 ? ' over its free limit (429)' : ' busy (503)')); last.status = r.status; continue; }   // busy or retired: try the next model
       if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (x) {} const e = new Error('gemini ' + r.status + (msg ? ': ' + msg.slice(0, 160) : '')); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; }
       const j = await r.json(); return (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text).join(''); }
     throw last; } },
