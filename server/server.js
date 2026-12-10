@@ -141,8 +141,15 @@ if (!ON_VERCEL) setInterval(() => drainOutbox().catch(e => console.error(e)), 15
 
 // ---------- LLM gateway: many free providers, bandit-ordered, 429 never kills the demo ----------
 const PROV = [
-  { id: 'gemini', key: 'GEMINI_API_KEY', model: env('GEMINI_MODEL') || 'gemini-2.0-flash', call: async (k, sys, user, json) => { const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (env('GEMINI_MODEL') || 'gemini-2.0-flash') + ':generateContent?key=' + k, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0, responseMimeType: json ? 'application/json' : 'text/plain' } }), signal: AbortSignal.timeout(20000) }); if (!r.ok) { const e = new Error('gemini ' + r.status); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; } const j = await r.json(); return j.candidates[0].content.parts.map(p => p.text).join(''); } },
-  { id: 'groq', key: 'GROQ_API_KEY', call: (k, s, u, json) => oaCompat('https://api.groq.com/openai/v1/chat/completions', k, env('GROQ_MODEL') || 'llama-3.1-8b-instant', s, u, json) },
+  { id: 'gemini', key: 'GEMINI_API_KEY', call: async (k, sys, user, json) => { let last;
+    // newest model first; a retired model (404) falls through to the next one. The key goes in a header (works for AIza… and the newer AQ.… keys)
+    for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'])) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0, responseMimeType: json ? 'application/json' : 'text/plain' } }), signal: AbortSignal.timeout(20000) });
+      if (r.status === 404) { last = new Error('gemini model ' + model + ' not found'); last.status = 404; continue; }
+      if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (x) {} const e = new Error('gemini ' + r.status + (msg ? ': ' + msg.slice(0, 160) : '')); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; }
+      const j = await r.json(); return (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text).join(''); }
+    throw last; } },
+  { id: 'groq', key: 'GROQ_API_KEY', call: async (k, s, u, json) => { let last; for (const model of (env('GROQ_MODEL') ? [env('GROQ_MODEL')] : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'])) { try { return await oaCompat('https://api.groq.com/openai/v1/chat/completions', k, model, s, u, json); } catch (e) { last = e; if (!(e.status === 404 || e.status === 400)) throw e; } } throw last; } },
   { id: 'openrouter', key: 'OPENROUTER_API_KEY', call: (k, s, u, json) => oaCompat('https://openrouter.ai/api/v1/chat/completions', k, env('OPENROUTER_MODEL') || 'meta-llama/llama-3.1-8b-instruct:free', s, u, json) }
 ];
 async function oaCompat(url, key, model, sys, user, json) { const r = await fetch(url, { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], response_format: json ? { type: 'json_object' } : undefined }), signal: AbortSignal.timeout(20000) }); if (!r.ok) { const e = new Error(model + ' ' + r.status); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; } return (await r.json()).choices[0].message.content; }
@@ -220,6 +227,15 @@ async function api(req, res, url) {
   const user = userOf(req, url.searchParams);
   const need = () => { if (!user) { send(res, 401, { error: 'Sign in again' }); return false; } return true; };
   if (p === 'health') return send(res, 200, { app: 'briefready', ok: true, time: new Date().toISOString(), store: KV_URL ? (kvOk ? 'shared (Upstash) · connected' : 'shared (Upstash) · NOT reachable') : ON_VERCEL ? 'temporary — connect Upstash in Vercel so accounts and client links persist' : 'disk' });
+  // live self-check of the keys: each AI provider answers a 6-word prompt; signed in, ?mail=1 sends a test email to your own address. Never shows a key.
+  if (p === 'selftest' && m === 'GET') {
+    if (limited('selftest' + ip, 8, 600e3)) return send(res, 429, { error: 'Too many checks — try again in a few minutes.' });
+    const ai = await Promise.all(activeProviders().map(async pv => { const t = Date.now(); try { const o = await pv.call(env(pv.key), 'Reply with the single word OK.', 'Say OK', false); return { id: pv.id, ok: /ok/i.test(o || ''), ms: Date.now() - t }; } catch (e) { return { id: pv.id, ok: false, ms: Date.now() - t, error: String(e.message || e).replace(/(AIza|AQ\.|gsk_|sk-)[\w.-]+/g, '[key]').slice(0, 200) }; } }));
+    const out = { ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), payments: !!env('RAZORPAY_KEY_ID') };
+    if (url.searchParams.get('mail') === '1') { if (!user) out.mail = 'sign in to send a test email to yourself'; else if (!smtpConfigured()) out.mail = 'email not configured';
+      else { try { await sendMail(user.email, 'BriefReady test email', 'This is a test from BriefReady. If you can read this, email sending works.'); out.mail = 'sent to ' + user.email.replace(/^(.).*(@.*)$/, '$1…$2'); } catch (e) { out.mail = 'failed: ' + String(e.message || e).slice(0, 200); } } }
+    return send(res, 200, out);
+  }
   if (p === 'config') return send(res, 200, { providers: { google: oauthOn('google'), microsoft: oauthOn('microsoft'), github: oauthOn('github'), apple: false }, llm: activeProviders().map(x => x.id).join(' → ') || null, push: true, vapidPublicKey: vapid.pub, email: smtpConfigured(), webhook: !!env('WEBHOOK_URL'), sms: !!env('TWILIO_SID'), payments: !!env('RAZORPAY_KEY_ID') });
 
   // --- auth ---
