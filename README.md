@@ -13,11 +13,11 @@
 ![Benchmark](https://img.shields.io/badge/benchmark-148%20messages%20·%2011%20languages-fff0a3?style=for-the-badge)
 ![Licence](https://img.shields.io/badge/licence-MIT-f4efe6?style=for-the-badge)
 
-🏆 **Qualified for CodeAstra Round 3 — top 50 of 1,300+ teams**
+**CodeAstra**
 
 **BriefReady problem statement · Team _Table For Two_ — Aaradhya Jain · Aaditya Kore**
 
-<img src="docs/demo.gif" alt="BriefReady: ad intro → landing → sign-in → command centre" width="88%">
+<img src="docs/demo.gif" alt="BriefReady: ad intro → landing → sign-in → command centre → v1 vs v2 compare → pipeline board → marketplace" width="88%">
 
 </div>
 
@@ -187,10 +187,10 @@ others/            fetch_briefready_photos.py
 
 | | |
 |---|---|
-| ![](docs/screens/01-ad-endcard.jpg) | ![](docs/screens/02-hero-brief-prism.jpg) |
-| ![](docs/screens/03-signin-brief-desk.jpg) | ![](docs/screens/04-command-centre.jpg) |
-| ![](docs/screens/05-red-flags-hidden-reqs.jpg) | ![](docs/screens/06-proposal-gst-upi.jpg) |
-| ![](docs/screens/07-scope-creep-ledger.jpg) | ![](docs/screens/08-stress-lab.jpg) |
+| ![Ad end card](docs/screens/01-ad-endcard.jpg) | ![Landing](docs/screens/02-landing-hero.jpg) |
+| ![Sign-in](docs/screens/03-signin.jpg) | ![Command centre](docs/screens/04-command-centre.jpg) |
+| ![v1 vs v2 compare](docs/screens/05-versions-compare.jpg) | ![Hindi request with two budgets](docs/screens/06-contradiction-hindi.jpg) |
+| ![Pipeline board](docs/screens/07-pipeline-board.jpg) | ![Marketplace](docs/screens/08-marketplace.jpg) |
 </details>
 
 ## Responsible design
