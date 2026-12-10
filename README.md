@@ -227,9 +227,11 @@ others/            fetch_briefready_photos.py
 
 ## Tech & licences
 
-Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speech API · Node 20 built-ins only · Fonts: Space Grotesk, IBM Plex Mono, Noto (OFL) · Photos: Unsplash License, credited on screen and in `CREDITS.md` · Coastlines: Natural Earth (public domain) via world-atlas (ISC) · qrcode-generator (MIT) · Live data: open.er-api.com / frankfurter.app, date.nager.at, Open-Meteo geocoding.
+Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speech API · Node 20 built-ins only · Fonts: Space Grotesk, IBM Plex Mono, Noto (OFL) · Photos: Unsplash License, credited on screen and in `CREDITS.md` · Coastlines: Natural Earth (public domain) via world-atlas (ISC) · qrcode-generator (MIT) · Razorpay Checkout (official script, loaded only when paying) · Live data: open.er-api.com / frankfurter.app, date.nager.at, Open-Meteo geocoding.
 
 **AI disclosure:** built during the event with significant help from Claude (Anthropic); all generated code was reviewed, run and tested by the team.
+
+**Originality:** all code in this repository was written for BriefReady during the event. No code was taken from other teams' projects; the only outside code is loaded as-is from its official source (QR library, Razorpay Checkout, map data, fonts) and listed above. `npm dependencies: 0`.
 
 ## Roadmap
 
