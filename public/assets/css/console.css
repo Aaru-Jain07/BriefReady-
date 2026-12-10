@@ -357,3 +357,8 @@ ul.why li.bad{color:var(--bad)}
 .aik{justify-self:start;padding:1px 8px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--line2);color:var(--dim)}
 .k-missed .aik{border-color:#ff9f4388;color:var(--warn)}.k-risk .aik{border-color:#ff5a5f88;color:var(--bad)}.k-ambiguous .aik{border-color:#ffe45c88;color:var(--c)}
 @media(max-width:1200px){.shell .thread{position:static;max-height:460px;top:auto}}
+/* top bar stays on one line: the "command centre" subtitle drops first, labels never wrap */
+.bar .brand,.bar #liveDot,.bar .kbtn,.bar #userBtn{white-space:nowrap}
+@media(max-width:1560px){.bar .brand .mono.dim,.bar .brand small,.bar .brand .sub{display:none}}
+@media(max-width:1280px){.bar #kbBtn{display:none}}
+@media(max-width:1120px) and (min-width:761px){.bar #ugBtn,.bar #guideBtn{font-size:0;gap:0;padding:0;width:38px;justify-content:center}.bar #ugBtn .ic,.bar #guideBtn .ic{width:17px;height:17px}}
