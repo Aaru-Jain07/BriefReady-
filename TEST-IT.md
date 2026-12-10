@@ -48,3 +48,17 @@ Write down: which test, what you pasted, what you expected, what you saw, and ta
 3. Click **v3**: the compare table shows only the decisions that changed, the old value struck through, the new value highlighted, and the client's own words under it. Tick **show unchanged** to see every decision.
 4. Signed in: in the **Client** tab, after the client answers, press **Send as round 2**. The client's page shows **Round 2** with the new questions and keeps their earlier answers.
 5. Press **B** for the pipeline board: **Demo 5 · Chai Kona café** is already in **Delivered**.
+
+## Test: AI second opinion (live)
+1. Open any demo, stay on **Analyze request**, scroll to **AI second opinion** and press **Get a second opinion**.
+2. Each note is marked Missed, Risk or Ambiguous, quotes the client's exact words, and suggests a question. Press **+ Add to client questions** on one; it appears in the Client questions tab.
+3. Notes the server refused (quote not in the request, or a number the client never wrote) are listed under **Blocked by the firewall**.
+
+## Test: getting paid (Razorpay test mode, no real money)
+1. **Demo 4 · Sharma Sweets** → **Client** tab → **Open as the client ↗** → step **5 · Payments**.
+2. Press **Pay online** on a milestone → choose UPI → enter `success@razorpay` → pay. The milestone turns **Paid** and the freelancer gets a "Payment received" alert.
+3. **Show QR** shows a UPI code any UPI app can scan, with the amount filled in.
+
+## Test: voice note → text
+1. On the client page, under any question, press **Voice note**, speak a sentence (Hindi or English), press **Stop**.
+2. The words appear in the answer box (check them, then Send); the freelancer's Client tab shows the transcript next to the audio.

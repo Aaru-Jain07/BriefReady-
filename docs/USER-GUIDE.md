@@ -193,6 +193,7 @@ What your client sees when they open the link. No account and no app needed.
 - The page is written in English or any of the 9 Indian languages (the client can switch language at the top).
 - It refreshes itself every 20 seconds, so replies, accepted changes and confirmed payments appear without reloading.
 - The extra-work estimate uses the same engine: named features carry hours; otherwise a page adds about 6 h and anything else about 4 h.
+- Voice notes are turned into text in the client's language (Groq Whisper) and the words are put into the answer box, so the client only checks them and presses Send; you see the transcript next to the audio.
 
 ### ⇆ Client replies over rounds — v1 vs v2 vs v3
 
@@ -211,6 +212,40 @@ Every round of client replies becomes a numbered version, so you can see exactly
 
 - A version stores a snapshot of every decision when it is made (status, value and the quote it came from), so later edits cannot rewrite history.
 - Each portal round keeps its questions and answers on the server; a new round starts only after the current one is answered.
+
+### ✦ AI second opinion — what the rules missed
+
+A second reader (Gemini, with Groq as backup) looks at the request after the rules engine and lists what it missed, what is risky and what two people could read differently — without being allowed to invent anything.
+
+**How to use it**
+
+1. On Analyze request, scroll to the "AI second opinion" card and press "Get a second opinion".
+2. Each note says Missed, Risk or Ambiguous, quotes the client's exact words it is about, and suggests one question to ask.
+3. Press "+ Add to client questions" to send that question with the others.
+4. Notes the server refused are listed under "Blocked by the firewall" with the reason.
+
+**How it works**
+
+- The server keeps a note only if its quote appears word for word in the request.
+- Every number in a note (budgets, dates, counts) must also appear in the request; a note that mentions a number the client never wrote is blocked.
+- The AI never changes the brief by itself: its notes are suggestions you choose to act on.
+
+### ₹ Getting paid — Razorpay, UPI QR and bank transfer
+
+Each payment milestone on the client's page can be paid online through Razorpay (card, UPI, netbanking), by scanning a UPI QR code, or by UPI/bank transfer with a reference number.
+
+**How to use it**
+
+1. Add your UPI ID and milestones in Proposal & invoice, then create the client link (Client tab).
+2. On the client page, step 5 Payments: "Pay online" opens Razorpay checkout; "Show QR" shows a code any UPI app can scan with the amount filled in; "I have paid" lets the client send a UPI or bank reference.
+3. A Razorpay payment is marked Paid by itself and you get a "Payment received" alert; a reference sent by the client waits for you to confirm it.
+4. While test keys are used, the client page says "Test mode" — no real money moves (UPI test ID: success@razorpay).
+
+**How it works**
+
+- The order and the amount are created on the server, never in the browser.
+- After checkout the server checks Razorpay's signature and then asks Razorpay for the payment itself: only a captured payment for that exact order and amount marks the milestone Paid.
+- The Razorpay webhook (/api/rzp/webhook) catches payments even if the client closes the tab; it also looks the payment up before trusting it.
 
 ## More tools
 

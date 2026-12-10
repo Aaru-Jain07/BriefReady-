@@ -20,6 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--disp);o
 @media(hover:hover){body.reticle,body.reticle *{cursor:none!important}}
 a{color:var(--c2)}
 button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--c);outline-offset:3px}
 ::selection{background:#e8dcc266}
 .mono{font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;font-size:12px}

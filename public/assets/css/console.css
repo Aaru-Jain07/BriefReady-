@@ -349,3 +349,10 @@ ul.why li.bad{color:var(--bad)}
 .vsaid{display:block;margin-top:4px;font-size:12px;color:var(--p2);font-style:italic}
 .vreply summary{cursor:pointer}.vreply blockquote{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--c);background:#ffffff06;white-space:pre-wrap;font-size:13.5px}
 .vquote{display:block;margin-top:2px;font-style:italic}
+/* AI second opinion */
+.aiop{border-color:#ffe45c44}
+.aion{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.aion li{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:#ffffff05}
+.aion li b{font-weight:600}.aion q{font-size:13px;color:var(--p2);font-style:italic;quotes:"“" "”"}
+.aik{justify-self:start;padding:1px 8px;border-radius:999px;font:600 11px var(--mono);border:1px solid var(--line2);color:var(--dim)}
+.k-missed .aik{border-color:#ff9f4388;color:var(--warn)}.k-risk .aik{border-color:#ff5a5f88;color:var(--bad)}.k-ambiguous .aik{border-color:#ffe45c88;color:var(--c)}

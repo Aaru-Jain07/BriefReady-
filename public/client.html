@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BriefReady · Your project workspace</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=33">
+<link rel="stylesheet" href="assets/css/common.css?v=34">
 <style>
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 60%)}
 body,textarea,button{font-family:var(--script-font,) "Space Grotesk","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gurmukhi",system-ui,sans-serif}
@@ -39,6 +39,8 @@ section.card{margin-top:16px}
 .chg li.accepted{border-color:var(--ok,#3ddc97)}.chg li.declined{border-color:var(--bad,#ff5a5f)}.chg li.pending{border-color:var(--warn,#ff9f43)}
 .chg small{display:block;font:12px var(--mono);color:var(--dim,#99a)}
 .okmsg{color:var(--ok,#3ddc97);font-weight:600}
+.upiqr{margin:10px 0 2px;display:grid;justify-items:start;gap:6px}.upiqr svg{width:180px;height:180px;background:#fff;border-radius:12px;padding:6px}.upiqr svg path{fill:#16130c}.upiqr figcaption{font-size:12.5px;color:var(--dim,#bdb5a6)}
+.vtext{display:block;margin:4px 0 0;padding:6px 10px;border-left:3px solid var(--c,#ffe45c);background:#ffffff08;font-size:13.5px;font-style:italic;quotes:"“" "”"}
 .rzsub{display:block;font:500 10.5px var(--mono);opacity:.75;margin-top:2px}.qrow .btn.pri{flex-direction:column;gap:0;min-height:44px;padding:4px 16px}
 .rztest{margin:4px 0 10px;padding:8px 12px;border:1px dashed #ffe45c88;border-radius:10px;color:var(--c,#ffe45c);font-size:13px}
 .roundtag{display:inline-block;margin-inline-start:10px;padding:2px 10px;border-radius:999px;background:#ffe45c1f;border:1px solid #ffe45c66;color:var(--c);font:600 12px var(--mono);vertical-align:middle}
@@ -95,10 +97,10 @@ section.card{margin-top:16px}
 <div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
 <main id="app"><p class="dim">Loading your workspace…</p></main>
 <p class="mono" style="text-align:center;font-size:11px;color:var(--mute);padding:0 16px 24px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a> · nothing in this workspace is shared with anyone but you and your freelancer</p>
-<script src="assets/js/i18n.js?v=33"></script>
-<script src="assets/js/icons.js?v=33"></script>
-<script src="assets/js/tx.js?v=33"></script>
-<script src="assets/js/fx.js?v=33"></script>
+<script src="assets/js/i18n.js?v=34"></script>
+<script src="assets/js/icons.js?v=34"></script>
+<script src="assets/js/tx.js?v=34"></script>
+<script src="assets/js/fx.js?v=34"></script>
 <script>
 {
   const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));
@@ -192,6 +194,16 @@ section.card{margin-top:16px}
       rz.on('payment.failed', f => { perr.textContent = L.couldNot + ((f.error || {}).description || 'payment failed'); btn.disabled = false; }); rz.open();
     } catch (x) { perr.textContent = L.couldNot + x.message; btn.disabled = false; }
   }
+  const TRN = ({ hi: 'आपके वॉइस नोट से लिखा गया — जाँच लें, फिर भेजें दबाएँ', mr: 'तुमच्या व्हॉइस नोटवरून लिहिले — तपासा आणि पाठवा दाबा', ta: 'உங்கள் குரல் குறிப்பிலிருந்து எழுதப்பட்டது — சரிபார்த்து அனுப்பவும்', bn: 'আপনার ভয়েস নোট থেকে লেখা — দেখে নিয়ে পাঠান', gu: 'તમારી વૉઇસ નોટ પરથી લખ્યું — તપાસીને મોકલો' })[lc] || 'Written from your voice note — check it, then press Send';
+  // scan-to-pay: a QR of the same upi:// link, for paying from a phone while the page is open on a computer
+  const QRL = ({ hi: ['QR दिखाएँ', 'किसी भी यूपीआई ऐप से स्कैन करें — राशि पहले से भरी है'], mr: ['QR दाखवा', 'कोणत्याही यूपीआय ॲपने स्कॅन करा'], ta: ['QR காட்டு', 'எந்த UPI செயலியிலும் ஸ்கேன் செய்யவும்'], bn: ['QR দেখান', 'যেকোনো UPI অ্যাপ দিয়ে স্ক্যান করুন'], gu: ['QR બતાવો', 'કોઈપણ UPI ઍપથી સ્કૅન કરો'] })[lc] || ['Show QR', 'Scan with any UPI app — the amount is already filled in'];
+  let qrP = null; const loadQR = () => window.qrcode ? Promise.resolve(window.qrcode) : (qrP = qrP || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; sc.onload = () => window.qrcode ? ok(window.qrcode) : no(new Error('QR')); sc.onerror = () => { qrP = null; no(new Error('QR')); }; document.head.appendChild(sc); }));
+  async function showQR(btn, link) {
+    const row = btn.closest('li'), old = row.querySelector('.upiqr'); if (old) { old.remove(); btn.setAttribute('aria-expanded', 'false'); return; }
+    try { const qrcode = await loadQR(); const q = qrcode(0, 'M'); q.addData(link); q.make();
+      const box = el('figure', { class: 'upiqr' }); box.innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); box.appendChild(el('figcaption', { text: QRL[1] })); row.appendChild(box); btn.setAttribute('aria-expanded', 'true'); }
+    catch (e) { btn.disabled = true; }
+  }
   function dictate(btn, ta) { if (!SR) { btn.disabled = true; return; } const r = new SR(); r.lang = { hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN', bn: 'bn-IN', gu: 'gu-IN', te: 'te-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN' }[lc] || 'en-IN'; r.interimResults = false; btn.classList.add('on'); r.onresult = e => { ta.value += (ta.value ? ' ' : '') + e.results[0][0].transcript; ta.dispatchEvent(new Event('input')); }; r.onend = () => btn.classList.remove('on'); r.onerror = () => btn.classList.remove('on'); r.start(); }
 
   function render() {
@@ -249,7 +261,7 @@ section.card{margin-top:16px}
       app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s5 }), el('p', { class: 'dim', text: L.s5help }), J.rzp && J.rzpTest ? el('p', { class: 'rztest', text: RZ[2] }) : null, bank, el('ul', { class: 'pays' }, J.pay.items.map(it => { const st = (J.payments[it.label] || {}).status || 'none'; const ref = el('input', { class: 'inp', placeholder: L.refPh, 'aria-label': L.refPh, hidden: true }), perr = el('p', { class: 'err', role: 'alert' });
         const send2 = el('button', { class: 'chip', type: 'button', text: L.sendRef, hidden: true, onclick: async () => { perr.textContent = ''; try { const j = await api('paid', { label: it.label, ref: ref.value }); J.payments[it.label] = j.payment; render(); } catch (x) { perr.textContent = L.couldNot + x.message; } } });
         return el('li', { class: 'pay ' + st }, el('div', null, el('b', { text: it.label }), el('span', { class: 'amt', text: fmt(it.amount) }), el('small', { text: L.due + ' ' + it.due + ' · ' + L.pst[st] })),
-          st === 'confirmed' || st === 'claimed' ? null : el('div', { class: 'qrow' }, J.rzp ? el('button', { class: 'btn pri sm', type: 'button', title: RZ[1], onclick: e => payOnline(it, e.currentTarget, perr) }, RZ[0], el('small', { class: 'rzsub', text: RZ[1] })) : null, J.pay.upi && cur === 'INR' ? el('a', { class: 'btn sm', href: upi(it), text: L.payUpi }) : null, el('button', { class: 'chip', type: 'button', text: L.paidBtn, onclick: () => { ref.hidden = false; send2.hidden = false; ref.focus(); } }), ref, send2), perr); }))));
+          st === 'confirmed' || st === 'claimed' ? null : el('div', { class: 'qrow' }, J.rzp ? el('button', { class: 'btn pri sm', type: 'button', title: RZ[1], onclick: e => payOnline(it, e.currentTarget, perr) }, RZ[0], el('small', { class: 'rzsub', text: RZ[1] })) : null, J.pay.upi && cur === 'INR' ? el('a', { class: 'btn sm', href: upi(it), text: L.payUpi }) : null, J.pay.upi && cur === 'INR' ? el('button', { class: 'chip', type: 'button', 'aria-expanded': 'false', text: '▦ ' + QRL[0], onclick: e => showQR(e.currentTarget, upi(it)) }) : null, el('button', { class: 'chip', type: 'button', text: L.paidBtn, onclick: () => { ref.hidden = false; send2.hidden = false; ref.focus(); } }), ref, send2), perr); }))));
     }
     // 6 · messages
     const thread = el('ul', { class: 'thread' }, J.thread.length ? J.thread.map(m => el('li', { class: m.from }, el('small', { text: (m.from === 'client' ? L.you : L.them) + ' · ' + new Date(m.at).toLocaleString() }), el('span', { text: m.text }))) : el('li', { class: 'dim', text: L.noMsgs }));
@@ -284,9 +296,9 @@ section.card{margin-top:16px}
     const cb = bar.querySelector('[aria-current=step]'); if (cb) requestAnimationFrame(() => cb.scrollIntoView({ block: 'nearest', inline: 'center' }));
   }
   function go(k) { step = k; flash = {}; render(); const b = app.querySelector('.stepper'); if (b && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' }); }
-  function fileItem(f) { const url = 'api/portal/' + encodeURIComponent(tok) + '/file/' + f.id; return el('li', null, f.voice ? el('span', null, '🎙 ' + L.voiceNote + ' ', el('audio', { controls: true, src: url, preload: 'none' })) : el('a', { href: url, target: '_blank', rel: 'noopener', text: '📎 ' + f.name }), el('small', { class: 'dim', text: ' · ' + Math.round(f.size / 1024) + ' KB · ' + L.sentFile })); }
+  function fileItem(f) { const url = 'api/portal/' + encodeURIComponent(tok) + '/file/' + f.id; return el('li', null, f.voice ? el('span', null, '🎙 ' + L.voiceNote + ' ', el('audio', { controls: true, src: url, preload: 'none' })) : el('a', { href: url, target: '_blank', rel: 'noopener', text: '📎 ' + f.name }), el('small', { class: 'dim', text: ' · ' + Math.round(f.size / 1024) + ' KB · ' + L.sentFile }), f.voice && f.text ? el('q', { class: 'vtext notranslate', text: f.text }) : null); }
   function upload(blob, name, type, q, isVoice, list, err) { err.textContent = ''; if (blob.size > 520000) return (err.textContent = L.tooBig);
-    const r = new FileReader(); r.onload = async () => { try { const j = await api('attach', { name, type: type || blob.type, data: String(r.result).split(',')[1] || '', q, voice: isVoice }); J.files.push(j.file); list.appendChild(fileItem(j.file)); } catch (x) { err.textContent = L.couldNot + x.message; } }; r.readAsDataURL(blob); }
+    const r = new FileReader(); r.onload = async () => { try { const j = await api('attach', { name, type: type || blob.type, data: String(r.result).split(',')[1] || '', q, voice: isVoice }); J.files.push(j.file); list.appendChild(fileItem(j.file)); const ta = isVoice && j.file.text && list.parentElement && list.parentElement.querySelector('textarea'); if (ta) { ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + j.file.text; ta.dispatchEvent(new Event('input')); err.classList.add('okmsg'); err.textContent = TRN; setTimeout(() => { err.classList.remove('okmsg'); }, 6000); } } catch (x) { err.textContent = L.couldNot + x.message; } }; r.readAsDataURL(blob); }
   let recNow = null;
   async function voice(btn, q, list, err) {
     if (recNow) { recNow.stop(); return; }

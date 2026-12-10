@@ -54,6 +54,9 @@ Guests work entirely in the browser. Optional: sign in with the demo account `de
 | **2 · Two-sided workspace** | The client gets their own workspace link: answer (type, speak, attach a photo/PDF or record a voice note, or "I don't know yet"), review **every brief line** with Agree / Question / Change, ask for changes with an instant "about N h of extra work", **sign** the agreed brief (typed name + SHA-256 fingerprint, marked outdated if the brief changes later), pay milestones by **UPI** and report the reference, and **message** the freelancer. The freelancer sees live status, approves or declines changes (hours go to the change log), confirms payments, replies, and sets the shared status: Needs answers → In review → Agreed → In progress → Delivered. Private labels and risk notes are never shown to the client. | Questions tab → **Create client workspace link** → **Open as the client ↗** (Demo 4's link is already in use). |
 | **3 · Indian-language understanding** | Requests written in **Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi** are understood: type, pages, features, dates ("15 मार्च 2027 तक", "அடுத்த மாதத்திற்குள்"), amounts (हज़ार / लाख / ஆயிரம் / వేలు / ಸಾವಿರ / ലക്ഷം / হাজার / હજાર / ਹਜ਼ਾਰ, ranges, amounts in words), who provides content, devices, approver and revisions. 346 Indian-language vague words and hedges. Quotes stay in the client's script and digits; questions, messages and the client workspace are written back in the client's language. Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu are detected honestly and their numbers and ₹ amounts are read. | `हिन्दी` / `मराठी` samples, Demo 4, Questions tab language switch. |
 | **4 · Client replies over rounds (v1 vs v2 vs v3)** | Every round of client replies becomes a numbered version. A timeline shows the clarity score of each version and the change (+/−); click a step to compare it with the one before: only the decisions that changed, the old value struck through, the new one highlighted and **the client's own words** that changed it. After the client answers on their link, the still-open questions go out as **Round 2** on the same link, and their earlier answers stay listed. | **Demo 1** → Client questions → **History**. Client tab → **Send as round 2**. |
+| **5 · AI second opinion (live)** | Gemini (Groq as backup) re-reads the request after the rules and lists what was **missed, risky or ambiguous**, each with the client's exact words and one question to ask. The server keeps a note only if its quote is word for word in the request **and every number in it was written by the client** — anything else is shown as blocked. | Any demo → Analyze request → **AI second opinion** → *Get a second opinion*. |
+| **6 · Getting paid (live, Razorpay test mode)** | **Pay online** (card, UPI, netbanking via Razorpay), **scan-to-pay UPI QR**, or UPI/bank reference. Orders are made on the server; a payment is marked Paid only after the signature check **and** a look-up of the payment at Razorpay; a webhook catches closed tabs. | Demo 4 → Client tab → Open as the client → **Payments** (test UPI: `success@razorpay`). |
+| **7 · Voice notes → text** | A client's voice note is transcribed in their language (Groq Whisper) and dropped into the answer box; you see the transcript next to the audio. | Client page → any question → **Voice note**. |
 
 **Measured (Test lab, run live):** the benchmark grew from 22 to **148** hand-labelled messages in **11 languages** — 35 English, 5 Hinglish, 40 Hindi, 20 Marathi, 8 Tamil, 8 Bengali, 8 Gujarati, 6 Telugu, 6 Kannada, 6 Malayalam, 6 Punjabi. Missing details caught **89% → 95%**; stated details found 100%; vague words 100%; contradictions **all caught in 42 contradiction cases, 0 false alarms**. *Honest note:* the tests were also used to improve the rules. Two batches were labelled before the engine saw them; their first unseen runs: 55 messages — vague words 91% · missing details 95% · stated details found 88% · contradictions 6 of 8; 24 Tamil/Bengali/Gujarati — vague words 98% · missing details 97% · stated details found 96% · contradictions 2 of 3; 0 false alarms in both. **40 automated checks** (`npm test`).
 
@@ -107,6 +110,7 @@ Needs **Node.js 20+** (nodejs.org, LTS). Without Node, `dev_server.py` still ser
 5. **2:20** — Press **1**: red flags + hidden requirements. **3**: create a **client portal link**, open it in another tab, answer, watch the alert and the diff. **5**: proposal with GST and the UPI QR. **6**: the world map and call slots. **7**: paste _"can you also add a blog and login?"_ into the scope-creep check. **8**: hold **A** to sign.
 6. **4:30** — Switch the language to **हिन्दी** or **اردو**: every word changes, Urdu mirrors.
 7. **4:50** — Open **Demo 1** → **History**: the brief's versions **v1 → v2 → v3** with the clarity score climbing; click a step to see exactly which decisions changed and the client's own words that changed them. Press **B** for the pipeline board: **Demo 5** is already at **Delivered**.
+8. **5:20** — On **Analyze request**, press **Get a second opinion**: the AI's notes each quote the client, and anything with an invented quote or number is shown as blocked. Then **Demo 4 → Client → Open as the client → Payments → Pay online** (test UPI `success@razorpay`): the milestone turns **Paid** and you get an alert.
 
 > 📖 **For more details on every feature, see the [User Guide](docs/USER-GUIDE.md)** (also in the app at `guide.html` and behind the book button in the console).
 
@@ -157,7 +161,8 @@ sequenceDiagram
 
 | Variable | Unlocks |
 |---|---|
-| `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | AI proposals (through the firewall), CLARA phrasing, translation fallback |
+| `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` | AI second opinion and proposals (through the firewall), CLARA phrasing, translation fallback; Groq also transcribes voice notes. Models are discovered from each provider, so a retired model never breaks it |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Pay online on the client page (test keys `rzp_test_…` = no real money); webhook at `/api/rzp/webhook` |
 | `SMTP_HOST/PORT/USER/PASS/FROM` | Emailed reset codes + email alerts (Gmail App Password, port 465) |
 | `WEBHOOK_URL`, `WEBHOOK_SECRET` | HMAC-signed alerts to Slack/Discord/any https URL |
 | `GOOGLE_/MICROSOFT_/GITHUB_CLIENT_ID` + `_SECRET` | Real social sign-in |
@@ -211,10 +216,13 @@ others/            fetch_briefready_photos.py
 | Effort band · clarity score | ⚠️ transparent heuristics, not quotes or probabilities |
 | Live FX / holidays / geocoding / coastlines | ✅ with the server online · India holidays from a bundled list (re-check festival dates yearly) |
 | Client portal | ✅ on the same machine/LAN · ⚠️ for real clients, deploy the server or use a tunnel |
-| UPI QR | ✅ standard `upi://pay` link · QR library loads from jsDelivr |
+| UPI QR | ✅ standard `upi://pay` link, in the proposal and on the client page · QR library loads from jsDelivr |
 | Web Push | ✅ encryption verified by test · needs HTTPS or localhost |
-| AI second opinion · email | ✅ implemented · keys being added for Round 3 (Gemini, Groq, Gmail SMTP); without them the app says so and keeps working |
-| SMS / social sign-in / Razorpay | ✅ / 🔜 need keys; otherwise labelled demo codes / "not configured" sheet |
+| AI second opinion · voice-note transcription | ✅ **live** (Gemini → Groq) · every note quote- and number-checked by the server |
+| Razorpay checkout | ✅ **live in test mode** · signature + server look-up before anything is marked paid |
+| Email | ✅ implemented · Gmail SMTP key being added |
+| SMS / social sign-in | ✅ implemented · need keys; otherwise labelled demo codes / "not configured" sheet |
+| Live key check | `GET /api/selftest` calls each AI provider and Razorpay and reports OK / error — never shows a key |
 | Photos | ✅ 10 real photos (Unsplash License) downloaded on first run · drawn fallback scenes otherwise |
 
 ## Tech & licences
@@ -225,7 +233,7 @@ Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speec
 
 ## Roadmap
 
-**Round 3, in progress:** AI second opinion (Gemini → Groq) with every number checked against the client's text · voice-note replies transcribed in Indian languages · real emails (codes, alerts, receipts) · Razorpay test checkout with signed webhooks next to UPI.
+**Round 3, in progress:** real emails (codes, alerts, receipts) · Google sign-in.
 
 **Later:** Odia and Urdu full understanding with native reviewers · one-time-code (OTP) check on the client signature · email-thread import with quoted-reply stripping · invoice PDF with the fingerprint embedded.
 
