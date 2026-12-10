@@ -145,7 +145,7 @@ const PROV = [
     // newest model first; a retired model (404) falls through to the next one. The key goes in a header (works for AIza… and the newer AQ.… keys)
     for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'])) {
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0, responseMimeType: json ? 'application/json' : 'text/plain' } }), signal: AbortSignal.timeout(20000) });
-      if (r.status === 404) { last = new Error('gemini model ' + model + ' not found'); last.status = 404; continue; }
+      if (r.status === 404 || r.status === 503) { last = new Error('gemini ' + model + (r.status === 404 ? ' not found' : ' busy (503)')); last.status = r.status; continue; }   // busy or retired: try the next model
       if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (x) {} const e = new Error('gemini ' + r.status + (msg ? ': ' + msg.slice(0, 160) : '')); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; }
       const j = await r.json(); return (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text).join(''); }
     throw last; } },
