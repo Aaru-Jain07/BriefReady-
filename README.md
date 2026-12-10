@@ -6,12 +6,14 @@
 
 ### Paste one messy client request. Get a brief where **every claim has a quote** — and nothing is invented.
 
-![Node](https://img.shields.io/badge/node-%E2%89%A520-22e5ff?style=for-the-badge&logo=node.js&logoColor=white)
-![Dependencies](https://img.shields.io/badge/npm%20dependencies-0-9b4dff?style=for-the-badge)
-![Tests](https://img.shields.io/badge/tests-21%20passing-2bff9a?style=for-the-badge)
-![Languages](https://img.shields.io/badge/languages-17%20(whole%20UI)-c084ff?style=for-the-badge)
-![Vague F1](https://img.shields.io/badge/vague--term%20F1-98%25-22e5ff?style=for-the-badge)
-![Licence](https://img.shields.io/badge/licence-MIT-eee9ff?style=for-the-badge)
+![Node](https://img.shields.io/badge/node-%E2%89%A520-ffe45c?style=for-the-badge&logo=node.js&logoColor=black)
+![Dependencies](https://img.shields.io/badge/npm%20dependencies-0-e8dcc2?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-40%20passing-3ddc97?style=for-the-badge)
+![Languages](https://img.shields.io/badge/languages-17%20(whole%20UI)-ffe45c?style=for-the-badge)
+![Benchmark](https://img.shields.io/badge/benchmark-148%20messages%20·%2011%20languages-fff0a3?style=for-the-badge)
+![Licence](https://img.shields.io/badge/licence-MIT-f4efe6?style=for-the-badge)
+
+🏆 **Qualified for CodeAstra Round 3 — top 50 of 1,300+ teams**
 
 **BriefReady problem statement · Team _Table For Two_ — Aaradhya Jain · Aaditya Kore**
 
@@ -32,19 +34,30 @@
 4. **Client questions** (tab 3): prioritised P1 → P3, a ready message you can edit, then **Copy** (or open in WhatsApp / email).
 5. **Copy full draft brief** copies everything: the quoted request, confirmed / unclear / missing, the edited brief, the checklist and the questions.
 
-Guests work entirely in the browser. Optional: sign in with the demo account `demo@briefready.app` / `BriefReady@2026` to sync briefs and use the client answer link.
+Guests work entirely in the browser. Optional: sign in with the demo account `demo@briefready.app` / `BriefReady@2026` (or press **Log in with the demo account** — every visitor gets a private copy) to sync briefs and use the client workspace link.
 
-## 🆕 Round 3 — three improvements (try them in Demo 4 and the Test lab)
+### The five demo projects (already in the left list)
+
+| Demo | What it shows |
+|---|---|
+| **1 · Sweet Crumbs Bakery website** | A vague English request answered over two rounds: **v1 → v2 → v3** with the clarity score climbing (22 → 35 → 52) |
+| **2 · Dr. Mehta Clinic booking app** | A Hinglish request with two rounds of client replies |
+| **3 · Thread & Wick candle store** | A clear request, signed |
+| **4 · Sharma Sweets** | A Hindi request where the client gives **two budgets** — the contradiction is caught; live client workspace |
+| **5 · Chai Kona café website** | Already **Delivered** on the pipeline board: signed, every deliverable ticked, all payments received |
+
+## 🆕 Round 3 — improvements (try them in Demos 1, 4, 5 and the Test lab)
 
 | Improvement | What it adds | How to see it |
 |---|---|---|
 | **1 · Evidence Engine** | Catches a client contradicting themselves ("budget 40k" … "keep it under 30k"): both quotes side by side, the decision goes back to Unclear, and the question is asked first — never silently picked. A client's later answer **updates** the value instead (old value kept as history). Every line shows *why*: source (request / client's answer / AI / you), rule and evidence. | Open **Demo 4**, or the `two budgets` sample. Click any line for "Why this label". |
 | **2 · Two-sided workspace** | The client gets their own workspace link: answer (type, speak, attach a photo/PDF or record a voice note, or "I don't know yet"), review **every brief line** with Agree / Question / Change, ask for changes with an instant "about N h of extra work", **sign** the agreed brief (typed name + SHA-256 fingerprint, marked outdated if the brief changes later), pay milestones by **UPI** and report the reference, and **message** the freelancer. The freelancer sees live status, approves or declines changes (hours go to the change log), confirms payments, replies, and sets the shared status: Needs answers → In review → Agreed → In progress → Delivered. Private labels and risk notes are never shown to the client. | Questions tab → **Create client workspace link** → **Open as the client ↗** (Demo 4's link is already in use). |
 | **3 · Indian-language understanding** | Requests written in **Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi** are understood: type, pages, features, dates ("15 मार्च 2027 तक", "அடுத்த மாதத்திற்குள்"), amounts (हज़ार / लाख / ஆயிரம் / వేలు / ಸಾವಿರ / ലക്ഷം / হাজার / હજાર / ਹਜ਼ਾਰ, ranges, amounts in words), who provides content, devices, approver and revisions. 346 Indian-language vague words and hedges. Quotes stay in the client's script and digits; questions, messages and the client workspace are written back in the client's language. Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu are detected honestly and their numbers and ₹ amounts are read. | `हिन्दी` / `मराठी` samples, Demo 4, Questions tab language switch. |
+| **4 · Client replies over rounds (v1 vs v2 vs v3)** | Every round of client replies becomes a numbered version. A timeline shows the clarity score of each version and the change (+/−); click a step to compare it with the one before: only the decisions that changed, the old value struck through, the new one highlighted and **the client's own words** that changed it. After the client answers on their link, the still-open questions go out as **Round 2** on the same link, and their earlier answers stay listed. | **Demo 1** → Client questions → **History**. Client tab → **Send as round 2**. |
 
-**Measured (Test lab, run live):** the benchmark grew from 22 to **148** hand-labelled messages in **11 languages** — 35 English, 5 Hinglish, 40 Hindi, 20 Marathi, 8 Tamil, 8 Bengali, 8 Gujarati, 6 Telugu, 6 Kannada, 6 Malayalam, 6 Punjabi. Missing details caught **89% → 95%**; stated details found 100%; vague words 100%; contradictions **all caught in 42 contradiction cases, 0 false alarms**. *Honest note:* the tests were also used to improve the rules. Two batches were labelled before the engine saw them; their first unseen runs: 55 messages — vague words 91% · missing details 95% · stated details found 88% · contradictions 6 of 8; 24 Tamil/Bengali/Gujarati — vague words 98% · missing details 97% · stated details found 96% · contradictions 2 of 3; 0 false alarms in both. 33 automated checks (`npm test`).
+**Measured (Test lab, run live):** the benchmark grew from 22 to **148** hand-labelled messages in **11 languages** — 35 English, 5 Hinglish, 40 Hindi, 20 Marathi, 8 Tamil, 8 Bengali, 8 Gujarati, 6 Telugu, 6 Kannada, 6 Malayalam, 6 Punjabi. Missing details caught **89% → 95%**; stated details found 100%; vague words 100%; contradictions **all caught in 42 contradiction cases, 0 false alarms**. *Honest note:* the tests were also used to improve the rules. Two batches were labelled before the engine saw them; their first unseen runs: 55 messages — vague words 91% · missing details 95% · stated details found 88% · contradictions 6 of 8; 24 Tamil/Bengali/Gujarati — vague words 98% · missing details 97% · stated details found 96% · contradictions 2 of 3; 0 false alarms in both. **40 automated checks** (`npm test`).
 
-**Also new:** a **marketplace** where every project post is brief-checked before it goes live (apply with a proposal and your questions, private chat, accept → brief), **freelancer profiles** (private by default, stats counted not typed), **team members with owner / editor / viewer roles** and an activity log, **AI transparency, Security and live Status pages**, a **pipeline board** of every brief by stage (B key), **compare any two versions** of a brief decision by decision, **starter templates** that add the right questions for a website, store, app, logo, video or social-media job, **installable app** that opens offline (PWA), **Terms / Privacy / Refund** pages, **export or delete your account**, a **bank-transfer** option next to UPI, and a step-by-step client page.
+**Also new:** a **marketplace** where every project post is brief-checked before it goes live (apply with a proposal and your questions, private chat, accept → brief), **freelancer profiles** (private by default, stats counted not typed), **team members with owner / editor / viewer roles** and an activity log, **AI transparency, Security and live Status pages**, a **pipeline board** of every brief by stage (B key), **compare any two versions** of a brief decision by decision, **starter templates** that add the right questions for a website, store, app, logo, video or social-media job, **installable app** that opens offline (PWA), **Terms / Privacy / Refund** pages, **export or delete your account**, a **bank-transfer** option next to UPI, a step-by-step client page, a **Delivered** demo on the board, one consistent **line-icon set** and real web-app buttons across every page, and a white-gold tagline.
 
 **📖 User guide:** every tool — what it does, how to use it, how it works — in the app (top bar → *User guide*), at [`/guide.html`](https://briefready-two.vercel.app/guide.html) and in [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md).
 
@@ -78,7 +91,7 @@ Needs **Node.js 20+** (nodejs.org, LTS). Without Node, `dev_server.py` still ser
 | | | 📄 | **Beautiful downloads** — one branded A4 template for the Brief, Proposal & invoice, Scope ledger and a full **Sign-off certificate PDF** (fingerprint + QR, brief, checklist, price, payments, risks, version history, ledger, signature lines) |
 | | | 🗑️ | **Delete a brief** (with confirmation), from the list or Ctrl+K |
 | | | 🎚️ | **Effort band you control** (P10–P90) · **deadline reality check** with live public holidays · **live FX** |
-| | | 🔁 | **Answer loop + version diff** · **hash-chained double-entry scope ledger** + CSV · **hold-to-approve sign-off** with SHA-256 fingerprint |
+| | | 🔁 | **Answer loop + numbered versions v1/v2/v3 with old-vs-new compare and question rounds** · **hash-chained double-entry scope ledger** + CSV · **hold-to-approve sign-off** with SHA-256 fingerprint |
 | | | 🔔 | **Alerts** — in-app live (SSE), **Web Push to your phone** (self-generated VAPID), email, HMAC-signed webhooks |
 | | | 🤖 | **CLARA** — a clarity assistant (request-bubble head, lens eye, clipboard body), voice + text in 17 languages, answers **only with engine numbers** |
 | | | 🈯 | **The whole interface translates** — every label, button, toast and engine message — into 17 languages (Urdu right-to-left); only the name and the client's own words stay as they are |
@@ -157,12 +170,15 @@ Web Push and translation need **no keys**.
 
 ```
 dev_server.py      one command: assets + backend + browser
-public/            index.html · signin.html · console.html · client.html · sw.js
-  assets/js/       engine.js · tx.js · i18n.js · fx.js · robot.js (CLARA) · ad.js (hero tour) · landing.js · story3d.js · aurora.js · signin.js · console.js · cities.js
+public/            index.html · signin.html · console.html · client.html · market.html · profile.html · guide.html
+                   status.html · ai.html · security.html · terms/privacy/refund.html · sw.js · manifest.webmanifest
+  assets/js/       engine.js · tx.js · i18n.js · icons.js · fx.js · robot.js (CLARA) · ad.js (hero tour) · landing.js · story3d.js
+                   storm3d.js · aurora.js · signin.js · console.js · market.js · userguide.js · doctpl.js · cities.js
   assets/photos/   real photos (downloaded) · manifest.json · CREDITS.md · user/ (yours win)
   assets/geo/      land-110m.json (Natural Earth)
 server/server.js   API, auth, translate, portal, LLM gateway, outbox, push, SMTP, webhooks, live data
-test/run.js        21 checks
+test/run.js        40 checks
+docs/USER-GUIDE.md the full user guide (generated from userguide.js)
 others/            fetch_briefready_photos.py
 ```
 </details>
@@ -191,13 +207,14 @@ others/            fetch_briefready_photos.py
 |---|---|
 | Engine, firewall, brief, questions, red flags, hidden requirements, scope creep, ledger, sign-off, proposal maths | ✅ works offline, tested |
 | Full-interface translation | ✅ with the server online (Google's free web endpoint, LLM fallback, cached) · ⚠️ offline only the built-in dictionary (core labels) · machine translation — native review recommended |
-| Vague-term detection | ✅ English + common Hinglish · ⚠️ requests written in Indian scripts get structure checks but few vague-term hits |
+| Vague-term detection | ✅ English, Hinglish and 9 Indian languages (346 Indian-language vague words and hedges) · ⚠️ Odia and Urdu: detection + numbers only |
 | Effort band · clarity score | ⚠️ transparent heuristics, not quotes or probabilities |
 | Live FX / holidays / geocoding / coastlines | ✅ with the server online · India holidays from a bundled list (re-check festival dates yearly) |
 | Client portal | ✅ on the same machine/LAN · ⚠️ for real clients, deploy the server or use a tunnel |
 | UPI QR | ✅ standard `upi://pay` link · QR library loads from jsDelivr |
 | Web Push | ✅ encryption verified by test · needs HTTPS or localhost |
-| Email / SMS / social sign-in | ✅ implemented · need your keys; otherwise labelled demo codes / "not configured" sheet |
+| AI second opinion · email | ✅ implemented · keys being added for Round 3 (Gemini, Groq, Gmail SMTP); without them the app says so and keeps working |
+| SMS / social sign-in / Razorpay | ✅ / 🔜 need keys; otherwise labelled demo codes / "not configured" sheet |
 | Photos | ✅ 10 real photos (Unsplash License) downloaded on first run · drawn fallback scenes otherwise |
 
 ## Tech & licences
@@ -208,6 +225,8 @@ Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speec
 
 ## Roadmap
 
-Email-thread import with quoted-reply stripping · Telugu, Kannada, Malayalam, Punjabi, Odia and Urdu understanding with native reviewers · one-time-code (OTP) check on the client signature · Razorpay-verified UPI milestones · AI second opinion with live keys · invoice PDF with the fingerprint embedded · team workspaces with roles.
+**Round 3, in progress:** AI second opinion (Gemini → Groq) with every number checked against the client's text · voice-note replies transcribed in Indian languages · real emails (codes, alerts, receipts) · Razorpay test checkout with signed webhooks next to UPI.
 
-<div align="center"><sub>Made with ⚡ by <b>Table For Two</b> — Aaradhya Jain · Aaditya Kore</sub></div>
+**Later:** Odia and Urdu full understanding with native reviewers · one-time-code (OTP) check on the client signature · email-thread import with quoted-reply stripping · invoice PDF with the fingerprint embedded.
+
+<div align="center"><sub>Made with ✍️ by <b>Table For Two</b> — Aaradhya Jain · Aaditya Kore</sub></div>
