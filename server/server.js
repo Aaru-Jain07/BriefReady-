@@ -198,10 +198,10 @@ async function landJson() { try { return fs.readFileSync(LANDF, 'utf8'); } catch
 // ---------- demo account for judges ----------
 const DEMO = { email: 'demo@briefready.app', password: 'BriefReady@2026', name: 'Demo Judge' };
 function seedDemo() {
-  // the demo account starts empty on the server; the app fills it with three complete sample projects (fixed ids, so never twice)
+  // the demo account starts empty on the server; the app fills it with the five sample projects (fixed ids, so never twice)
   const OLD = ['Priya · bakery website', 'Cafe Pune · 5 pages', 'Campus canteen app', 'Gym · Hinglish request', 'Oak & Co · London'];
   const id = db.byEmail[DEMO.email];
-  if (id) { const mine = db.briefs[id] || {}; let gone = 0; for (const k of Object.keys(mine)) if (OLD.includes(mine[k].title)) { delete mine[k]; gone++; } if (gone) save(); return; }
+  if (id) { const mine = db.briefs[id] || {}; let gone = 0; for (const k of Object.keys(mine)) if (OLD.includes(mine[k].title) || !/^sample-[1-5]$/.test(k)) { delete mine[k]; gone++; } if (gone) save(); return; }   // the shared demo account holds only the five sample projects
   const salt = crypto.randomBytes(16).toString('hex'); const u = createUser(DEMO.name, DEMO.email, { salt, hash: hashPw(DEMO.password, salt), demo: true });
   db.briefs[u.id] = {}; save();
 }

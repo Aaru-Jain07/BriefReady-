@@ -1024,7 +1024,7 @@
   }
   // ---------------- demo briefs: three filled-in examples that exercise every tool (added once per browser/account) ----------------
   async function seedDemos(existing) {
-    // three complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
+    // five complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
     const have = new Set((existing || []).map(b => b.id)), key = 'demos_v3_' + sess.email, key4 = 'demos_v4_' + sess.email, key5 = 'demos_v5_' + sess.email;
     const had3 = store.get(key, false), had4 = store.get(key4, false), had5 = store.get(key5, false); if (had3 && had4 && had5) return []; store.set(key, true); store.set(key4, true); store.set(key5, true);   // once per account in this browser: a demo you delete stays deleted
     const keepCur = cur, keepRes = res, out = [], t0 = Date.now();
