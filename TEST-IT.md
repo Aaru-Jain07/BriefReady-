@@ -3,6 +3,8 @@
 Open **https://briefready-two.vercel.app/console.html** (or run `python dev_server.py` and open the address it prints).
 No sign-up is needed. Do the tests in order.
 
+> 📖 **For more details on any feature, see the User Guide**: open **https://briefready-two.vercel.app/guide.html** (or the book button in the console, or `docs/USER-GUIDE.md`).
+
 ## Test 1: the core flow (most important, this is what judges do)
 1. Click **New brief** and paste this:
    > Hi, I need a website for my yoga studio in Pune. Something modern and clean, maybe 5-6 pages, Home, About, Classes, Contact. We want online booking for classes. Budget around 40k, need it soon, before Diwali if possible. My partner will approve the design.
@@ -38,3 +40,11 @@ Reload the page: your briefs are still there (saved in the browser). Sign in wit
 
 ## If something fails
 Write down: which test, what you pasted, what you expected, what you saw, and take a screenshot.
+
+
+## Test: client replies over several rounds (v1 vs v2 vs v3)
+1. Open **Demo 1 · Sweet Crumbs Bakery** in the left list, then the **History** card under **Questions**.
+2. The timeline shows **v1 → v2 → v3** with the clarity score for each and the change (+/−).
+3. Click **v3**: the compare table shows only the decisions that changed, the old value struck through, the new value highlighted, and the client's own words under it. Tick **show unchanged** to see every decision.
+4. Signed in: in the **Client** tab, after the client answers, press **Send as round 2**. The client's page shows **Round 2** with the new questions and keeps their earlier answers.
+5. Press **B** for the pipeline board: **Demo 5 · Chai Kona café** is already in **Delivered**.

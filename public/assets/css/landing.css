@@ -395,3 +395,7 @@ body::before{background:linear-gradient(#ffffff07 1px,transparent 1px) 0 0/48px 
 @media(prefers-reduced-motion:reduce){.addemo,.dq,.dseal,.dpills,.dmsg w{transition:none}}
 /* hero loop: darken the bottom only behind the copy, so the photo tag under the sorter stays bright */
 @media(min-width:901px){.tour.looping::after{background:linear-gradient(90deg,#0f0e0cf0 0%,#0f0e0cb3 34%,#0f0e0c00 62%),radial-gradient(70% 55% at 15% 100%,#0f0e0c 0%,#0f0e0c00 100%),radial-gradient(ellipse at center,transparent 55%,#0f0e0c88)}}
+
+/* tagline: soft white-gold ink (the highlighter stroke stays on the outer span) */
+.hero .hero-copy h1 span.tg,.hero h1 span.tg{display:inline;padding:0;animation:none;background:linear-gradient(100deg,#fffdf6 0%,#fbf0cf 30%,#f1d58a 58%,#e6bf5c 74%,#fff4d6 100%) 0 0/100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone;filter:drop-shadow(0 1px 0 #00000059)}
+.ectag{background:linear-gradient(100deg,#fffdf6,#f6e3a6 50%,#e6bf5c 80%,#fff4d6);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}

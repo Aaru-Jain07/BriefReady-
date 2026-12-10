@@ -137,7 +137,7 @@ body.dropping::after{content:"Drop a WhatsApp export, email or text file to impo
 .bitem:hover .del,.bitem .del:focus-visible{opacity:1}.bitem .del:hover{color:var(--bad);border-color:var(--bad)}
 @media(hover:none){.bitem .del{opacity:1}}
 .minibar{display:block;height:3px;background:var(--line);margin-top:4px;position:relative}.minibar::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--grad)}
-.btn.danger{border-color:var(--bad);background:#ff5a5f22}.btn.danger:hover{background:#ff5a5f44;box-shadow:4px 4px 0 var(--bad)}
+.btn.danger{border-color:#ff5a5f88;background:linear-gradient(180deg,#3a1f1f,#2a1717);color:#ffd0d2}.btn.danger:hover{border-color:var(--bad);background:linear-gradient(180deg,#4a2424,#331a1a)}
 .askbox .row{flex-wrap:wrap}.askbox .inp{flex:1 1 100%;width:100%;min-width:0;min-height:44px;font-size:16px}
 .askbox .btn{flex:none}
 /* Round 2: the core workflow, signposted */
@@ -321,3 +321,28 @@ ul.why li.bad{color:var(--bad)}
 .tlog2{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;font-size:13.5px}.tlog2 li{padding:7px 0;border-bottom:1px solid var(--line)}
 .ttab{width:100%}.ttab td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
 @media(max-width:700px){.pstats{grid-template-columns:1fr 1fr}}
+/* version timeline + v1 vs v2 compare */
+.vline{list-style:none;display:flex;gap:6px;margin:0;padding:4px 0 8px;overflow-x:auto;scrollbar-width:thin}
+.vline li{flex:1 0 92px;max-width:150px;position:relative}
+.vline li+li::before{content:"";position:absolute;left:-6px;top:44px;width:6px;height:1px;background:var(--line2)}
+.vnode{width:100%;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;gap:2px 8px;align-items:end;text-align:left;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:#ffffff05;color:var(--ink);cursor:pointer;font:inherit;transition:border-color .2s,background .2s,transform .2s var(--ease)}
+.vnode:not([disabled]):hover{border-color:var(--c);background:#ffe45c0d;transform:translateY(-1px)}.vnode[disabled]{cursor:default;opacity:.85}
+.vnode.on{border-color:var(--c);background:#ffe45c14;box-shadow:0 0 0 1px #ffe45c55 inset}
+.vnode b{font:700 13px var(--mono);color:var(--c)}
+.vnode .vbar{grid-row:1/3;grid-column:2;justify-self:end;width:10px;height:38px;border-radius:3px;background:#ffffff0d;display:flex;align-items:flex-end;overflow:hidden}
+.vnode .vbar i{display:block;width:100%;background:var(--grad);border-radius:3px;transition:height .6s var(--ease)}
+.vnode strong{font:700 20px/1 var(--disp)}.vnode em{font:600 11px var(--mono);font-style:normal;color:var(--dim)}.vnode em.ok{color:var(--ok)}.vnode em.bad{color:var(--bad)}
+.vnode small{grid-column:1/-1;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.vbig{font:700 15px var(--mono);color:var(--c);margin-inline-end:4px}
+.vchip{padding:3px 10px;border-radius:999px;border:1px solid var(--line2);font:12px var(--mono);color:var(--dim)}.vchip.ok{border-color:#3ddc9766;color:var(--ok)}.vchip.bad{border-color:#ff5a5f66;color:var(--bad)}
+.vall{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;font-size:12px}
+.vtab td{vertical-align:top}.vtab tr.same{opacity:.55}
+.vtab tr.chg.up td:last-child{background:#3ddc970d}.vtab tr.chg.down td:last-child{background:#ff5a5f0d}
+.vst{display:inline-block;margin-inline-end:6px;padding:1px 7px;border-radius:6px;font:11px var(--mono);border:1px solid var(--line2);color:var(--dim)}
+.vst.confirmed{border-color:#3ddc9766;color:var(--ok)}.vst.unclear{border-color:#ff9f4366;color:var(--warn)}.vst.missing{color:var(--mute)}
+.vtab del.vval{color:var(--mute);text-decoration:line-through;text-decoration-color:#ff5a5f99}
+.vtab mark.vval{background:linear-gradient(transparent 55%,#ffe45c55 55%);color:var(--ink);padding:0 2px}
+.vsaid{display:block;margin-top:4px;font-size:12px;color:var(--p2);font-style:italic}
+.vreply summary{cursor:pointer}.vreply blockquote{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--c);background:#ffffff06;white-space:pre-wrap;font-size:13.5px}
+.vquote{display:block;margin-top:2px;font-style:italic}

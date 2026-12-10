@@ -178,7 +178,7 @@
     // a decision you recorded is only added when the rules did not already confirm it from the same note (no duplicates)
     const man = (cur.manual || []).filter(m => !res.items.some(i => i.slot === m.slot && i.status === 'confirmed' && i.quote && m.quote.includes(i.quote.text)));
     if (man.length) { const fw = res.firewall || []; res = E.mergeProposals(res, man.map(m => ({ slot: m.slot, value: m.value, status: 'confirmed', quote: m.quote }))); res.firewall = fw.concat(res.firewall.slice(fw.length)); res.items.forEach(i => { if (i.source === 'ai' && cur.manual.some(m => m.quote === i.quote.text)) { i.source = 'you'; i.reason = 'Confirmed by the client — recorded by you from their reply.'; } }); }
-    if (before && opts && opts.version) { const d = E.diff(before, res); cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: d.changes, label: opts.version, snap: snap(res) }); if (d.changes.length) notify('Brief updated', d.changes.length + ' decision(s) changed — clarity ' + before.scores.clarity + ' → ' + res.scores.clarity); }
+    if (before && opts && opts.version) { const d = E.diff(before, res), pv = cur.versions[cur.versions.length - 1] || {}, pa = pv.ans || ''; cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: d.changes, label: opts.version, snap: snap(res), ans: okAns, said: (okAns.indexOf(pa) === 0 ? okAns.slice(pa.length) : okAns).trim().slice(0, 1500) }); if (d.changes.length) notify('Brief updated', d.changes.length + ' decision(s) changed — clarity ' + before.scores.clarity + ' → ' + res.scores.clarity); }
     if (res.lang && res.lang.code !== 'en' && I.font) I.font(res.lang.code);   // the client's script gets its own font, loaded only when needed
     if (!cur.versions.length) cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: [], label: 'first analysis', snap: snap(res) }); else if (!cur.versions[0].snap && cur.versions.length === 1) cur.versions[0].snap = snap(res);
     if (cur.title === 'Untitled brief' && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = (cur.client.name ? cur.client.name + ' · ' : '') + res.items.find(i => i.slot === 'type').value;
@@ -193,19 +193,42 @@
     return md;
   }
   // a version keeps what each decision said at that moment, so any two versions can be compared line by line
-  function snap(r) { const o = {}; E.SLOTS.forEach(sl => { const its = r.items.filter(i => i.slot === sl.id && i.status !== 'missing'); o[sl.id] = [r.slotStatus[sl.id], its.map(i => i.value).join('; ').slice(0, 160)]; }); return o; }
+  function snap(r) { const oL = (cur && cur.original || '').length, o = {}; E.SLOTS.forEach(sl => { const its = r.items.filter(i => i.slot === sl.id && i.status !== 'missing'); const said = its.map(i => i.quote && i.quote.text && (i.quote.start == null || i.quote.start > oL) ? i.quote.text : '').filter(Boolean).join(' · ').slice(0, 220); o[sl.id] = [r.slotStatus[sl.id], its.map(i => i.value).join('; ').slice(0, 160), said]; }); return o; }
+  const vName = v => 'v' + (cur.versions.indexOf(v) + 1);
+  let cmpSel = null;   // [older, newer] picked from the timeline
   function compareBox() {
-    const vs = cur.versions.filter(v => v.snap); if (vs.length < 2) return el('p', { class: 'dim', style: 'margin:0', text: 'Compare appears once there are two versions — paste the client\'s answers and press Re-analyse.' });
-    const opt = v => el('option', { value: String(v.at), text: new Date(v.at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + v.label });
+    const vs = cur.versions.filter(v => v.snap); if (vs.length < 2) return el('p', { class: 'dim', style: 'margin:0', text: 'Compare appears once there are two versions — send the client\'s answers and press Re-analyse.' });
+    const opt = v => el('option', { value: String(v.at), text: vName(v) + ' · ' + v.label + ' · ' + v.clarity + '/100' });
     const a = el('select', { class: 'lang', 'aria-label': 'Older version' }, vs.map(opt)), b = el('select', { class: 'lang', 'aria-label': 'Newer version' }, vs.map(opt));
-    a.value = String(vs[0].at); b.value = String(vs[vs.length - 1].at);
-    const out = el('div', { class: 'vcmp' }), ST = { confirmed: '✓', unclear: '?', missing: '—' };
-    const draw = () => { const A = vs.find(v => String(v.at) === a.value), B = vs.find(v => String(v.at) === b.value); out.textContent = ''; let n = 0;
-      const rows = E.SLOTS.map(sl => { const x = A.snap[sl.id] || ['missing', ''], y = B.snap[sl.id] || ['missing', '']; const ch = x[0] !== y[0] || x[1] !== y[1]; if (ch) n++;
-        return el('tr', { class: ch ? 'chg' : '' }, el('th', { text: sl.label }), el('td', { class: 'st-' + x[0] }, el('b', { text: ST[x[0]] + ' ' }), x[1] || el('span', { class: 'dim', text: x[0] })), el('td', { class: 'st-' + y[0] }, el('b', { text: ST[y[0]] + ' ' }), y[1] || el('span', { class: 'dim', text: y[0] }))); });
-      out.append(el('p', { class: 'mono dim', style: 'margin:6px 0', text: n + ' of ' + E.SLOTS.length + ' decisions changed · clarity ' + A.clarity + ' → ' + B.clarity }), el('table', { class: 'bt vtab' }, el('thead', null, el('tr', null, el('th', { text: 'Decision' }), el('th', { text: 'Older' }), el('th', { text: 'Newer' }))), el('tbody', null, rows))); };
-    a.addEventListener('change', draw); b.addEventListener('change', draw); draw();
-    return el('div', { class: 'stack' }, el('div', { class: 'row' }, a, el('span', { class: 'dim', text: '→' }), b), out);
+    const pick = cmpSel && vs.includes(cmpSel[0]) && vs.includes(cmpSel[1]) ? cmpSel : [vs[vs.length - 2], vs[vs.length - 1]];
+    a.value = String(pick[0].at); b.value = String(pick[1].at);
+    const all = el('input', { type: 'checkbox', 'aria-label': 'Show unchanged decisions' });
+    const out = el('div', { class: 'vcmp' }), ST = { confirmed: '✓ confirmed', unclear: '? unclear', missing: '— missing' }, RANK = { missing: 0, unclear: 1, confirmed: 2 };
+    const cell = (x, other, side) => { const ch = x[1] !== other[1] || x[0] !== other[0]; return el('td', { class: 'st-' + x[0] }, el('span', { class: 'vst ' + x[0], text: ST[x[0]] }), x[1] ? el(ch ? (side === 'old' ? 'del' : 'mark') : 'span', { class: 'vval notranslate', text: x[1] }) : null,
+      side === 'new' && ch && x[2] && x[2] !== other[2] ? el('small', { class: 'vsaid notranslate', text: 'Client wrote: “' + x[2] + '”' }) : null); };
+    const draw = () => { let A = vs.find(v => String(v.at) === a.value), B = vs.find(v => String(v.at) === b.value); if (vs.indexOf(A) > vs.indexOf(B)) [A, B] = [B, A]; cmpSel = [A, B]; out.textContent = ''; let n = 0, up = 0, down = 0;
+      const rows = E.SLOTS.map(sl => { const x = A.snap[sl.id] || ['missing', ''], y = B.snap[sl.id] || ['missing', '']; const ch = x[0] !== y[0] || x[1] !== y[1]; if (ch) { n++; if (RANK[y[0]] > RANK[x[0]]) up++; else if (RANK[y[0]] < RANK[x[0]]) down++; }
+        if (!ch && !all.checked) return null;
+        return el('tr', { class: ch ? 'chg' + (RANK[y[0]] > RANK[x[0]] ? ' up' : RANK[y[0]] < RANK[x[0]] ? ' down' : '') : 'same' }, el('th', { text: sl.label }), cell(x, y, 'old'), cell(y, x, 'new')); }).filter(Boolean);
+      const d = B.clarity - A.clarity;
+      out.append(el('div', { class: 'vsum' }, el('b', { class: 'vbig', text: vName(A) + ' → ' + vName(B) }), el('span', { class: 'vchip', text: n + ' of ' + E.SLOTS.length + ' decisions changed' }), up ? el('span', { class: 'vchip ok', text: up + ' now clearer' }) : null, down ? el('span', { class: 'vchip bad', text: down + ' got less clear' }) : null, el('span', { class: 'vchip ' + (d >= 0 ? 'ok' : 'bad'), text: 'clarity ' + A.clarity + ' → ' + B.clarity + ' (' + (d >= 0 ? '+' : '') + d + ')' })),
+        rows.length ? el('table', { class: 'bt vtab' }, el('thead', null, el('tr', null, el('th', { text: 'Decision' }), el('th', { text: vName(A) + ' · ' + A.label }), el('th', { text: vName(B) + ' · ' + B.label }))), el('tbody', null, rows)) : el('p', { class: 'dim', text: 'No decision changed between these two versions.' }),
+        B.said ? el('details', { class: 'vreply' }, el('summary', null, el('b', { text: 'What the client sent for ' + vName(B) })), el('blockquote', { class: 'notranslate', text: B.said })) : null); };
+    a.addEventListener('change', draw); b.addEventListener('change', draw); all.addEventListener('change', draw); draw();
+    return el('div', { class: 'stack' }, el('div', { class: 'row' }, a, el('span', { class: 'dim', text: 'vs' }), b, el('label', { class: 'mono dim vall' }, all, ' show unchanged')), out);
+  }
+  // the version timeline: v1 → v2 → v3 with the clarity score climbing; pick any step to compare it with the one before
+  function versionTimeline(onPick) {
+    const vs = cur.versions; if (!vs.length) return el('p', { class: 'dim', text: 'No versions yet.' });
+    const max = Math.max(...vs.map(v => v.clarity), 1);
+    const strip = el('ol', { class: 'vline', 'aria-label': 'Versions of this brief' }, vs.map((v, i) => { const d = i ? v.clarity - vs[i - 1].clarity : null;
+      return el('li', null, el('button', { type: 'button', class: 'vnode' + (cmpSel && cmpSel[1] === v ? ' on' : ''), disabled: !i || !v.snap || !vs[i - 1].snap ? true : null, title: i ? 'Compare ' + vName(vs[i - 1]) + ' with ' + vName(v) : 'First version', onclick: () => { cmpSel = [vs[i - 1], v]; onPick && onPick(); } },
+        el('b', { text: vName(v) }), el('span', { class: 'vbar' }, el('i', { style: 'height:' + Math.max(8, Math.round(v.clarity / max * 100)) + '%' })), el('strong', { text: String(v.clarity) }),
+        d != null ? el('em', { class: d >= 0 ? 'ok' : 'bad', text: (d >= 0 ? '+' : '') + d }) : el('em', { text: 'start' }), el('small', { text: v.label }))); }));
+    const list = el('ul', { class: 'diff' }, vs.slice().reverse().map(v => el('li', null, el('b', { text: vName(v) + ' · ' + v.label + ' · ' + new Date(v.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' · clarity ' + v.clarity }),
+      v.changes.length ? el('ul', null, v.changes.map(c => el('li', { class: ['missing', 'unclear', 'confirmed'].indexOf(c.to) > ['missing', 'unclear', 'confirmed'].indexOf(c.from) ? 'up' : 'down', text: c.slot + ': ' + c.from + ' → ' + c.to }))) : null,
+      v.said ? el('small', { class: 'dim notranslate vquote', text: '“' + v.said.replace(/\s+/g, ' ').slice(0, 140) + (v.said.length > 140 ? '…' : '') + '”' }) : null)));
+    return el('div', { class: 'stack' }, strip, list);
   }
   // starter templates: the questions each kind of project always needs, added to the client questions
   const TPL = [
@@ -384,7 +407,7 @@
     const shown = () => out.value;
     out.value = cur.qmsg || msg(); out.addEventListener('input', () => { cur.qmsg = out.value; persist(); });
     const ans = el('textarea', { placeholder: "Paste the client's answers here — BriefReady re-runs the review and shows what changed.", 'aria-label': 'Client answers' }); ans.value = cur.answers;
-    const vers = el('ul', { class: 'diff' }, cur.versions.slice().reverse().map(v => el('li', null, el('b', { text: new Date(v.at).toLocaleString() + ' · ' + v.label + ' · clarity ' + v.clarity }), v.changes.length ? el('ul', null, v.changes.map(c => el('li', { class: ['missing', 'unclear', 'confirmed'].indexOf(c.to) > ['missing', 'unclear', 'confirmed'].indexOf(c.from) ? 'up' : 'down', text: c.slot + ': ' + c.from + ' → ' + c.to }))) : null)));
+    const cmpHost = el('div'), vers = el('div'); const redraw = () => { vers.textContent = ''; vers.appendChild(versionTimeline(redraw)); cmpHost.textContent = ''; cmpHost.appendChild(compareBox()); const dd = cmpHost.closest('details'); if (dd) dd.open = true; }; redraw();
     p.append(el('div', { class: 'grid2' },
       el('div', { class: 'card' }, el('p', { class: 'kicker', text: 'Questions to ask · most important first · untick any you do not want to send' }), list),
       el('div', { class: 'card stack' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'kicker', text: 'Message to send · edit freely' }), el('div', { class: 'row' }, lseg, seg)), out,
@@ -392,8 +415,8 @@
           el('a', { class: 'btn ghost', href: 'https://wa.me/?text=' + encodeURIComponent(msg()), target: '_blank', rel: 'noopener', text: 'Open in WhatsApp', onclick: e => { e.currentTarget.href = 'https://wa.me/?text=' + encodeURIComponent(shown()); } }),
           el('a', { class: 'btn ghost', href: 'mailto:?subject=' + encodeURIComponent('A few questions before we start') + '&body=' + encodeURIComponent(msg()), text: 'Open in email' })))),
       el('div', { class: 'grid2', style: 'margin-top:14px' },
-        el('div', { class: 'card stack' }, el('div', { class: 'note ok row', style: 'justify-content:space-between' }, el('span', { text: cur.portal ? '◎ The client has a workspace link — answers, reviews and payments arrive in the Client tab.' : '◎ Prefer a link? Give the client their own workspace — they answer there and the brief updates itself.' }), el('button', { class: 'btn sm', type: 'button', text: cur.portal ? 'Open the Client tab →' : 'Create the client link →', onclick: () => go(9) })), el('p', { class: 'kicker', text: 'Or paste the client\'s answers yourself' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client answers' }).then(() => { const n = (cur.answerIssues || []).length; if (n) toast(n + ' answer(s) need a clearer answer — not marked as confirmed', 'warn'); }); } }), answerIssuesBox()),
-        el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_history' }), vers, el('details', { class: 'morechecks', open: cur.versions.filter(v => v.snap).length > 1 ? true : null }, el('summary', null, el('b', { text: 'Compare two versions' })), compareBox()))));
+        el('div', { class: 'card stack' }, el('div', { class: 'note ok row', style: 'justify-content:space-between' }, el('span', { text: cur.portal ? '◎ The client has a workspace link — answers, reviews and payments arrive in the Client tab.' : '◎ Prefer a link? Give the client their own workspace — they answer there and the brief updates itself.' }), el('button', { class: 'btn sm', type: 'button', text: cur.portal ? 'Open the Client tab →' : 'Create the client link →', onclick: () => go(9) })), el('p', { class: 'kicker', text: 'Or paste the client\'s answers yourself' }), ans, el('button', { class: 'btn', type: 'button', text: 'Apply answers & re-check', onclick: () => { cur.answers = ans.value; analyze({ version: 'client reply (pasted)' }).then(() => { const n = (cur.answerIssues || []).length; if (n) toast(n + ' answer(s) need a clearer answer — not marked as confirmed', 'warn'); }); } }), answerIssuesBox()),
+        el('div', { class: 'card' }, el('p', { class: 'kicker', 'data-i18n': 'cc_history' }), vers, el('details', { class: 'morechecks', open: cur.versions.filter(v => v.snap).length > 1 ? true : null }, el('summary', null, el('b', { text: 'Compare versions (v1 vs v2 …)' })), cmpHost))));
   }
 
   function selectedQs() { const allQ = res.questions.concat((cur.extraQs || []).map(q => ({ q, pri: 2 }))); const pick = store.get('qpick_' + cur.id, null) || allQ.map((q, i) => i < 8); return allQ.filter((q, i) => pick[i] !== false); }
@@ -442,7 +465,7 @@
     box.textContent = '';
     box.append(...[el('div', { class: 'row pstages' }, ['needs_answers', 'in_review', 'agreed', 'in_progress', 'delivered'].map(k => el('span', { class: 'pill ' + (k === j.stage ? 'confirmed' : 'missing'), text: STAGE[k] }))),
       el('ul', { class: 'chk' }, el('li', null, el('span', { text: j.opened ? '👁 Opened ' + j.opened + ' time' + (j.opened > 1 ? 's' : '') + ' · last ' + ago(j.lastOpen) : '👁 Not opened yet' })),
-        el('li', null, el('span', { text: j.answers && j.answers.length ? '✎ Answered ' + j.answers.length + ' question(s) · ' + ago(j.at) : '✎ No answers yet' })),
+        el('li', null, el('span', { text: (j.round > 1 ? '✎ Round ' + j.round + ' · ' : '✎ ') + (j.answers && j.answers.length ? 'Answered ' + j.answers.length + ' question(s) · ' + ago(j.at) : 'No answers yet') })), roundBox(j, box),
         el('li', null, el('span', { text: j.lines.length ? '☑ Brief review: ' + cnt('agree') + ' agreed · ' + cnt('question') + ' question(s) · ' + cnt('change') + ' change(s) · ' + (j.lines.length - cnt('agree') - cnt('question') - cnt('change')) + ' not reviewed' : '☑ No brief lines shared yet — press "Share latest brief"' }))),
       rv.filter(x => x.r && x.r.v !== 'agree').length ? el('div', { class: 'note warn' }, el('b', { text: 'The client asked about these lines' }), el('ul', null, rv.filter(x => x.r && x.r.v !== 'agree').map(x => el('li', null, el('b', { text: (x.r.v === 'question' ? '? ' : '✎ ') + x.l.label + ': ' }), el('span', { class: 'notranslate', text: '“' + x.r.note + '”' }))))) : null,
       j.changes.length ? el('div', { class: 'stack' }, el('p', { class: 'kicker', text: 'Change requests · ' + pending.length + ' waiting for you' }), el('ul', { class: 'chk' }, j.changes.slice().reverse().map(c => el('li', { class: c.status === 'pending' ? '' : 'handled' }, el('span', null, el('b', { class: 'notranslate', text: '“' + c.text + '”' }), el('small', { class: 'dim', style: 'display:block', text: (c.status === 'pending' ? 'waiting · ' : c.status + ' · ') + 'about ' + c.hrs + ' h extra · ' + ago(c.at) }),
@@ -469,9 +492,17 @@
       ta, el('button', { class: 'btn sm', type: 'button', text: 'Send reply', onclick: async () => { const text = ta.value.trim(); if (!text) return; try { await api('portal/' + cur.portal.token + '/reply', { text }); toast('Sent — the client sees it on their page', 'ok'); portalStatus(box); } catch (e) { toast(e.message, 'bad'); } } }));
   }
   async function payConfirm(it, ok, box) { try { await api('portal/' + cur.portal.token + '/payconfirm', { label: it.label, ok }); if (ok) { cur.paid = Object.assign(cur.paid || {}, { [it.label]: E.ymd(new Date()) }); persist(); notify('Payment received', cur.title + ' · ' + it.label); renderSide(); } toast(ok ? 'Confirmed — marked as paid on the Proposal tab too' : 'The client is asked to check the payment', 'ok'); portalStatus(box); } catch (e) { toast(e.message, 'bad'); } }
-  async function setStage(stage, box) { try { await api('portal/' + cur.portal.token + '/stage', { stage }); toast('The client now sees: ' + (STAGE[stage] || 'automatic status'), 'ok'); portalStatus(box); } catch (e) { toast(e.message, 'bad'); } }
+  // after the client answers, the questions that are still open can go out as the next round on the same link
+  function roundBox(j, box) {
+    if (!res || !(j.answers && j.answers.length)) return null;
+    const asked = new Set(j.questions.concat(...(j.past || []).map(r => r.answers.map(a => a.q))));
+    const next = res.questions.map(q => (cur.qlang && cur.qlang !== 'en' && q.loc && q.loc[cur.qlang]) || q.q).filter(q => !asked.has(q)).slice(0, 8);
+    if (!next.length) return el('li', null, el('span', { class: 'dim', text: '✓ Nothing left to ask — every open question has been answered or asked' }));
+    return el('li', null, el('span', { text: next.length + ' question(s) still open after round ' + j.round }), el('button', { class: 'chip', type: 'button', text: '➤ Send as round ' + (j.round + 1), onclick: async () => { try { await api('portal/' + cur.portal.token + '/round', { questions: next }); toast('Round ' + (j.round + 1) + ' sent — the client sees the new questions on the same link', 'ok'); portalStatus(box); } catch (e) { toast(e.message, 'bad'); } } }));
+  }
+  async function setStage(stage, box) { try { await api('portal/' + cur.portal.token + '/stage', { stage }); cur.stage = stage; if (stage === 'delivered') cur.deliveredAt = Date.now(); persist(); toast('The client now sees: ' + (STAGE[stage] || 'automatic status'), 'ok'); portalStatus(box); } catch (e) { toast(e.message, 'bad'); } }
   async function pullPortal(quiet) {
-    if (!acct || !cur || !cur.portal) return; try { const j = await api('portal/' + cur.portal.token + '/answers'); if (j.answers && j.answers.length && j.at !== cur.portal.seen) { cur.portal.seen = j.at; cur.answers = (cur.answers ? cur.answers + '\n' : '') + j.answers.map(a => a.a.replace(/\s+$/, '') + (/[.!?]$/.test(a.a.trim()) ? '' : '.')).join('\n'); cur.portalLog = (cur.portalLog || []).concat(j.answers.map(a => ({ q: a.q, a: a.a, at: j.at }))); analyze({ version: 'client answered on the portal' }); } else if (!quiet) toast('No new answers yet', 'warn'); } catch (e) { if (!quiet) toast(e.message, 'warn'); }
+    if (!acct || !cur || !cur.portal) return; try { const j = await api('portal/' + cur.portal.token + '/answers'); if (j.answers && j.answers.length && j.at !== cur.portal.seen) { cur.portal.seen = j.at; cur.answers = (cur.answers ? cur.answers + '\n' : '') + j.answers.map(a => a.a.replace(/\s+$/, '') + (/[.!?]$/.test(a.a.trim()) ? '' : '.')).join('\n'); cur.portalLog = (cur.portalLog || []).concat(j.answers.map(a => ({ q: a.q, a: a.a, at: j.at }))); analyze({ version: 'client reply · round ' + (j.round || 1) + ' (portal)' }); } else if (!quiet) toast('No new answers yet', 'warn'); } catch (e) { if (!quiet) toast(e.message, 'warn'); }
   }
 
   // ---------------- places, live data ----------------
@@ -872,7 +903,7 @@
     const close = () => { m.remove(); $('boardBtn').focus(); };
     m.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); document.body.appendChild(m);
     const live = {}; if (acct) await Promise.all(briefs.filter(b => b.portal).map(async b => { try { live[b.id] = await api('portal/' + b.portal.token + '/status'); } catch (e) {} }));
-    const stageOf = b => { const j = live[b.id]; if (j && j.stage) return j.stage; if (!String(b.original || '').trim()) return 'draft'; if (b.signed) return 'agreed'; return b.portal ? 'needs_answers' : 'ask'; };
+    const stageOf = b => { const j = live[b.id]; if (j && j.stage) return j.stage; if (b.stage === 'delivered' || b.stage === 'in_progress') return b.stage; if (!String(b.original || '').trim()) return 'draft'; if (b.signed) return 'agreed'; return b.portal ? 'needs_answers' : 'ask'; };
     const by = {}; COLS.forEach(c => by[c[0]] = []); briefs.forEach(b => (by[stageOf(b)] || by.ask).push(b));
     const waiting = by.needs_answers.length, claims = Object.values(live).reduce((a, j) => a + Object.values(j.payments || {}).filter(x => x.status === 'claimed').length, 0), pend = Object.values(live).reduce((a, j) => a + (j.changes || []).filter(c => c.status === 'pending').length, 0);
     sum.textContent = briefs.length + ' brief' + (briefs.length === 1 ? '' : 's') + ' · ' + waiting + ' waiting on the client · ' + pend + ' change request' + (pend === 1 ? '' : 's') + ' to decide · ' + claims + ' payment' + (claims === 1 ? '' : 's') + ' to confirm';
@@ -965,7 +996,7 @@
       { t: 'Edit the brief', d: 'This is the draft brief. Click any value and type to change it — unknowns stay “To be confirmed” until the client answers.', enter: () => go(1), at: () => q('#pane table.bt td[contenteditable]'), done: () => Object.keys(cur.edits || {}).length > edits0, act: 'Next →' },
       { t: 'Copy the brief', d: 'One click copies the whole draft — original quoted, confirmed, unclear, missing, checklist and questions — ready to paste into email, Docs or Notion.', at: () => btnText(/copy/i), done: () => gCopied > copied0, act: 'Copy it for me', run: () => { const b = btnText(/copy/i); if (b) b.click(); } },
       { t: 'Send the questions', d: 'The gaps become questions, most important first. Untick any, change the tone, edit the message, then copy it to WhatsApp or email.', enter: () => go(2), at: () => q('#pane .msgp'), done: () => gCopied > copied0, act: 'Copy the message for me', run: () => { const b = q('#pane .btn.pri[data-i18n="cc_copy"]'); if (b) b.click(); } },
-      { t: 'That’s the whole workflow ✓', d: 'Paste → review → edit → copy. When the client replies, paste the answer under the questions and the brief updates itself. “More tools ▾” adds timeline, proposal with UPI, map, change log, e-sign and the test lab — try the three finished demo projects in the left list.', at: () => null, done: null, act: 'Finish' }];
+      { t: 'That’s the whole workflow ✓', d: 'Paste → review → edit → copy. When the client replies, paste the answer under the questions and the brief updates itself. “More tools ▾” adds timeline, proposal with UPI, map, change log, e-sign and the test lab — try the three finished demo projects in the left list. For every feature explained step by step, open the User Guide (the book button, or guide.html).', at: () => null, done: null, act: 'Finish' }];
     S.forEach(() => bar.appendChild(el('i')));
     function step(k) {
       i = k; if (i >= S.length) return close(); const s = S[i]; scrolled = false; copied0 = gCopied; edits0 = Object.keys(cur.edits || {}).length;
@@ -994,14 +1025,20 @@
   // ---------------- demo briefs: three filled-in examples that exercise every tool (added once per browser/account) ----------------
   async function seedDemos(existing) {
     // three complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
-    const have = new Set((existing || []).map(b => b.id)), key = 'demos_v3_' + sess.email, key4 = 'demos_v4_' + sess.email;
-    const had3 = store.get(key, false), had4 = store.get(key4, false); if (had3 && had4) return []; store.set(key, true); store.set(key4, true);   // once per account in this browser: a demo you delete stays deleted
+    const have = new Set((existing || []).map(b => b.id)), key = 'demos_v3_' + sess.email, key4 = 'demos_v4_' + sess.email, key5 = 'demos_v5_' + sess.email;
+    const had3 = store.get(key, false), had4 = store.get(key4, false), had5 = store.get(key5, false); if (had3 && had4 && had5) return []; store.set(key, true); store.set(key4, true); store.set(key5, true);   // once per account in this browser: a demo you delete stays deleted
     const keepCur = cur, keepRes = res, out = [], t0 = Date.now();
+    // each round of client replies becomes a numbered version with what the client wrote, so v1 vs v2 vs v3 can be compared
+    const demoVersions = (d, k) => { cur.answers = ''; res = E.analyze(cur.original); const day = 864e5, start = t0 - day * (6 - k);
+      cur.versions = [{ at: start, clarity: res.scores.clarity, changes: [], label: 'first analysis', snap: snap(res), ans: '', said: '' }];
+      (d.rounds || (d.answers ? [d.answers] : [])).forEach((r, j) => { const before = res; cur.answers = (cur.answers ? cur.answers + '\n' : '') + r; res = E.analyze(cur.original + '\n\nClient answers:\n' + cur.answers);
+        cur.versions.push({ at: start + day * (j + 1) + 3600e3 * (2 + j), clarity: res.scores.clarity, changes: E.diff(before, res).changes, label: 'client reply · round ' + (j + 1), snap: snap(res), ans: cur.answers, said: r }); }); };
     const mk = async (d, k) => {
-      if (have.has('sample-' + (k + 1)) || (k < 3 ? had3 : had4)) return;
-      cur = Object.assign(newBrief(d.original), { id: 'sample-' + (k + 1), title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true;
-      res = E.analyze(cur.original); cur.versions = [{ at: t0 - 864e5 * (3 - k), clarity: res.scores.clarity, changes: [], label: 'first analysis' }];
-      if (d.answers) { const before = res; cur.answers = d.answers; res = E.analyze(cur.original + '\n\nClient answers:\n' + cur.answers); const df = E.diff(before, res); cur.versions.push({ at: t0 - 864e5 * (2 - k) - 3600e3, clarity: res.scores.clarity, changes: df.changes, label: 'client answers' }); }
+      const id = 'sample-' + (k + 1);
+      if (have.has(id)) { if (!had5 && k < 4) { const old = (existing || []).find(b => b.id === id); if (old && old.demo && !(old.versions || []).some(v => v.snap)) { cur = old; demoVersions(d, k); await DB.save(cur); } } return; }   // older demos get the v1/v2/v3 history
+      if (k < 3 ? had3 : k < 4 ? had4 : had5) return;
+      cur = Object.assign(newBrief(d.original), { id, title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true;
+      demoVersions(d, k);
       if (d.title.indexOf('Untitled') < 0 && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = d.title;
       cur.edits = d.edits || {}; cur.extraQs = d.extraQs || []; cur.quote = d.quote || res.effort.p50; cur.proposal = d.proposal || null;
       cur.handled = {}; E.redFlags(cur.original).slice(0, d.flagsHandled || 0).forEach(f => cur.handled[f.title] = E.ymd(new Date()));
@@ -1012,21 +1049,25 @@
         await post('Baseline scope at sign-off', cur.quote, 'Scope:Baseline', 'Client:Approved hours');
         for (const [m, h, ok] of d.changes || []) await post((ok ? '' : '[pending] ') + m, h, 'Scope:Change requests', ok ? 'Client:Approved hours' : 'Client:Pending'); }
       if (d.qlang) cur.qlang = d.qlang;
+      if (d.delivered) { res.checklist.filter(c => !c.tbc).forEach(c => { cur.checks[c.text] = true; }); cur.allDone = t0 - 864e5; cur.deliveredAt = t0 - 864e5; cur.stage = 'delivered'; }
       // a ready-made client workspace link, with the client's side already used: opened, one answer, a line-by-line review and a change request
       if (d.client2 && acct) { try { const qs = res.questions.slice(0, 8).map(q => (d.qlang && q.loc && q.loc[d.qlang]) || q.q);
         const pt = (await api('portal', { briefId: cur.id, title: cur.title, client: cur.client.name, questions: qs, lang: d.qlang || 'en', lines: portalLines(), pay: portalPay() })).token; const P = 'api/portal/' + pt, post2 = (u, b) => fetch(P + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
         await fetch(P); const ans = d.client2.answers.map(([i, a]) => ({ q: qs[i], a })).filter(x => x.q); if (ans.length) await post2('/answers', { answers: ans });
         await post2('/review', { reviews: d.client2.reviews }); for (const c of d.client2.changes) await post2('/change', { text: c }); for (const mm of d.client2.msgs || []) await post2('/msg', { text: mm });
         cur.portal = { token: pt, at: t0 }; } catch (e) { console.warn('demo client link', e); } }
+      if (d.delivered && acct) { try { const pt = (await api('portal', { briefId: cur.id, title: cur.title, client: cur.client.name, questions: [], lang: 'en', lines: portalLines(), pay: portalPay() })).token; cur.portal = { token: pt, at: t0 };
+        await api('portal/' + pt + '/stage', { stage: 'delivered' }); for (const it of (portalPay() || { items: [] }).items) await api('portal/' + pt + '/payconfirm', { label: it.label, ok: true }); } catch (e) { console.warn('demo delivered link', e); } }
       cur.updated = t0 - (k + 1) * 60e3; out.push(cur); await DB.save(cur);
     };
     const DEMOS = [
       { title: 'Demo 1 · Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
         original: 'Hi! Need a modern website for my bakery Sweet Crumbs quickly. Something simple and clean, with online orders maybe, and Instagram links. Budget is affordable. Can you also make it SEO friendly etc? We want unlimited revisions till we like it. — Priya',
-        answers: 'Deadline: 20 January 2027.\nBudget: Rs 35,000.\nWe will provide all photos and the menu text.\nPages: Home, Menu, Order, About and Contact pages.', answered: [['deadline', '20 January 2027'], ['budget', 'Rs 35,000']],
+        rounds: ['Deadline: 20 January 2027.\nBudget: Rs 35,000.', 'We will provide all photos and the menu text.\nPages: Home, Menu, Order, About and Contact pages.\nTwo rounds of revisions are fine.'], answered: [['deadline', '20 January 2027'], ['budget', 'Rs 35,000']],
         proposal: { rate: 750, currency: 'INR', gst: true, discount: 0, upi: 'sweetcrumbs@okicici', name: 'Table For Two Studio' } },
       { title: 'Demo 2 · Dr. Mehta Clinic booking app', client: { name: 'Dr. Mehta', place: 'Delhi' }, tone: 'friendly', ticks: 1,
         original: 'Namaste! Hamare clinic ke liye ek appointment booking app chahiye, Android aur iPhone dono pe. Patients online appointment book kar sake aur WhatsApp reminder mile. Jaldi chahiye, budget sasta rakhna. Shayad payments bhi. Doctor will approve final design.',
+        rounds: ['Android and iPhone dono chahiye. Budget Rs 90,000 hai.', 'Launch by 31 March 2027. Payments: only UPI for now.'],
         edits: { done: 'Patients can book, cancel and get a WhatsApp reminder; Dr. Mehta signs off after a 1-week trial (agreed on call)' }, extraQs: ['Patient data is health data: do you have a privacy policy and consent text for the DPDP Act 2023?'],
         proposal: { rate: 900, currency: 'INR', gst: true, discount: 5, upi: 'drmehtaclinic@okhdfcbank', name: 'Table For Two Studio' } },
       { title: 'Demo 3 · Thread & Wick candle store (signed)', client: { name: 'Emma', place: 'London' }, tone: 'formal', ticks: 3, sign: 'Emma (Thread & Wick)', paid: ['Advance — brief signed'],
@@ -1036,7 +1077,12 @@
       { title: 'Demo 4 · Sharma Sweets (Hindi request, two budgets)', client: { name: 'शर्मा जी', place: 'Delhi' }, tone: 'friendly', qlang: 'hi',
         original: 'नमस्ते! हमारी मिठाई की दुकान शर्मा स्वीट्स के लिए वेबसाइट चाहिए, सुंदर और आधुनिक। 5 पेज, ऑनलाइन ऑर्डर और व्हाट्सएप। बजट 40 हज़ार है। फोटो हम देंगे। होली से पहले चाहिए। बाद में सोचा, बजट 30 हज़ार से ज़्यादा नहीं।',
         proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'sharmasweets@okaxis', name: 'Table For Two Studio' },
-        client2: { answers: [[5, 'मोबाइल और कंप्यूटर दोनों पर चलनी चाहिए।']], reviews: { type: { v: 'agree' }, features: { v: 'agree' }, scope: { v: 'question', note: 'क्या 5 पेज में मेनू और रेट लिस्ट का पेज भी शामिल है?' } }, changes: ['दिवाली ऑफ़र के लिए होम पेज पर एक बैनर भी जोड़ दें'], msgs: ['नमस्ते! मिठाइयों की फोटो इस हफ्ते भेज देंगे। मेनू की लिस्ट भी साथ में भेजूँ?'] } }
+        client2: { answers: [[5, 'मोबाइल और कंप्यूटर दोनों पर चलनी चाहिए।']], reviews: { type: { v: 'agree' }, features: { v: 'agree' }, scope: { v: 'question', note: 'क्या 5 पेज में मेनू और रेट लिस्ट का पेज भी शामिल है?' } }, changes: ['दिवाली ऑफ़र के लिए होम पेज पर एक बैनर भी जोड़ दें'], msgs: ['नमस्ते! मिठाइयों की फोटो इस हफ्ते भेज देंगे। मेनू की लिस्ट भी साथ में भेजूँ?'] } },
+      { title: 'Demo 5 · Chai Kona café website (delivered)', client: { name: 'Rahul', place: 'Pune' }, tone: 'friendly', sign: 'Rahul (Chai Kona)', delivered: true, paid: ['Advance — brief signed', 'Design approved', 'Launch & handover'],
+        original: 'Hi, we need a website for our café Chai Kona in Pune. Pages: Home, Menu, Gallery and Contact pages. Menu with prices, a Google Maps location and a WhatsApp order button. Budget Rs 28,000. Launch by 15 January 2027. We will provide all photos and the menu. One round of revisions. Final approval by Rahul. It must work on mobile and desktop.',
+        rounds: ['Use our brown and cream colours from the logo. Domain chaikona.in is already ours.'],
+        proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'chaikona@okhdfcbank', name: 'Table For Two Studio' },
+        changes: [['Instagram feed on the Gallery page (approved by Rahul)', 3, true]] }
     ];
     for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // saved last = newest, so Demo 1 lists first
     out.reverse();

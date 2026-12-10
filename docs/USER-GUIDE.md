@@ -194,6 +194,24 @@ What your client sees when they open the link. No account and no app needed.
 - It refreshes itself every 20 seconds, so replies, accepted changes and confirmed payments appear without reloading.
 - The extra-work estimate uses the same engine: named features carry hours; otherwise a page adds about 6 h and anything else about 4 h.
 
+### ⇆ Client replies over rounds — v1 vs v2 vs v3
+
+Every round of client replies becomes a numbered version, so you can see exactly how the brief got clearer and which words of the client changed each decision.
+
+**How to use it**
+
+1. On Client questions, every re-check after the client replies saves a version: v1 is the first analysis, v2 the first reply, v3 the next, and so on.
+2. The History card shows a timeline v1 → v2 → v3 with the clarity score of each and the change (+/−). Click any step to compare it with the one before.
+3. The compare table lists only the decisions that changed: the old value struck through, the new value highlighted, and "Client wrote: …" with the exact words that changed it. Tick "show unchanged" to see all 14 decisions.
+4. Under the table, "What the client sent" shows the full reply for that version.
+5. With a client link: once the client answers, the Client tab offers "Send as round 2" with the questions that are still open. The client sees "Round 2" on the same link, and their earlier answers stay listed.
+6. Demo 1 and Demo 2 already have three versions to try.
+
+**How it works**
+
+- A version stores a snapshot of every decision when it is made (status, value and the quote it came from), so later edits cannot rewrite history.
+- Each portal round keeps its questions and answers on the server; a new round starts only after the current one is answered.
+
 ## More tools
 
 ### 4 Timeline & effort
@@ -420,27 +438,13 @@ One screen that shows where every project stands, from first message to delivere
 2. Seven columns: Draft, Questions to ask, Waiting on client, In review, Agreed, In progress, Delivered. Each card shows the client, the date and the clarity score.
 3. The line at the top counts what needs you: briefs waiting on the client, change requests to decide and payments to confirm.
 4. On Agreed and later cards: "Start work →", "Mark delivered →" or "← Reopen" — the client's page shows the new status too.
-5. Click a card to open that brief. Esc closes the board.
+5. Demo 5 (Chai Kona café) is already in Delivered: signed, every deliverable ticked and every payment received.
+6. Click a card to open that brief. Esc closes the board.
 
 **How it works**
 
 - For briefs with a client link the stage comes live from the client workspace (answers, reviews, signature); others are placed from what is in the brief (empty, analysed, signed).
 - Only the stages a freelancer decides (in progress, delivered) can be moved by hand — the rest follow what the client actually did.
-
-### ⇆ Version history — compare two versions
-
-See exactly what changed in the brief between any two moments.
-
-**How to use it**
-
-1. On Client questions, every re-check after the client's answers saves a version (time, what triggered it, clarity).
-2. Open "Compare two versions", pick the older and the newer one.
-3. Each of the 14 decisions shows its status (✓ confirmed, ? unclear, — missing) and value in both versions; changed rows are highlighted, with "n of 14 decisions changed · clarity a → b" on top.
-
-**How it works**
-
-- A version stores a snapshot of every decision when it is made, so later edits cannot rewrite history.
-- Versions made before this feature existed show their status changes only.
 
 ### ⤓ Install as an app (works offline)
 

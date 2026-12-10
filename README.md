@@ -93,6 +93,9 @@ Needs **Node.js 20+** (nodejs.org, LTS). Without Node, `dev_server.py` still ser
 4. **1:40** — **Get brief-ready** → **Log in with the demo account**. On the sign-in desk, your cursor is a **clarity lens**; typing tidies the desk.
 5. **2:20** — Press **1**: red flags + hidden requirements. **3**: create a **client portal link**, open it in another tab, answer, watch the alert and the diff. **5**: proposal with GST and the UPI QR. **6**: the world map and call slots. **7**: paste _"can you also add a blog and login?"_ into the scope-creep check. **8**: hold **A** to sign.
 6. **4:30** — Switch the language to **हिन्दी** or **اردو**: every word changes, Urdu mirrors.
+7. **4:50** — Open **Demo 1** → **History**: the brief's versions **v1 → v2 → v3** with the clarity score climbing; click a step to see exactly which decisions changed and the client's own words that changed them. Press **B** for the pipeline board: **Demo 5** is already at **Delivered**.
+
+> 📖 **For more details on every feature, see the [User Guide](docs/USER-GUIDE.md)** (also in the app at `guide.html` and behind the book button in the console).
 
 ## Architecture
 
