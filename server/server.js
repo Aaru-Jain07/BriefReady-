@@ -182,6 +182,8 @@ async function geminiModels(k) {
       .filter(n => /flash/.test(n) && !/image|tts|audio|live|thinking|embedding|exp/.test(n));
     const ver = n => { const v = n.match(/gemini-(\d+(?:\.\d+)?)/); return v ? +v[1] : 0; };   // "-latest" aliases go last: they can point at a slow model
     ms.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
+    const FREE_FIRST = ['gemini-2.5-flash', 'gemini-2.0-flash'];   // the free tier is generous on these; the newest models often allow only a handful of calls
+    ms.sort((a, b) => (FREE_FIRST.includes(b) - FREE_FIRST.includes(a)) || (FREE_FIRST.indexOf(a) - FREE_FIRST.indexOf(b)));
     gmCache = { t: Date.now(), list: ms.length ? ms.slice(0, 5) : fallback }; return gmCache.list; } catch (e) { return fallback; }
 }
 // Groq's chat models available to this key right now (cached 6 h); speech, guard and vision models are skipped
@@ -197,7 +199,7 @@ async function groqModels(k) {
 const PROV = [
   { id: 'gemini', key: 'GEMINI_API_KEY', call: async (k, sys, user, json) => { let last;
     // newest model first; a retired model (404) falls through to the next one. The key goes in a header (works for AIza… and the newer AQ.… keys)
-    for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : (await geminiModels(k)).slice(0, 2))) {   // at most two tries, then the gateway hands over to Groq
+    for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : (await geminiModels(k)).slice(0, 3))) {   // at most three tries, then the gateway hands over to Groq
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0, responseMimeType: json ? 'application/json' : 'text/plain' } }), signal: AbortSignal.timeout(8000) }).catch(e => ({ status: 504, timedOut: true, e }));   // a slow model is skipped after 8 s
       if (r.timedOut) { last = new Error('gemini ' + model + ' too slow (8 s)'); last.status = 504; continue; }
       if (r.status === 404 || r.status === 503 || r.status === 429) { last = new Error('gemini ' + model + (r.status === 404 ? ' not found' : r.status === 429 ? ' over its free limit (429)' : ' busy (503)')); last.status = r.status; continue; }   // busy or retired: try the next model
