@@ -215,7 +215,7 @@ Every round of client replies becomes a numbered version, so you can see exactly
 
 ### ✦ AI second opinion — what the rules missed
 
-A second reader (Gemini, with Groq as backup) looks at the request after the rules engine and lists what it missed, what is risky and what two people could read differently — without being allowed to invent anything.
+A second reader (Groq, with Gemini as backup) looks at the request after the rules engine and lists what it missed, what is risky and what two people could read differently — without being allowed to invent anything.
 
 **How to use it**
 

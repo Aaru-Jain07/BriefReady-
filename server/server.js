@@ -182,7 +182,7 @@ async function geminiModels(k) {
       .filter(n => /flash/.test(n) && !/image|tts|audio|live|thinking|embedding|exp/.test(n));
     const ver = n => { const v = n.match(/gemini-(\d+(?:\.\d+)?)/); return v ? +v[1] : 0; };   // "-latest" aliases go last: they can point at a slow model
     ms.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
-    const FREE_FIRST = ['gemini-2.5-flash', 'gemini-2.0-flash'];   // the free tier is generous on these; the newest models often allow only a handful of calls
+    const FREE_FIRST = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];   // the free tier is generous on these; the newest models often allow only a handful of calls
     ms.sort((a, b) => (FREE_FIRST.includes(b) - FREE_FIRST.includes(a)) || (FREE_FIRST.indexOf(a) - FREE_FIRST.indexOf(b)));
     gmCache = { t: Date.now(), list: ms.length ? ms.slice(0, 5) : fallback }; return gmCache.list; } catch (e) { return fallback; }
 }
@@ -196,7 +196,8 @@ async function groqModels(k) {
     const score = id => (/gpt-oss-120b/.test(id) ? 0 : /llama-4|llama-3\.3-70b/.test(id) ? 1 : /70b|120b|maverick/.test(id) ? 2 : /qwen|kimi|gpt-oss/.test(id) ? 3 : 4);
     ids.sort((a, b) => score(a) - score(b)); gqCache = { t: Date.now(), list: ids.length ? ids.slice(0, 4) : fallback }; return gqCache.list; } catch (e) { return fallback; }
 }
-const PROV = [
+const PROV = [   // Groq first: it answers in under a second; Gemini is the backup (its free tier is small on the newest models)
+  { id: 'groq', key: 'GROQ_API_KEY', call: async (k, s, u, json) => { let last; for (const model of (env('GROQ_MODEL') ? [env('GROQ_MODEL')] : await groqModels(k))) { try { return await oaCompat('https://api.groq.com/openai/v1/chat/completions', k, model, s, u, json); } catch (e) { last = e; if (!(e.status === 404 || e.status === 400 || e.status === 503 || e.status === 429)) throw e; } } throw last; } },
   { id: 'gemini', key: 'GEMINI_API_KEY', call: async (k, sys, user, json) => { let last; const tried = [];
     // newest model first; a retired model (404) falls through to the next one. The key goes in a header (works for AIza… and the newer AQ.… keys)
     for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : (await geminiModels(k)).slice(0, 3))) {   // at most three tries, then the gateway hands over to Groq
@@ -206,11 +207,10 @@ const PROV = [
       if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (x) {} const e = new Error('gemini ' + r.status + (msg ? ': ' + msg.slice(0, 160) : '')); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; }
       const j = await r.json(); return (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text).join(''); }
     if (last && tried.length > 1) last.message = 'gemini tried ' + tried.join(', '); throw last; } },
-  { id: 'groq', key: 'GROQ_API_KEY', call: async (k, s, u, json) => { let last; for (const model of (env('GROQ_MODEL') ? [env('GROQ_MODEL')] : await groqModels(k))) { try { return await oaCompat('https://api.groq.com/openai/v1/chat/completions', k, model, s, u, json); } catch (e) { last = e; if (!(e.status === 404 || e.status === 400 || e.status === 503 || e.status === 429)) throw e; } } throw last; } },
   { id: 'openrouter', key: 'OPENROUTER_API_KEY', call: (k, s, u, json) => oaCompat('https://openrouter.ai/api/v1/chat/completions', k, env('OPENROUTER_MODEL') || 'meta-llama/llama-3.1-8b-instruct:free', s, u, json) }
 ];
 async function oaCompat(url, key, model, sys, user, json) { const r = await fetch(url, { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], response_format: json ? { type: 'json_object' } : undefined }), signal: AbortSignal.timeout(20000) }); if (!r.ok) { const e = new Error(model + ' ' + r.status); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; } return (await r.json()).choices[0].message.content; }
-const pstat = {}; for (const p of PROV) pstat[p.id] = { ok: 1, fail: 1, until: 0 };
+const pstat = {}; PROV.forEach((p, i) => { pstat[p.id] = { ok: i === 0 ? 6 : 1, fail: 1, until: 0 }; });   // the first provider starts with a head start; real successes and failures take over from there
 function beta(a, b) { const g = k => { let s = 0; for (let i = 0; i < k; i++) s -= Math.log(Math.random()); return s; }; const x = g(Math.min(a, 50)), y = g(Math.min(b, 50)); return x / (x + y); }
 const activeProviders = () => PROV.filter(p => env(p.key));
 async function llm(sys, user, json) {
