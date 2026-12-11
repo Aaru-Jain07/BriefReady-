@@ -145,6 +145,7 @@ main{position:relative;z-index:1}
 .tile.tgt .face.back{box-shadow:0 0 34px rgba(255,214,64,.65)}
 .herobg .stage .wall{opacity:.55}
 .nosignup{font-size:12px;letter-spacing:.04em;color:var(--dim,#b5ad9e);margin-top:10px}.nosignup a{color:var(--c2,#ffe45c)}
+.newr2{font-size:12.5px;line-height:1.9}.newr2 b{color:#f5efe0;font-weight:600}.newr2 a{text-decoration:none;white-space:nowrap}.newr2 a:hover{text-decoration:underline}.newr2 .n{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#ffe45c;color:#0f0e0c;font-size:11px;font-weight:700;margin-right:4px}
 .fgrid .card.more{display:none}.fgrid.all .card.more{display:block}
 .fmore{display:block;margin:18px auto 0}
 /* ---------- scroll 3D story (How it works) — CSS 3D, transforms + opacity only ---------- */
@@ -434,3 +435,9 @@ body.scrolled .nav{background:#0f0e0ceb;box-shadow:0 1px 0 var(--line2),0 8px 24
 @media(min-width:1181px){.tour .stormwrap{top:calc(15vh + min(28px,3.5vh));height:calc(min(540px,38vw,70vh) - 2 * min(28px,3.5vh))}}
 @media(min-width:901px){.tour .hero-copy{bottom:max(6.5vh,42px)}}
 @media(max-height:760px) and (min-width:901px){.tour .hero-copy{bottom:84px}}
+/* skip is the one control on the intro: make it obvious */
+.adskip{font-size:14px!important;letter-spacing:.06em;padding:11px 20px!important;border:1.5px solid #ffe45c!important;color:#ffe45c!important;background:#0f0e0ccc!important;border-radius:10px;box-shadow:0 0 0 0 #ffe45c66;animation:skippulse 2.4s cubic-bezier(.22,1,.36,1) 1.2s 3}
+.adskip::after{content:' →'}
+.adskip:hover{background:#ffe45c!important;color:#0f0e0c!important}
+@keyframes skippulse{0%{box-shadow:0 0 0 0 #ffe45c66}70%{box-shadow:0 0 0 14px #ffe45c00}100%{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.adskip{animation:none}}

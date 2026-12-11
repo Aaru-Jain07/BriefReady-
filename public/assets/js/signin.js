@@ -92,7 +92,12 @@
   // ================= AUTH =================
   const V = document.getElementById('views'), status = document.getElementById('status');
   let server = false, cfg = { providers: {} };
-  (async () => { server = await ping(); if (server) { try { cfg = await api('config'); } catch (e) {} } status.textContent = server ? 'Server online · accounts stored on the server (PBKDF2, hashed sessions)' : 'Offline mode · accounts stay on this device · codes shown on screen as demo codes';
+  // new passwords: 8+ characters, a letter and a number or symbol, and not one of the passwords everyone tries first
+  const weakPw = pw => pw.length < 8 ? 'Password must be at least 8 characters.' : !/[a-z]/i.test(pw) || !/[^a-z]/i.test(pw) ? 'Use letters and at least one number or symbol.' : /^(password|passw0rd|qwerty|letmein|welcome|admin|iloveyou|abc|monkey|dragon|football|india|login|user|test)[\d!@#.]*$/i.test(pw) || /^(\d)\1+$/.test(pw) || /^(12345678|123456789|1234567890|abcd1234|abc12345|qwerty123|11111111)$/i.test(pw) ? 'That password is too easy to guess — try a short phrase with a number.' : '';
+  // sign-in providers appear only when the app owner has switched them on; otherwise there is no button that leads nowhere
+  const prune = () => { const on = (cfg && cfg.providers) || {}; document.querySelectorAll('.soc button[data-p]').forEach(b => { if (!on[b.dataset.p]) b.remove(); }); document.querySelectorAll('.soc').forEach(s => { if (!s.children.length) { s.previousElementSibling && s.previousElementSibling.classList.contains('or') && s.previousElementSibling.remove(); s.remove(); } }); };
+  let cfgDone = false;
+  (async () => { server = await ping(); if (server) { try { cfg = await api('config'); } catch (e) {} } cfgDone = true; prune(); status.textContent = server ? 'Server online · your account is stored securely on the server' : 'Offline mode · accounts stay on this device · codes shown on screen as demo codes';
     if (new URLSearchParams(location.search).get('demo') === '1') { status.textContent = 'Opening the demo workspace…'; demoLogin(); } })();   // one click from the landing page straight into the demo
 
   const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -152,6 +157,7 @@
       ev.preventDefault(); e.textContent = ''; const em = form.email.value.trim().toLowerCase(), pw = form.pw.value, nm = form.name ? form.name.value.trim() : '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return (e.textContent = 'Enter a valid email address.');
       if (pw.length < 8) return (e.textContent = 'Password must be at least 8 characters.');
+      if (mode === 'up' && weakPw(pw)) return (e.textContent = weakPw(pw));
       if (mode === 'up' && !nm) return (e.textContent = 'Tell us your name.');
       try {
         let s; if (server) { const j = await api(mode === 'up' ? 'auth/register' : 'auth/login', { name: nm, email: em, password: pw }); s = Object.assign(j.user, { token: j.token, isNew: mode === 'up', mode: 'server' }); }
@@ -159,11 +165,11 @@
         enter(s);
       } catch (x) { e.textContent = x.message; SFX.tone(0, .3, 'sawtooth'); }
     });
-    const soc = el('div', { class: 'soc' }); [['google', 'Google', 'G'], ['microsoft', 'Microsoft', '▦'], ['github', 'GitHub', '⌥'], ['apple', 'Apple', '']].forEach(([id, n, ic]) => soc.appendChild(el('button', { type: 'button', onclick: () => social(id, n) }, el('b', { 'aria-hidden': 'true', text: ic }), n)));
+    const soc = el('div', { class: 'soc' }); [['google', 'Google', 'G'], ['microsoft', 'Microsoft', '▦'], ['github', 'GitHub', '⌥'], ['apple', 'Apple', '']].forEach(([id, n, ic]) => soc.appendChild(el('button', { type: 'button', 'data-p': id, onclick: () => social(id, n) }, el('b', { 'aria-hidden': 'true', text: ic }), n)));
     const demo = el('div', { class: 'demobox' },
       el('button', { class: 'btn pri mag', type: 'button', text: '▶ Try the demo — no sign-up', onclick: demoLogin }),
       el('small', null, 'Judges: opens a guided tour and a feature checklist · ', el('code', { class: 'notranslate', text: DEMO.email }), ' / ', el('code', { class: 'notranslate', text: DEMO.password })));
-    view([tabs, demo, form, el('div', { class: 'or', 'data-i18n': 'si_or' }), soc]);
+    view([tabs, demo, form, el('div', { class: 'or', 'data-i18n': 'si_or' }), soc]); if (cfgDone) prune();
   }
   function social(id, name) {
     if (server && cfg.providers && cfg.providers[id]) { location.href = 'auth/oauth/' + id; return; }

@@ -64,8 +64,8 @@
   ];
   const PAGE_NAMES = ['home', 'homepage', 'about', 'about us', 'contact', 'contact us', 'services', 'pricing', 'blog', 'gallery', 'portfolio', 'faq', 'shop', 'store', 'checkout', 'cart', 'careers', 'team', 'testimonials', 'menu', 'products', 'product page', 'login', 'signup', 'dashboard', 'privacy policy', 'terms'];
   const FEATURES = [
-    ['contact form', /\b(contact|enquiry|inquiry|lead) form\b/i, 3], ['online ordering', /\b(online orders?|order online|ordering|order food)\b/i, 14], ['booking / appointments', /\b(bookings?|book (?:a |an |your )?(?:table|appointment|slot|session|class|room|ticket|demo|consultation)s?|appointments?|reservations?|scheduling)\b/i, 14],
-    ['online payments', /\b(payments?(?!\s+(?:after|on|upon|in|terms|will|once|when|is|of|by|before|\d))|razorpay|stripe|paypal|upi|checkout)\b/i, 14], ['user login / accounts', /\b(log ?in|sign ?up|sign ?in|accounts?|registration|otp)\b/i, 12],
+    ['contact form', /\b(contact|enquiry|inquiry|lead) form\b/i, 3], ['online ordering', /\b(online orders?|order online|ordering|order food)\b/i, 14], ['booking / appointments', /\b(bookings?|book (?:a |an |your )?(?:table|appointment|slot|session|classes|class|room|ticket|demo|consultation)s?|(?:can|to|and) book\b|appointments?|reservations?|scheduling)\b/i, 14],
+    ['online payments', /\b(payments?(?!\s+(?:after|on|upon|in|terms|will|once|when|is|of|by|before|\d))|razorpay|stripe|paypal|upi|checkout|pay (?:monthly|online|by card|a membership|for (?:classes|sessions|the membership))|monthly (?:membership|subscription|plans?)|subscriptions?)\b/i, 14], ['user login / accounts', /\b(log ?in|sign ?up|sign ?in|accounts?|registration|otp)\b/i, 12],
     ['search', /\bsearch\b/i, 6], ['live chat / WhatsApp', /\b(live chat|chatbot|whatsapp)\b/i, 5], ['newsletter', /\b(newsletter|mailing list|subscribe)\b/i, 3],
     ['photo gallery', /\bgallery\b/i, 4], ['map / location', /\b(google maps?|map|location)\b/i, 2], ['blog / CMS', /\b(blog|cms|edit (the )?content)\b/i, 8],
     ['admin panel', /\badmin\b/i, 16], ['analytics', /\b(analytics|google analytics|tracking)\b/i, 2], ['multilingual', /\b(multilingual|hindi and english|english and hindi|multiple languages|translation)\b/i, 10],
@@ -290,6 +290,12 @@
     const appr2 = appr || text.match(/\b(owner|founder|ceo|manager|boss|director|partner|principal)\b(?:(?:mr|ms|mrs|dr)\.\s*|[^.,\n]){0,25}?\b(approves|will approve|decides|signs off)\b/i);
     if (!appr && appr2) add('approver', appr2[0], quote(text, appr2.index, appr2.index + appr2[0].length), 'confirmed', 'Approver named.');
     if (appr) add('approver', appr[0], quote(text, appr.index, appr.index + appr[0].length), 'confirmed', 'Approver named.');
+    if (!appr && !appr2) { const an = text.match(/\b(?!(?:The|This|That|We|You|They|It|He|She|Our|My|Your|Please|Who|Someone|Somebody)\b)([A-Z][a-z]{2,15}(?: [A-Z][a-z]{2,15})?) (?:will |would |should |can )?(?:approves?|sign(?:s)? off|decides?|has the final say|gives? (?:the )?final approval)\b[^.,\n]{0,30}/);
+      if (an) add('approver', an[0].trim(), quote(text, an.index, an.index + an[0].length), 'confirmed', 'Approver named.'); }
+    if (!items.some(i => i.slot === 'budget')) { const bu = text.match(/\b(budget|price|cost)\b[^.?!\n]{0,20}?\b(not (?:yet )?(?:decided|fixed|final(?:ised|ized)?|sure)|undecided|tbd|to be decided|open|flexible)\b/i);
+      if (bu) add('budget', bu[0], quote(text, bu.index, bu.index + bu[0].length), 'unclear', 'The client says the budget is not decided yet.'); }
+    if (!items.some(i => i.slot === 'deadline')) { const wd = text.match(/\b(by|before|on|this|next|till|until)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|month end|end of (?:the )?(?:week|month))\b/i);
+      if (wd) add('deadline', wd[0], quote(text, wd.index, wd.index + wd[0].length), 'unclear', 'A day is named but not a date — which week?', { askQ: 'You wrote "' + wd[0] + '" — which date exactly, and is it a hard launch date?' }); }
     // revisions
     const rev = text.match(/\b(\d+|one|two|three|four|five|unlimited)\s+(rounds? of )?(revisions?|changes|iterations)\b/i);
     if (rev) add('revisions', rev[0], quote(text, rev.index, rev.index + rev[0].length), /unlimited/i.test(rev[0]) ? 'unclear' : 'confirmed', /unlimited/i.test(rev[0]) ? '"Unlimited" revisions has no end point.' : 'Revision count stated.');
@@ -573,7 +579,7 @@
     for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri === 1) push(s.q, 1, 'Missing: ' + s.label, s.id);
     const gs = {}; for (const v of vague) (gs[v.g] = gs[v.g] || []).push(v.term);
     for (const g in gs) { const v = vague.find(x => String(x.g) === g); const terms = gs[g].map(t => '"' + t + '"').join(' / '); push(v.q.replace('"simple"', terms), SLOT[v.slot].pri === 1 ? 1 : 2, 'Vague: ' + terms, v.slot, gs[g][0], locAll(l => (VQL[l][v.slot] || VQL[l].any || UQL[l].replace('"{q}"', '{t}')).replace('{t}', terms))); }
-    for (const it of items) if (it.status === 'unclear' && !it.conflict && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push(it.askQ || 'You mentioned "' + it.quote.text + '" — is it a must-have for launch, and what exactly should it include?', SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, locAll(l => UQL[l].replace('{q}', it.quote.text)));
+    for (const it of items) if (it.status === 'unclear' && !it.conflict && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push(it.askQ || unclearQ(it), SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, locAll(l => UQL[l].replace('{q}', it.quote.text)));
     for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri > 1) push(s.q, s.pri, 'Missing: ' + s.label, s.id);
     qs.sort((a, b) => a.pri - b.pri);
     // brief fields — ONLY confirmed values; everything else "To be confirmed"
@@ -586,7 +592,9 @@
       original: text, items, vague, questions: qs.slice(0, 12), brief, checklist, slotStatus, counts,
       scores: { clarity, scopeRisk, timeRisk, moneyRisk, vaguePenalty, coverage: Math.round(got / tot * 100) },
       effort: { type: pt.name, p10, p50, p90, basis: 'heuristic: project-type base + pages + named features, widened by each unclear/missing decision' },
-      timing, firewall: [], _ctx: ctx, version: 1
+      timing, firewall: [], _ctx: ctx, version: 1,
+      // nothing project-like found and hardly any real words: say so instead of pretending it is a brief
+      notRequest: !items.some(i => i.status !== 'missing') && !vague.length && (text.match(/[A-Za-z\u0900-\u0DFF\u0A00-\u0AFF]{3,}/g) || []).filter(w => /[aeiouyअ-औा-ौ]/i.test(w)).length < 4
     };
   }
 
@@ -796,6 +804,20 @@
   // on first run (then the gaps they exposed were fixed). Kept here so the Test lab shows both numbers honestly.
   const UNSEEN = { n: 55, vagueF1: 91, missingRecall: 95, conflicts: '6 of 8', falseAlarms: 0, statedFound: 88 };
   const UNSEEN2 = { n: 24, langs: 'Tamil, Bengali, Gujarati', vagueF1: 98, missingRecall: 97, conflicts: '2 of 3', falseAlarms: 0, statedFound: 96 };
+  // a question that fits the decision it is about, quoting the client's own words
+  function unclearQ(it) { const w = '"' + it.quote.text + '"', L = (SLOT[it.slot] || { label: 'this' }).label.toLowerCase();
+    return ({ type: 'You mentioned ' + w + ' — is that decided, or are you still choosing between a website, an app and an online store?', tech: 'You mentioned ' + w + ' — is that a must, or can we suggest what fits best?', audience: 'You mentioned ' + w + ' — who exactly will use it, and on which devices?',
+      deadline: 'You wrote ' + w + ' — which exact date should we plan for, and is it a hard launch date?',
+      budget: 'You wrote ' + w + ' — what budget range (lowest to highest) should we plan for?',
+      platform: 'You mentioned ' + w + ' — which platforms must work at launch (Android, iPhone, web)?',
+      approver: 'You mentioned ' + w + ' — who exactly gives the final yes on the design and the launch?',
+      features: 'You mentioned ' + w + ' — is it a must-have for launch, and what exactly should it do?',
+      scope: 'You mentioned ' + w + ' — how many pages or screens, and which ones?',
+      content: 'You mentioned ' + w + ' — who provides the text and photos, and by when?',
+      design: 'You mentioned ' + w + ' — could you share 2–3 websites or apps whose look you like?',
+      revisions: 'You mentioned ' + w + ' — how many rounds of changes are included in the price?',
+      support: 'You mentioned ' + w + ' — how long should support last after launch, and what does it cover?',
+      done: 'You mentioned ' + w + ' — what has to be true for you to call the project finished?' })[it.slot] || ('You wrote ' + w + ' — what exactly do you mean for the ' + L + '?'); }
   function benchmark() {
     let tp = 0, fp = 0, fn = 0, mtp = 0, mfp = 0, mfn = 0, ctp = 0, cfn = 0, cfp = 0, cN = 0, fHit = 0, fTot = 0; const P1 = SLOTS.filter(x => x.pri === 1).map(x => x.id); const rows = []; const byLang = {}; const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
     const fixedNow = new Date(2026, 11, 1);

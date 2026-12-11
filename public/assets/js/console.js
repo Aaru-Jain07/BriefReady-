@@ -37,7 +37,7 @@
 
   // ---------------- thread / CLARA ----------------
   const tlog = $('tlog');
-  function sys(kind, label, text) { tlog.appendChild(el('div', { class: 'sys ' + kind }, el('b', { text: '[ ' + label + ' ] ' }), text)); tlog.scrollTop = tlog.scrollHeight; }
+  function sys(kind, label, text) { tlog.appendChild(el('div', { class: 'sys ' + kind }, el('b', { text: label + ' ' }), text)); tlog.scrollTop = tlog.scrollHeight; }
   function threadMsg(text, who, src) { const m = el('div', { class: 'msg ' + who }, text); if (src) m.appendChild(el('span', { class: 'src', text: src })); tlog.appendChild(m); tlog.scrollTop = tlog.scrollHeight; SFX.tone(who === 'me' ? 1 : 4, .15); }
   const volt = window.CLARA.mount({ getResult: () => res, onLog: threadMsg, onSample: () => loadSample('vague'), onTour: () => tour(true), speak: false });
   $('voltOpen').addEventListener('click', () => volt.toggle(true));
@@ -273,9 +273,9 @@
   let moreOpen = store.get('moreTools', false);
   function renderTabs() { const n = $('tabs'); n.textContent = ''; const showAll = moreOpen || (tab > 2 && tab !== 9);
     [0, 1, 2, 9, 3, 4, 5, 6, 7, 8].forEach(i => { const [k, d] = TABS[i]; if (i > 2 && i !== 9 && !showAll) return; if (i === 9) { n.appendChild(el('button', { role: 'tab', type: 'button', class: 'ctab', 'aria-selected': String(tab === 9), onclick: () => go(9) }, el('i', { text: '◎' }), 'Client', clientBadge ? el('b', { class: 'tbadge', 'aria-label': clientBadge + ' new', text: String(clientBadge) }) : null)); } else n.appendChild(el('button', { role: 'tab', type: 'button', class: i > 2 ? 'xtra' : '', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d)); if (i === 9) n.appendChild(el('button', { type: 'button', class: 'moretabs', 'aria-expanded': String(showAll), onclick: () => { moreOpen = !showAll; store.set('moreTools', moreOpen); if (!moreOpen && tab > 2 && tab !== 9) tab = 0; render(); } }, showAll ? 'Fewer tools ▴' : 'More tools ▾ (' + (TABS.length - 4) + ')')); }); }
-  function go(i) { tab = i; store.set('tab', i); try { sessionStorage.setItem('br_tab', i); } catch (e) {} selIdx = -1; render(); SFX.tone(i, .12); }
+  function go(i) { tab = i; setTimeout(() => jlDraw && jlDraw(), 350); store.set('tab', i); try { sessionStorage.setItem('br_tab', i); } catch (e) {} selIdx = -1; render(); SFX.tone(i, .12); }
   const WHAT = { 9: 'Everything your client does on their link, in one place: answers, line-by-line review, change requests, files and voice notes, their signature, payments and messages.', 3: 'Checks if the deadline is realistic (working days, weekends, public holidays) and lets you choose how many hours to quote.', 4: 'Turns the brief into a priced proposal with GST, payment milestones and a scan-to-pay UPI code.', 5: 'Shows where your client is and the best times for a call when you are both working.', 6: 'After the client signs, paste any new request here. It tells you if it is extra work and keeps a tamper-proof log of hours.', 7: 'Approve the agreed brief. The approval gets a fingerprint, so anyone can later check that nothing changed.', 8: 'Proof the engine works: ' + E.CORPUS.length + ' test requests in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati run live. Try typing a detail the client never said and watch it get blocked.' };
-  function render() { renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('div', { class: 'card startcard' }, el('h2', { text: 'No brief open' }), el('p', { class: 'dim', text: 'Create a brief to begin.' }), el('button', { class: 'btn pri', type: 'button', text: '+ New brief', onclick: () => $('newBrief').click() })));
+  function render() { clearTimeout(render.jl); render.jl = setTimeout(() => jlDraw && jlDraw(), 450); renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('div', { class: 'card startcard' }, el('h2', { text: 'No brief open' }), el('p', { class: 'dim', text: 'Create a brief to begin.' }), el('button', { class: 'btn pri', type: 'button', text: '+ New brief', onclick: () => $('newBrief').click() })));
     if (WHAT[tab]) p.appendChild(el('p', { class: 'whatis', text: WHAT[tab] })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab, paneClient][tab](p); I.apply(p); renderSide(); }
 
   const pill = s => el('span', { class: 'pill ' + s, text: t('st_' + s) });
@@ -299,6 +299,11 @@
     const cname = el('input', { class: 'inp', placeholder: 'Client name', 'aria-label': 'Client name', value: cur.client.name || '' }); cname.addEventListener('input', () => { cur.client.name = cname.value; persist(); });
     const place = placeSelect(cur.client.place, v => { cur.client.place = v; persist(); });
     const samples = el('div', { class: 'row' }, el('span', { class: 'mono dim', text: 'samples:' }), Object.keys(E.SAMPLES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => loadSample(k) })));
+    // the three improvements promised in Round 2, one click each (they open in the Sharma Sweets demo)
+    if (!res && !cur.original.trim() && briefs.some(b => b.demo && /Sharma/.test(b.title))) p.appendChild(el('div', { class: 'card newcard' },
+      el('p', { class: 'kicker', text: 'New since Round 2 · the three improvements' }),
+      el('div', { class: 'newopts' }, [['i1', '1', 'Contradictions caught', 'The client gives two budgets: both quotes shown, nothing picked silently'], ['i2', '2', 'The client’s own workspace', 'Answer, review each line, sign and pay on one link'], ['i3', '3', 'Indian-language requests', 'Hindi and 8 more languages, quotes kept in the client’s script']].map(([k, n, t, d]) =>
+        el('button', { class: 'nopt', type: 'button', onclick: () => window.__jlShow && window.__jlShow(k) }, el('span', { class: 'nnum', text: n }), el('span', null, el('b', { text: t }), el('small', { text: d })), el('span', { class: 'ngo', text: 'Show me →' }))))));
     if (!res && !cur.original.trim()) p.appendChild(el('div', { class: 'card startcard' },
       el('div', null, el('p', { class: 'kicker', text: 'New brief · start here' }), el('h2', { text: 'Paste what the client sent. Get a brief you can sign.' }),
         el('p', { class: 'dim', text: 'WhatsApp, email or a voice note, in English, Hinglish and 9 Indian languages (Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi). Nothing gets invented: every line quotes the client.' })),
@@ -314,6 +319,7 @@
       el('p', { class: 'mono dim', text: (acct || GUEST) && cfg.llm ? 'AI proposals ON (' + cfg.llm + ') — every proposal must quote the request word for word, or the Assumption Firewall blocks it.' : 'Rules engine in your browser · instant · every label quotes the request, nothing is invented.' })));
     if (!res) return;
     const r = res; const g = el('div', { class: 'gauges' }, gauge(t('cc_clarity'), r.scores.clarity, false, '', null, 'How much of the project is actually decided (0–100)'), gauge('Scope risk', r.scores.scopeRisk, true, '', null, 'Chance the work grows beyond what was agreed'), gauge('Timeline risk', r.scores.timeRisk, true, '', null, 'Chance the deadline is unclear or too tight'), gauge('Money risk', r.scores.moneyRisk, true, '', null, 'Chance of a budget or payment disagreement'));
+    if (r.notRequest) p.appendChild(el('div', { class: 'note warn', role: 'status', style: 'margin-top:14px' }, el('b', { text: 'This does not look like a project request. ' }), 'Nothing about a project was found — no type, pages, features, dates or money. Paste the client’s actual message, or press a sample above to see how it works. The checklist below is only the list of things every project needs.'));
     p.appendChild(el('div', { class: 'card nextbar', style: 'margin-top:14px' }, el('span', null, el('b', { text: 'Draft brief ready. ' }), ['confirmed', 'unclear', 'missing'].map(st => r.items.filter(i => i.status === st).length + ' ' + st).join(' · ') + ' · ' + r.questions.length + ' questions'),
       el('div', { class: 'row' }, el('button', { class: 'btn pri', type: 'button', text: 'Edit the brief →', onclick: () => go(1) }), el('button', { class: 'btn', type: 'button', text: 'Client questions →', onclick: () => go(2) }), el('button', { class: 'btn ghost', type: 'button', text: 'Copy full draft brief', onclick: () => copy(fullDraft()) }))));
     p.appendChild(el('div', { style: 'margin-top:14px' }, g));
@@ -470,15 +476,16 @@
   function speak(text) { if (!window.speechSynthesis) return toast('Read-aloud is not supported in this browser', 'warn'); const u = new SpeechSynthesisUtterance(text); u.lang = I.voice(); speechSynthesis.cancel(); speechSynthesis.speak(u); }
   // ---------------- client portal: the client answers questions on a link ----------------
   // the brief lines the client reviews: only what is settled or half-settled, with the client's own words (private labels, risks and notes are never shared)
+  function portalOpen() { if (!res) return []; return res.brief.filter(f => !(cur.edits[f.slot] != null || f.confirmed)).map(f => f.label); }
   function portalLines() { if (!res) return []; return res.brief.filter(f => cur.edits[f.slot] != null || f.confirmed || (f.unclear && f.unclear.length)).map(f => ({ slot: f.slot, label: f.label, value: cur.edits[f.slot] != null ? cur.edits[f.slot] : f.confirmed ? f.value : '“' + f.unclear[0] + '”', status: cur.edits[f.slot] != null || f.confirmed ? 'confirmed' : 'unclear', quote: (f.cites[0] || (f.unclear || [])[0] || '') })); }
-  function portalPay() { if (!res) return null; try { const c = propCalc(); return { currency: c.pr.currency, upi: c.pr.currency === 'INR' ? c.pr.upi : '', bank: c.pr.bank || '', name: c.pr.name || sess.name || '', items: c.ms.map(m => ({ label: m[0], amount: Math.round(c.total * m[1]), due: E.ymd(m[2]) })) }; } catch (e) { return null; } }
+  function portalPay() { if (!res || !(cur.proposal && cur.proposal.shared)) return null; /* the client sees a price only after the freelancer chooses to share it */ try { const c = propCalc(); return { currency: c.pr.currency, upi: c.pr.currency === 'INR' ? c.pr.upi : '', bank: c.pr.bank || '', name: c.pr.name || sess.name || '', items: c.ms.map(m => ({ label: m[0], amount: Math.round(c.total * m[1]), due: E.ymd(m[2]) })) }; } catch (e) { return null; } }
   const STAGE = { needs_answers: 'Needs the client\'s answers', in_review: 'In review', agreed: 'Agreed', in_progress: 'In progress', delivered: 'Delivered' };
   function portalBox(qs) {
     const box = el('div', { class: 'stack' }, el('p', { class: 'kicker', text: 'Client workspace · the client answers, reviews every line and asks for changes on one link' }));
     if (!acct) { box.appendChild(el('p', { class: 'note warn', text: GUEST ? 'Sign in (the demo account works) to give the client their own workspace link. For now, copy the message above.' : 'The client workspace needs the server so the client can open a link. Copy the message instead.' })); return box; }
     const info = el('div', { class: 'stack' });
-    const make = async () => { try { const j = await api('portal', { briefId: cur.id, title: clientTitle(), client: cur.client.name, questions: qs.map(q => (cur.qlang && cur.qlang !== 'en' && q.loc && q.loc[cur.qlang]) || q.q), lang: cur.qlang && cur.qlang !== 'en' ? cur.qlang : I.lang, lines: portalLines(), pay: portalPay() }); cur.portal = { token: j.token, at: Date.now() }; persist(); render(); toast('Client workspace link ready', 'ok'); } catch (e) { toast('Could not create the link: ' + e.message, 'bad'); } };
-    const share = async () => { try { await api('portal/' + cur.portal.token + '/lines', { lines: portalLines(), pay: portalPay(), questions: qs.map(q => (cur.qlang && cur.qlang !== 'en' && q.loc && q.loc[cur.qlang]) || q.q) }); toast('The client now sees the latest brief and questions', 'ok'); portalStatus(stat); } catch (e) { toast(e.message, 'bad'); } };
+    const make = async () => { try { const j = await api('portal', { briefId: cur.id, title: clientTitle(), client: cur.client.name, questions: qs.map(q => (cur.qlang && cur.qlang !== 'en' && q.loc && q.loc[cur.qlang]) || q.q), lang: cur.qlang && cur.qlang !== 'en' ? cur.qlang : I.lang, lines: portalLines(), open: portalOpen(), pay: portalPay() }); cur.portal = { token: j.token, at: Date.now() }; persist(); render(); toast('Client workspace link ready', 'ok'); } catch (e) { toast('Could not create the link: ' + e.message, 'bad'); } };
+    const share = async () => { try { await api('portal/' + cur.portal.token + '/lines', { lines: portalLines(), open: portalOpen(), pay: portalPay(), questions: qs.map(q => (cur.qlang && cur.qlang !== 'en' && q.loc && q.loc[cur.qlang]) || q.q) }); toast('The client now sees the latest brief and questions', 'ok'); portalStatus(stat); } catch (e) { toast(e.message, 'bad'); } };
     const stat = el('div', { class: 'pstat' });
     if (cur.portal) { const url = location.origin + location.pathname.replace(/console\.html$/, '') + 'client.html?t=' + cur.portal.token;
       info.append(el('div', { class: 'row' }, el('code', { class: 'notranslate fp', text: url })), el('div', { class: 'row' }, el('button', { class: 'btn sm', type: 'button', text: 'Copy link', onclick: () => copy(url) }), el('a', { class: 'btn ghost sm', href: 'https://wa.me/?text=' + encodeURIComponent('Your project workspace — answer a few questions and check the brief: ' + url), target: '_blank', rel: 'noopener', text: 'Send on WhatsApp' }), el('a', { class: 'btn ghost sm', href: url, target: '_blank', rel: 'noopener', text: 'Open as the client ↗' }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Share latest brief', title: 'Send the current brief lines and questions to the same link', onclick: share }), el('button', { class: 'btn ghost sm', type: 'button', text: 'Check answers', onclick: () => { pullPortal(); portalStatus(stat); } })), stat);
@@ -489,6 +496,7 @@
   // live view of the client's side: opened, answered, line-by-line review, change requests waiting for a decision, shared status
   async function portalStatus(box) {
     if (!cur || !cur.portal) return; let j; try { j = await api('portal/' + cur.portal.token + '/status'); } catch (e) { box.textContent = ''; box.appendChild(el('p', { class: 'dim', text: /expired|404/.test(e.message) ? 'This link has expired — create a new one.' : 'Client status unavailable right now.' })); return; }
+    { const cs = j.signed ? { name: j.signed.name, at: j.signed.at, stale: !!j.signed.stale } : null; if (JSON.stringify(cs) !== JSON.stringify(cur.clientSign || null)) { cur.clientSign = cs; persist(); } }   // the Sign-off tab shows the client's signature too
     const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
     const rv = j.lines.map(l => ({ l, r: j.reviews[l.slot] })), cnt = v => rv.filter(x => x.r && x.r.v === v).length; const pending = j.changes.filter(c => c.status === 'pending');
     box.textContent = '';
@@ -680,6 +688,9 @@
         el('label', { for: 'gstCk', class: 'mono' }, gst, ' add GST 18% (India, registered businesses)'),
         el('div', { class: 'grid3' }, inp('name', { type: 'text' }, 'Your name / business'), inp('upi', { type: 'text', placeholder: 'name@okbank' }, 'Your UPI ID (optional)'), inp('bank', { type: 'text', placeholder: 'A/c name · number · IFSC · bank' }, 'Bank transfer details (optional)')),
         el('div', { class: 'gauges' }, gauge('hours quoted', Math.min(100, Math.round(hours / res.effort.p90 * 100)), false, '', hours + ' h'), el('div', { class: 'g money' }, el('b', { text: money(sub, pr.currency) }), el('span', { text: 'subtotal' })), el('div', { class: 'g money' }, el('b', { text: money(tax, pr.currency) }), el('span', { text: 'GST' })), el('div', { class: 'g money' }, el('b', { text: money(total, pr.currency) }), el('span', { text: 'total' }))),
+        (() => { const ck = el('input', { type: 'checkbox', id: 'shareCk' }); ck.checked = !!pr.shared;
+          ck.addEventListener('change', async () => { pr.shared = ck.checked; persist(); if (cur.portal) { try { await api('portal/' + cur.portal.token + '/lines', { lines: portalLines(), open: portalOpen(), pay: portalPay() }); } catch (e) {} } toast(ck.checked ? (cur.portal ? 'The client now sees this price and payment plan.' : 'The price will show on the client link once you create it.') : 'Price hidden from the client.', 'ok'); render(); });
+          return el('label', { class: 'sharebox' + (pr.shared ? ' on' : ''), for: 'shareCk' }, ck, el('span', null, el('b', { text: 'Show this price and payment plan to the client' }), el('small', { class: 'dim', text: pr.shared ? 'On: the client link shows these amounts and how to pay.' : 'Off: the client link shows no amounts until you are happy with the price.' }))); })(),
         bItem ? el('p', { class: 'note ' + (bItem.amount.currency === pr.currency && total > bItem.amount.value ? 'warn' : 'ok'), text: 'Client budget stated: ' + bItem.value + (bItem.amount.currency === pr.currency ? (total > bItem.amount.value ? ' — your total is ' + money(total - bItem.amount.value, pr.currency) + ' above it. Trim scope or explain the gap.' : ' — your total fits inside it.') : ' (different currency — see Timeline for live rates).') }) : el('p', { class: 'note warn', text: 'The client has not stated a budget — send the proposal as a range or ask first.' })),
       el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Milestones & payments' }),
         el('table', { class: 'bt' }, el('tbody', null, ms.map(m => { const paid = (cur.paid || {})[m[0]]; const cb = el('input', { type: 'checkbox', 'aria-label': 'Paid: ' + m[0] }); cb.checked = !!paid;
@@ -820,7 +831,7 @@
     if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
     const open = res.questions.filter(q => q.pri === 1).length, tbc = res.brief.filter(f => !f.confirmed && cur.edits[f.slot] == null).length;
     const who = el('input', { class: 'inp', placeholder: 'Signed by (name)', value: sess.name || '', 'aria-label': 'Signer name' });
-    const btn = el('button', { class: 'btn pri hold', type: 'button', text: 'Hold to approve (A)', 'aria-label': 'Hold to approve the brief' });
+    const btn = el('button', { class: 'btn pri hold', type: 'button', text: 'Hold to approve (or press A)', 'aria-label': 'Hold to approve the brief' });
     const fpBox = el('div', { class: 'stack' });
     FX.holdToConfirm(btn, async () => {
       const fp = await FX.sha256(canonical()); cur.signed = { at: new Date().toISOString(), by: who.value || sess.email, fp, clarity: res.scores.clarity, openP1: open };
@@ -834,7 +845,7 @@
     p.append(el('div', { class: 'grid2' }, el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Sign-off' }),
       el('div', { class: 'gauges' }, gauge(t('cc_clarity'), res.scores.clarity), gauge('urgent questions still open', Math.min(100, open * 10), true, '', open), gauge('brief fields still To be confirmed', Math.min(100, tbc * 7), true, '', tbc), gauge('hours quoted', Math.min(100, Math.round((cur.quote || res.effort.p50) / res.effort.p90 * 100)), false, '', (cur.quote || res.effort.p50) + ' h')),
       open ? el('p', { class: 'note warn', text: open + ' priority-1 question(s) are still open. You can sign, but they stay "To be confirmed" in the signed brief and are excluded from agreed scope.' }) : el('p', { class: 'note ok', text: 'All priority-1 decisions are settled.' }),
-      who, btn), el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Proof of agreement' }), cur.signed ? fpBox : el('p', { class: 'dim', text: 'Not signed yet. Hold the button for 1.2 s — releasing early cancels, so nothing is approved by accident.' }))));
+      who, btn), el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Proof of agreement' }), cur.clientSign ? el('p', { class: 'note ' + (cur.clientSign.stale ? 'warn' : 'ok'), text: (cur.clientSign.stale ? '⚠ Your client signed an earlier version on their link (' : '✍ Your client signed on their link: ') + cur.clientSign.name + ' · ' + new Date(cur.clientSign.at).toLocaleString() + (cur.clientSign.stale ? ') — the brief changed since, so they are asked to sign again.' : '') }) : null, cur.signed ? fpBox : el('p', { class: 'dim', text: 'Your own approval: not given yet. The client signs on their link; you approve here by holding the button for 1.2 s (releasing early cancels, so nothing is approved by accident).' }))));
   }
 
   // ---------------- lab ----------------
@@ -907,7 +918,7 @@
   async function loadTeam() { if (!acct) return; try { const j = await api('team/briefs'); teamBriefs = j.briefs || []; teamRole = j.role; } catch (e) { teamBriefs = []; teamRole = null; } renderList(); }
   function renderList() { renderSide(); const ul = $('briefList'); ul.textContent = ''; const q = $('briefSearch').value.toLowerCase(); briefs.filter(b => !q || (b.title + b.original).toLowerCase().includes(q)).forEach(b => {
       const items = b === cur && res ? progress() : null;
-      ul.appendChild(el('li', { class: 'bitem' }, el('button', { type: 'button', class: cur && b.id === cur.id ? 'on' : '', onclick: () => { open(b); if (innerWidth <= 760) scrollTo({ top: 0, behavior: 'smooth' }); } }, el('b', { text: b.title }), el('span', { text: new Date(b.updated).toLocaleDateString() + (b.signed ? ' · ' + TX.str('signed') : '') + (b.versions && b.versions.length ? ' · ' + b.versions[b.versions.length - 1].clarity + '/100' : '') }), items && items.total ? el('i', { class: 'minibar', style: '--w:' + items.pct + '%' }) : null),
+      ul.appendChild(el('li', { class: 'bitem' }, el('button', { type: 'button', class: cur && b.id === cur.id ? 'on' : '', onclick: () => { open(b); if (innerWidth <= 760) scrollTo({ top: 0, behavior: 'smooth' }); } }, el('b', { text: b.title }), el('span', { text: new Date(b.updated).toLocaleDateString() + (b.signed ? ' · ' + TX.str('signed') : b.clientSign && !b.clientSign.stale ? ' · ' + TX.str('client signed') : '') + (b.versions && b.versions.length ? ' · ' + b.versions[b.versions.length - 1].clarity + '/100' : '') }), items && items.total ? el('i', { class: 'minibar', style: '--w:' + items.pct + '%' }) : null),
         el('button', { class: 'del', type: 'button', 'aria-label': 'Delete brief ' + b.title, title: 'Delete brief', text: '🗑', onclick: e => { e.stopPropagation(); delBrief(b); } }))); });
     if (teamBriefs.length) { const q2 = $('briefSearch').value.toLowerCase(); ul.appendChild(el('li', { class: 'bteam mono', text: 'Team briefs · ' + (teamRole || '') }));
       teamBriefs.filter(b => !q2 || (b.title + b.original).toLowerCase().includes(q2)).forEach(b => ul.appendChild(el('li', { class: 'bitem' }, el('button', { type: 'button', class: cur && b.id === cur.id && cur._owner ? 'on' : '', onclick: () => { open(b); if (innerWidth <= 760) scrollTo({ top: 0, behavior: 'smooth' }); } }, el('b', { text: b.title }), el('span', { text: b._ownerName + (b.lastEditBy ? ' · edited by ' + b.lastEditBy : '') + ' · ' + new Date(b.updated).toLocaleDateString() }))))); } }
@@ -1033,8 +1044,8 @@
         { k: 'ledger', tag: 'Scope', t: 'Change log after sign-off', d: 'Every later change is logged with who asked, the cost and the time it adds, so scope creep is visible.', tab: 6, at: () => vis(document.querySelector('#pane .card')) }] },
       { re: /Sharma/, name: 'Sharma Sweets', S: [
         { k: 'i1', tag: 'Improvement 1', t: 'A contradiction is caught', d: 'The client gives two budgets. Both quotes are shown side by side and the budget goes back to Unclear.', tab: 0, at: () => inPane('#pane .card.conflicts') },
-        { k: 'i3', tag: 'Improvement 3', t: 'A Hindi request, understood', d: 'Written in Hindi; every quote stays in Hindi. 9 Indian languages are supported.', tab: 0, at: () => inPane('#pane .card.langnote') },
         { k: 'i2', tag: 'Improvement 2', t: 'The client’s own workspace', d: 'Open the link as the client: answer by text or voice, review each line, sign, pay by UPI or Razorpay (test mode).', tab: 9, at: () => inPane('#pane a[target=_blank]', /Open as the client/), tip: 'Opens in a new tab. Try paying with test card 4111 1111 1111 1111.' },
+        { k: 'i3', tag: 'Improvement 3', t: 'A Hindi request, understood', d: 'Written in Hindi; every quote stays in Hindi. 9 Indian languages are supported.', tab: 0, at: () => inPane('#pane .card.langnote') },
         { k: 'ai', tag: 'Round 3 extra', t: 'AI second opinion, fact-checked', d: 'The AI may only point at the client’s own words; a note with an invented quote or number is blocked.', tab: 0, at: card(/AI second opinion/), tip: 'Press “Get a second opinion”.' }] },
       { re: /Sweet Crumbs/, name: 'Sweet Crumbs Bakery', S: [
         { k: 'ver', tag: 'Round 3 extra', t: 'Client replies over rounds: v1 → v2 → v3', d: 'Each reply is a version. The clarity score climbs 22 → 35 → 52; click a step to see what changed.', tab: 2, at: () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /^History/.test(e.textContent.trim()))?.parentElement) },
@@ -1075,7 +1086,13 @@
       el('input', { type: 'checkbox', checked: !!st.done[x.k], 'aria-label': 'Mark “' + x.t + '” as seen', onchange: e => { st.done[x.k] = e.target.checked; save(); draw(); } }),
       el('div', null, el('span', { class: 'mono jl-tag', text: x.tag }), el('b', { text: x.t }), el('p', { text: x.d }), x.tip ? el('p', { class: 'mono jl-tip', text: x.tip }) : null),
       el('button', { class: 'btn sm' + (st.done[x.k] ? ' ghost' : ' pri'), type: 'button', text: st.done[x.k] ? 'Again' : 'Show me', onclick: () => show(x) }));
+    // a step you have actually done (or are looking at) ticks itself
+    function autoTick(here) { let ch = false; const mark = k => { if (!st.done[k]) { st.done[k] = true; ch = true; } };
+      if (!here.re && cur) { if (String(cur.original || '').trim()) mark('own1'); if (res) mark('own2'); if (res && tab === 1) mark('own3'); if (res && tab === 2) mark('own4'); if (cur.portal) mark('own5'); }
+      else here.S.forEach(x => { if (x.board || x.tab !== tab) return; const t = x.at(); if (!t) return; const r = t.getBoundingClientRect(); if (r.top < innerHeight - 80 && r.bottom > 80) mark(x.k); });   // on screen, not just somewhere on the page
+      if (ch) save(); }
     function draw() {
+      autoTick(projOf(cur));
       const here = projOf(cur), n = here.S.filter(x => st.done[x.k]).length, nx = here.S.find(x => !st.done[x.k]);
       head.textContent = ''; head.setAttribute('aria-expanded', String(st.open)); box.classList.toggle('shut', !st.open);
       head.append(el('span', { class: 'kicker', text: 'Feature checklist · ' + here.name }), el('b', { text: n === here.S.length ? 'All ' + n + ' seen ✓' : n + ' / ' + here.S.length + ' seen' }), el('i', { class: 'jl-bar', style: '--p:' + (n / here.S.length) }), el('span', { class: 'jl-chev', 'aria-hidden': 'true', text: st.open ? '▾' : '▴' }));
@@ -1091,8 +1108,9 @@
     // under the CLARA thread on a wide screen; a bar at the bottom of the screen on a phone (re-placed when the window is resized)
     const th = document.querySelector('.thread'); let col = null;
     const place = () => { const wide = innerWidth > 760 && th; if (wide) { if (!col) { col = el('div', { class: 'rcol' }); th.before(col); col.append(th); } if (box.parentElement !== col) col.append(box); } else if (box.parentElement !== document.body) document.body.appendChild(box); };
+    addEventListener('scroll', () => { clearTimeout(draw.sc); draw.sc = setTimeout(() => { const n0 = JSON.stringify(st.done); autoTick(projOf(cur)); if (JSON.stringify(st.done) !== n0) draw(); }, 500); }, { passive: true });
     place(); addEventListener('resize', () => { clearTimeout(place.t); place.t = setTimeout(place, 150); });
-    jlDraw = draw; draw();
+    jlDraw = draw; window.__jlShow = k => { const x = P.flatMap(q => q.S).find(y => y.k === k); if (x) show(x); }; draw();
   }
   function guide() {
     if (document.querySelector('.gd')) return;
@@ -1173,12 +1191,12 @@
       if (d.qlang) cur.qlang = d.qlang;
       if (d.delivered) { res.checklist.filter(c => !c.tbc).forEach(c => { cur.checks[c.text] = true; }); cur.allDone = t0 - 864e5; cur.deliveredAt = t0 - 864e5; cur.stage = 'delivered'; }
       // a ready-made client workspace link, with the client's side already used: opened, one answer, a line-by-line review and a change request
-      if (d.client2 && acct) { const b = cur, qs = res.questions.slice(0, 8).map(q => (d.qlang && q.loc && q.loc[d.qlang]) || q.q), spec = { briefId: b.id, title: clientTitle(), client: b.client.name, questions: qs, lang: d.qlang || 'en', lines: portalLines(), pay: portalPay() };
+      if (d.client2 && acct) { const b = cur, qs = res.questions.slice(0, 8).map(q => (d.qlang && q.loc && q.loc[d.qlang]) || q.q), spec = { briefId: b.id, title: clientTitle(), client: b.client.name, questions: qs, lang: d.qlang || 'en', lines: portalLines(), open: portalOpen(), pay: portalPay() };
         later.push(async () => { const pt = (await api('portal', spec)).token; const P = 'api/portal/' + pt, post2 = (u, x) => fetch(P + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x) });
           await fetch(P); const ans = d.client2.answers.map(([i, a]) => ({ q: qs[i], a })).filter(x => x.q); if (ans.length) await post2('/answers', { answers: ans });
           await post2('/review', { reviews: d.client2.reviews }); for (const c of d.client2.changes) await post2('/change', { text: c }); for (const mm of d.client2.msgs || []) await post2('/msg', { text: mm });
           b.portal = { token: pt, at: t0 }; return b; }); }
-      if (d.delivered && acct) { const b = cur, spec = { briefId: b.id, title: clientTitle(), client: b.client.name, questions: [], lang: 'en', lines: portalLines(), pay: portalPay() };
+      if (d.delivered && acct) { const b = cur, spec = { briefId: b.id, title: clientTitle(), client: b.client.name, questions: [], lang: 'en', lines: portalLines(), open: portalOpen(), pay: portalPay() };
         later.push(async () => { const pt = (await api('portal', spec)).token; b.portal = { token: pt, at: t0 };
           await api('portal/' + pt + '/stage', { stage: 'delivered' }); for (const it of (spec.pay || { items: [] }).items) await api('portal/' + pt + '/payconfirm', { label: it.label, ok: true }); return b; }); }
       cur.updated = t0 - (k + 1) * 60e3; out.push(cur); SEEDED.add(cur);
@@ -1187,24 +1205,24 @@
       { title: 'Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
         original: 'Hi! Need a modern website for my bakery Sweet Crumbs quickly. Something simple and clean, with online orders maybe, and Instagram links. Budget is affordable. Can you also make it SEO friendly etc? We want unlimited revisions till we like it. — Priya',
         rounds: ['Deadline: 20 January 2027.\nBudget: Rs 35,000.', 'We will provide all photos and the menu text.\nPages: Home, Menu, Order, About and Contact pages.\nTwo rounds of revisions are fine.'], answered: [['deadline', '20 January 2027'], ['budget', 'Rs 35,000']],
-        proposal: { rate: 750, currency: 'INR', gst: true, discount: 0, upi: 'sweetcrumbs@okicici', name: 'Table For Two Studio' } },
+        proposal: { rate: 750, currency: 'INR', gst: true, discount: 0, upi: 'sweetcrumbs@okicici', name: 'Table For Two Studio', shared: true } },
       { title: 'Dr. Mehta Clinic booking app', client: { name: 'Dr. Mehta', place: 'Delhi' }, tone: 'friendly', ticks: 1,
         original: 'Namaste! Hamare clinic ke liye ek appointment booking app chahiye, Android aur iPhone dono pe. Patients online appointment book kar sake aur WhatsApp reminder mile. Jaldi chahiye, budget sasta rakhna. Shayad payments bhi. Doctor will approve final design.',
         rounds: ['Android and iPhone dono chahiye. Budget Rs 90,000 hai.', 'Launch by 31 March 2027. Payments: only UPI for now.'],
         edits: { done: 'Patients can book, cancel and get a WhatsApp reminder; Dr. Mehta signs off after a 1-week trial (agreed on call)' }, extraQs: ['Patient data is health data: do you have a privacy policy and consent text for the DPDP Act 2023?'],
-        proposal: { rate: 900, currency: 'INR', gst: true, discount: 5, upi: 'drmehtaclinic@okhdfcbank', name: 'Table For Two Studio' } },
+        proposal: { rate: 900, currency: 'INR', gst: true, discount: 5, upi: 'drmehtaclinic@okhdfcbank', name: 'Table For Two Studio', shared: true } },
       { title: 'Thread & Wick candle store (signed)', client: { name: 'Emma', place: 'London' }, tone: 'formal', ticks: 3, sign: 'Emma (Thread & Wick)', paid: ['Advance — brief signed'],
         original: 'We want an online store for our handmade candles, about 20 products, with Razorpay and Stripe checkout. Pages: Home, Shop, About and Contact pages. Launch by 15 February 2027. Budget £3,000. We will provide all product photos and descriptions. Two rounds of revisions. Final approval by our founder Emma. It must work on mobile and desktop.',
-        proposal: { rate: 40, currency: 'GBP', gst: false, discount: 0, upi: '', name: 'Table For Two Studio' },
+        proposal: { rate: 40, currency: 'GBP', gst: false, discount: 0, upi: '', name: 'Table For Two Studio', shared: true },
         changes: [['Gift-wrap option at checkout (approved by Emma)', 6, true], ['Add a blog section — from client email', 8, false]] },
       { title: 'Sharma Sweets (Hindi request, two budgets)', client: { name: 'शर्मा जी', place: 'Delhi' }, tone: 'friendly', qlang: 'hi',
         original: 'नमस्ते! हमारी मिठाई की दुकान शर्मा स्वीट्स के लिए वेबसाइट चाहिए, सुंदर और आधुनिक। 5 पेज, ऑनलाइन ऑर्डर और व्हाट्सएप। बजट 40 हज़ार है। फोटो हम देंगे। होली से पहले चाहिए। बाद में सोचा, बजट 30 हज़ार से ज़्यादा नहीं।',
-        proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'sharmasweets@okaxis', name: 'Table For Two Studio' },
+        proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'sharmasweets@okaxis', name: 'Table For Two Studio', shared: true },
         client2: { answers: [[5, 'मोबाइल और कंप्यूटर दोनों पर चलनी चाहिए।']], reviews: { type: { v: 'agree' }, features: { v: 'agree' }, scope: { v: 'question', note: 'क्या 5 पेज में मेनू और रेट लिस्ट का पेज भी शामिल है?' } }, changes: ['दिवाली ऑफ़र के लिए होम पेज पर एक बैनर भी जोड़ दें'], msgs: ['नमस्ते! मिठाइयों की फोटो इस हफ्ते भेज देंगे। मेनू की लिस्ट भी साथ में भेजूँ?'] } },
       { title: 'Chai Kona café website (delivered)', client: { name: 'Rahul', place: 'Pune' }, tone: 'friendly', sign: 'Rahul (Chai Kona)', delivered: true, paid: ['Advance — brief signed', 'Design approved', 'Launch & handover'],
         original: 'Hi, we need a website for our café Chai Kona in Pune. Pages: Home, Menu, Gallery and Contact pages. Menu with prices, a Google Maps location and a WhatsApp order button. Budget Rs 28,000. Launch by 15 January 2027. We will provide all photos and the menu. One round of revisions. Final approval by Rahul. It must work on mobile and desktop.',
         rounds: ['Use our brown and cream colours from the logo. Domain chaikona.in is already ours.'],
-        proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'chaikona@okhdfcbank', name: 'Table For Two Studio' },
+        proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'chaikona@okhdfcbank', name: 'Table For Two Studio', shared: true },
         changes: [['Instagram feed on the Gallery page (approved by Rahul)', 3, true]] }
     ];
     for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // listing order is set by orderDemos(): furthest on the board first
@@ -1219,18 +1237,18 @@
   // ---------------- boot ----------------
   I.onChange(() => render());
   (async () => {
-    sys('ok', '  OK  ', 'ready · checks ' + E.SLOTS.length + ' project decisions and ' + E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' vague words');
-    sys('ok', '  OK  ', 'safety check on: nothing enters the brief without the client\'s exact words');
+    sys('ok', '✓', 'ready · checks ' + E.SLOTS.length + ' project decisions and ' + E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' vague words');
+    sys('ok', '✓', 'safety check on: nothing enters the brief without the client\'s exact words');
     // one round trip: config (doubles as the "is the server up" check), the session and the brief list all at once
     const wantAcct = !GUEST && sess.mode === 'server';
     const [c1, me, srvBriefs] = await Promise.all([api('config').catch(() => null), wantAcct ? api('auth/me').then(() => true, e => e) : Promise.resolve(null), wantAcct ? api('briefs').then(j => j.briefs, () => null) : Promise.resolve(null)]);
     online = !!c1 || await ping();
     if (online) { if (c1) cfg = c1; if (me === true) acct = sess.mode === 'server'; else if (me && me.status === 401 && sess.mode === 'server') { store.set('session', null); location.replace('signin.html'); return; } }
     $('liveDot').textContent = online ? '● live' : '● offline'; $('liveDot').classList.toggle('on', online);
-    sys(acct ? 'info' : 'na', acct ? ' INFO ' : ' N/A  ', acct ? 'server online · briefs stored in your account' : GUEST ? 'guest mode · briefs stay in this browser (sign in to sync)' : 'no server · briefs stay in this browser');
-    sys(online && cfg.llm ? 'ok' : 'na', online && cfg.llm ? '  OK  ' : ' N/A  ', online && cfg.llm ? 'AI suggestions on (' + cfg.llm + '), each one checked against the request' : 'AI suggestions off: the rules engine does the review');
-    sys(online ? 'ok' : 'na', online ? '  OK  ' : ' N/A  ', online ? 'live data on: exchange rates · public holidays · city search' : 'live data unavailable offline (built-in India holidays used)');
-    sys(cfg.push ? 'ok' : 'na', cfg.push ? '  OK  ' : ' N/A  ', 'alerts: in-app' + (acct ? ' + live updates' : '') + (cfg.push ? ' + web push' : '') + (cfg.email ? ' + email' : '') + (cfg.webhook ? ' + signed webhook' : ''));
+    sys(acct ? 'info' : 'na', acct ? 'ℹ' : '–', acct ? 'server online · briefs stored in your account' : GUEST ? 'guest mode · briefs stay in this browser (sign in to sync)' : 'no server · briefs stay in this browser');
+    sys(online && cfg.llm ? 'ok' : 'na', online && cfg.llm ? '✓' : '–', online && cfg.llm ? 'AI suggestions on (' + cfg.llm + '), each one checked against the request' : 'AI suggestions off: the rules engine does the review');
+    sys(online ? 'ok' : 'na', online ? '✓' : '–', online ? 'live data on: exchange rates · public holidays · city search' : 'live data unavailable offline (built-in India holidays used)');
+    sys(cfg.push ? 'ok' : 'na', cfg.push ? '✓' : '–', 'alerts: in-app' + (acct ? ' + live updates' : '') + (cfg.push ? ' + web push' : '') + (cfg.email ? ' + email' : '') + (cfg.webhook ? ' + signed webhook' : ''));
     $('storeNote').textContent = acct ? 'Stored on the server under ' + sess.email : GUEST ? 'Guest mode: briefs are saved in this browser. Sign in to keep them across devices.' : 'Stored in this browser only. Run the server to sync across devices.';
     if (acct) { api('places').then(pl => { live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); }).catch(() => {});   // not needed to show the console: loads in the background
       // live updates only while the tab is visible: a background tab would otherwise reconnect every ~30 s all week; anything missed arrives on return

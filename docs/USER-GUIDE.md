@@ -124,9 +124,9 @@ The questions to send, a ready message, and the loop that checks the client's an
 - Each answer line is matched to a decision and validated (a deadline must be a real future date, a budget must be a sensible number, a page answer needs a count or a list) before it can confirm anything.
 - A newer answer replaces an older value, and the old value is kept as history.
 
-## Round 3 improvements
+## Round 3: the three promised improvements
 
-### ⚖ Evidence Engine: contradictions and "why this label"
+### ⚖ Improvement 1 · Evidence Engine: contradictions and "why this label"
 
 Catches a client saying two different things — two budgets, two deadlines, two page counts — and shows the reason behind every line.
 
@@ -145,25 +145,7 @@ Catches a client saying two different things — two budgets, two deadlines, two
 - A different value inside the client's answers = an update: the newer one wins and the old one is kept as history.
 - Hosting costs, monthly fees, percentages and ranges are not mistaken for a second budget (0 false alarms on the test set).
 
-### अ Indian-language requests (9 languages)
-
-Requests written in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati or Punjabi are understood — and the questions and the client's page go back in that language.
-
-**How to use it**
-
-1. Paste a message in one of these languages (or press the "हिन्दी" / "मराठी" sample, or open the Sharma Sweets demo).
-2. A note says which language was detected. Quotes stay in the client's own script and digits.
-3. On Client questions, switch the message between English and the client's language.
-4. The client workspace link opens in that language too.
-
-**How it works**
-
-- Hindi and Marathi: dates ("15 मार्च 2027 तक", "अगले शुक्रवार तक"), amounts ("40 हज़ार", "डेढ़ लाख", "30-40 हज़ार"), Devanagari digits (५), pages ("5 पेजची"), features, who provides content, approver and revisions — with 214 vague words and hedges.
-- Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi: project type, pages, features, dates, amounts (ஆயிரம் / వేలు / ಸಾವಿರ / ലക്ഷം / হাজার / હજાર / ਹਜ਼ਾਰ), who provides content and devices — with a smaller vocabulary.
-- Contradictions work in every one of these languages ("budget 40 ஆயிரம்" … "30 ஆயிரம் போதும்").
-- Odia and Urdu are detected and named honestly; their numbers and ₹ amounts are read, but their words are not understood yet.
-
-### ⇄ Client workspace — your side
+### ⇄ Improvement 2 · Client workspace — your side
 
 Give the client their own link, then follow everything they do from the Client questions tab.
 
@@ -190,7 +172,7 @@ Give the client their own link, then follow everything they do from the Client q
 - The client's signature fingerprint is a SHA-256 hash of the agreed lines, their name and the time. If you change the brief afterwards, the old signature is marked as outdated and the client is asked to sign again.
 - Payment amounts and dates are the same as on your Proposal tab. Automatic confirmation through Razorpay is planned once keys are added; today you confirm by hand.
 
-### ☺ Client workspace — the client's side
+### ☺ Improvement 2 · Client workspace — the client's side
 
 What your client sees when they open the link. No account and no app needed.
 
@@ -212,57 +194,23 @@ What your client sees when they open the link. No account and no app needed.
 - The extra-work estimate uses the same engine: named features carry hours; otherwise a page adds about 6 h and anything else about 4 h.
 - Voice notes are turned into text in the client's language (Groq Whisper) and the words are put into the answer box, so the client only checks them and presses Send; you see the transcript next to the audio.
 
-### ⇆ Client replies over rounds — v1 vs v2 vs v3
+### अ Improvement 3 · Indian-language requests (9 languages)
 
-Every round of client replies becomes a numbered version, so you can see exactly how the brief got clearer and which words of the client changed each decision.
-
-**How to use it**
-
-1. On Client questions, every re-check after the client replies saves a version: v1 is the first analysis, v2 the first reply, v3 the next, and so on.
-2. The History card shows a timeline v1 → v2 → v3 with the clarity score of each and the change (+/−). Click any step to compare it with the one before.
-3. The compare table lists only the decisions that changed: the old value struck through, the new value highlighted, and "Client wrote: …" with the exact words that changed it. Tick "show unchanged" to see all 14 decisions.
-4. Under the table, "What the client sent" shows the full reply for that version.
-5. With a client link: once the client answers, the Client tab offers "Send as round 2" with the questions that are still open. The client sees "Round 2" on the same link, and their earlier answers stay listed.
-6. The Sweet Crumbs and Dr. Mehta demos already have three versions to try.
-
-**How it works**
-
-- A version stores a snapshot of every decision when it is made (status, value and the quote it came from), so later edits cannot rewrite history.
-- Each portal round keeps its questions and answers on the server; a new round starts only after the current one is answered.
-
-### ✦ AI second opinion — what the rules missed
-
-A second reader (Groq, with Gemini as backup) looks at the request after the rules engine and lists what it missed, what is risky and what two people could read differently — without being allowed to invent anything.
+Requests written in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati or Punjabi are understood — and the questions and the client's page go back in that language.
 
 **How to use it**
 
-1. On Analyze request, scroll to the "AI second opinion" card and press "Get a second opinion".
-2. Each note says Missed, Risk or Ambiguous, quotes the client's exact words it is about, and suggests one question to ask.
-3. Press "+ Add to client questions" to send that question with the others.
-4. Notes the server refused are listed under "Blocked by the firewall" with the reason.
+1. Paste a message in one of these languages (or press the "हिन्दी" / "मराठी" sample, or open the Sharma Sweets demo).
+2. A note says which language was detected. Quotes stay in the client's own script and digits.
+3. On Client questions, switch the message between English and the client's language.
+4. The client workspace link opens in that language too.
 
 **How it works**
 
-- The server keeps a note only if its quote appears word for word in the request.
-- Every number in a finding (budgets, dates, counts) must also appear in the request; a finding that states a number the client never wrote is blocked. The suggested question may offer options ("2 or 3 rounds?").
-- The AI never changes the brief by itself: its notes are suggestions you choose to act on.
-
-### ₹ Getting paid — Razorpay, UPI QR and bank transfer
-
-Each payment milestone on the client's page can be paid online through Razorpay (card, UPI, netbanking), by scanning a UPI QR code, or by UPI/bank transfer with a reference number.
-
-**How to use it**
-
-1. Add your UPI ID and milestones in Proposal & invoice, then create the client link (Client tab).
-2. On the client page, step 5 Payments: "Pay online" opens Razorpay checkout; "Show QR" shows a code any UPI app can scan with the amount filled in; "I have paid" lets the client send a UPI or bank reference.
-3. A Razorpay payment is marked Paid by itself and you get a "Payment received" alert; a reference sent by the client waits for you to confirm it.
-4. While test keys are used, the client page says "Test mode" — no real money moves (UPI test ID: success@razorpay).
-
-**How it works**
-
-- The order and the amount are created on the server, never in the browser.
-- After checkout the server checks Razorpay's signature and then asks Razorpay for the payment itself: only a captured payment for that exact order and amount marks the milestone Paid.
-- The Razorpay webhook (/api/rzp/webhook) catches payments even if the client closes the tab; it also looks the payment up before trusting it.
+- Hindi and Marathi: dates ("15 मार्च 2027 तक", "अगले शुक्रवार तक"), amounts ("40 हज़ार", "डेढ़ लाख", "30-40 हज़ार"), Devanagari digits (५), pages ("5 पेजची"), features, who provides content, approver and revisions — with 214 vague words and hedges.
+- Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi: project type, pages, features, dates, amounts (ஆயிரம் / వేలు / ಸಾವಿರ / ലക്ഷം / হাজার / હજાર / ਹਜ਼ਾਰ), who provides content and devices — with a smaller vocabulary.
+- Contradictions work in every one of these languages ("budget 40 ஆயிரம்" … "30 ஆயிரம் போதும்").
+- Odia and Urdu are detected and named honestly; their numbers and ₹ amounts are read, but their words are not understood yet.
 
 ## More tools
 
@@ -576,3 +524,57 @@ Use the app in your language and by voice.
 
 - The main labels are written by hand for all 17 languages; everything else on screen is machine-translated on the fly. If that service is offline, a missing piece falls back to English instead of showing a broken label.
 - Client quotes are never translated — they always stay in the client's own words.
+
+## Round 3: also added
+
+### ⇆ Client replies over rounds — v1 vs v2 vs v3
+
+Every round of client replies becomes a numbered version, so you can see exactly how the brief got clearer and which words of the client changed each decision.
+
+**How to use it**
+
+1. On Client questions, every re-check after the client replies saves a version: v1 is the first analysis, v2 the first reply, v3 the next, and so on.
+2. The History card shows a timeline v1 → v2 → v3 with the clarity score of each and the change (+/−). Click any step to compare it with the one before.
+3. The compare table lists only the decisions that changed: the old value struck through, the new value highlighted, and "Client wrote: …" with the exact words that changed it. Tick "show unchanged" to see all 14 decisions.
+4. Under the table, "What the client sent" shows the full reply for that version.
+5. With a client link: once the client answers, the Client tab offers "Send as round 2" with the questions that are still open. The client sees "Round 2" on the same link, and their earlier answers stay listed.
+6. The Sweet Crumbs and Dr. Mehta demos already have three versions to try.
+
+**How it works**
+
+- A version stores a snapshot of every decision when it is made (status, value and the quote it came from), so later edits cannot rewrite history.
+- Each portal round keeps its questions and answers on the server; a new round starts only after the current one is answered.
+
+### ✦ AI second opinion — what the rules missed
+
+A second reader (Groq, with Gemini as backup) looks at the request after the rules engine and lists what it missed, what is risky and what two people could read differently — without being allowed to invent anything.
+
+**How to use it**
+
+1. On Analyze request, scroll to the "AI second opinion" card and press "Get a second opinion".
+2. Each note says Missed, Risk or Ambiguous, quotes the client's exact words it is about, and suggests one question to ask.
+3. Press "+ Add to client questions" to send that question with the others.
+4. Notes the server refused are listed under "Blocked by the firewall" with the reason.
+
+**How it works**
+
+- The server keeps a note only if its quote appears word for word in the request.
+- Every number in a finding (budgets, dates, counts) must also appear in the request; a finding that states a number the client never wrote is blocked. The suggested question may offer options ("2 or 3 rounds?").
+- The AI never changes the brief by itself: its notes are suggestions you choose to act on.
+
+### ₹ Getting paid — Razorpay, UPI QR and bank transfer
+
+Each payment milestone on the client's page can be paid online through Razorpay (card, UPI, netbanking), by scanning a UPI QR code, or by UPI/bank transfer with a reference number.
+
+**How to use it**
+
+1. Add your UPI ID and milestones in Proposal & invoice, then create the client link (Client tab).
+2. On the client page, step 5 Payments: "Pay online" opens Razorpay checkout; "Show QR" shows a code any UPI app can scan with the amount filled in; "I have paid" lets the client send a UPI or bank reference.
+3. A Razorpay payment is marked Paid by itself and you get a "Payment received" alert; a reference sent by the client waits for you to confirm it.
+4. While test keys are used, the client page says "Test mode" — no real money moves (UPI test ID: success@razorpay).
+
+**How it works**
+
+- The order and the amount are created on the server, never in the browser.
+- After checkout the server checks Razorpay's signature and then asks Razorpay for the payment itself: only a captured payment for that exact order and amount marks the milestone Paid.
+- The Razorpay webhook (/api/rzp/webhook) catches payments even if the client closes the tab; it also looks the payment up before trusting it.

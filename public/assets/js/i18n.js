@@ -12,7 +12,7 @@
 
   const T = {
     en: ['Home','Features','How it works','FAQ','Get brief-ready','Watch it work','Turn Project Chaos Into Crystal-Clear Specs','Paste any client request. Get a brief that separates what is confirmed from what is unclear or missing — with a quote for every claim.',
-      'VAGUE','ASAP','GUESSWORK','SCOPE CREEP','CHAOS','STOP','QUOTE','CLARIFY','CONFIRM','BUILD','Skip','Tap for sound',
+      'VAGUE','ASAP','GUESSWORK','SCOPE CREEP','CHAOS','STOP','QUOTE','CLARIFY','CONFIRM','BUILD','Skip intro','Tap for sound',
       'Confirmed','Unclear','Missing','To be confirmed','Features','How it works','Try to break it','FAQ',
       'Get brief-ready','Email','Password','Sign in','Create account','Forgot password?','Use phone number','or continue with','Your name',
       'Analyze request','Paste the client request here…','Brief','Client questions','Checklist','Copy','Clarity score','Client time zones','Change log','Test lab','History','Send','Ask CLARA…',
