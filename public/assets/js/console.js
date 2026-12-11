@@ -1064,7 +1064,7 @@
       const id = 'sample-' + (k + 1);
       if (have.has(id)) { if (!had5 && k < 4) { const old = (existing || []).find(b => b.id === id); if (old && old.demo && !(old.versions || []).some(v => v.snap)) { cur = old; demoVersions(d, k); await DB.save(cur); } } return; }   // older demos get the v1/v2/v3 history
       if (k < 3 ? had3 : k < 4 ? had4 : had5) return;
-      cur = Object.assign(newBrief(d.original), { id, title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true;
+      cur = Object.assign(newBrief(d.original), { id, title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true; SEEDED.add(cur);
       demoVersions(d, k);
       if (d.title.indexOf('Untitled') < 0 && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = d.title;
       cur.edits = d.edits || {}; cur.extraQs = d.extraQs || []; cur.quote = d.quote || res.effort.p50; cur.proposal = d.proposal || null;
