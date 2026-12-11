@@ -1025,16 +1025,16 @@
       { k: 'ai', tag: 'Round 3 extra', t: 'AI second opinion, fact-checked', d: 'The AI may only point at the client’s own words; a note with an invented quote or number is blocked.', go: () => { open(byName(/Sharma/)); go(0); return () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /AI second opinion/.test(e.textContent))?.closest('.card')); }, tip: 'Press “Get a second opinion”.' },
       { k: 'sign', tag: 'Hand-over', t: 'Signed brief + certificate', d: 'Thread & Wick is signed. Download the sign-off certificate with the brief fingerprint (SHA-256).', go: () => { open(byName(/Thread/)); go(7); return () => inPane('#pane button', /Sign-off certificate/); } },
       { k: 'board', tag: 'Hand-over', t: 'Pipeline board, delivered and paid', d: 'Every project by stage. Chai Kona is Delivered: signed, every deliverable ticked, all payments received.', go: () => { board(); return () => vis(document.querySelector('.boardm .bcols')); } } ];
-    let st = store.get('judge_list', null) || { done: {}, open: innerWidth > 760 };   // on a phone it starts folded so it never hides the page
+    let st = store.get('judge_list', null) || { done: {}, open: innerWidth > 760 }; if (innerWidth > 760) st.open = st.open !== false;   // on a phone it starts folded so it never hides the page
     const save = () => store.set('judge_list', st);
     const head = el('button', { class: 'jl-head', type: 'button', 'aria-expanded': 'true' }), body = el('ol', { class: 'jl-body' });
     const foot = el('div', { class: 'jl-foot' },
       el('button', { class: 'btn ghost sm', type: 'button', text: '↺ Reset demo', title: 'Start again with a fresh copy of the five demo projects', onclick: () => { if (!confirm('Start again with a fresh demo? Your changes to this demo copy are left behind.')) return; store.set('demo_copy', null); store.set('judge_list', null); try { sessionStorage.clear(); } catch (e) {} location.href = 'signin.html?demo=1'; } }),
       el('a', { class: 'btn ghost sm', href: 'guide.html', target: '_blank', rel: 'noopener', text: 'User guide ↗' }));
     const next = el('button', { class: 'btn pri sm jl-next', type: 'button' });
-    const box = el('aside', { class: 'jl', 'aria-label': 'Judge checklist' }, head, next, body, foot);
+    const box = el('aside', { class: 'jl card', 'aria-label': 'Judge checklist' }, head, next, body, foot);
     const show = x => {
-      document.querySelector('.boardm')?.remove(); st.open = false; const find = x.go(); let tries = 0;
+      document.querySelector('.boardm')?.remove(); if (innerWidth <= 760) st.open = false; const find = x.go(); let tries = 0;
       const keep = (t, n) => setTimeout(() => { if (t.isConnected && t.offsetParent) { if (n) keep(t, n - 1); return; } const t2 = find && find(); if (t2) { spot(t2); if (n) keep(t2, n - 1); } }, 450);   // the pane may redraw once the analysis lands
       const look = () => { const t = find && find(); if (t) { spot(t); keep(t, 3); } if (t || ++tries >= 24) { st.done[x.k] = true; st.last = x.k; save(); draw(); if (x.tip) toast(x.tip, 'ok'); } else setTimeout(look, 150); };
       setTimeout(look, 120); };
@@ -1044,13 +1044,16 @@
       head.append(el('span', { class: 'kicker', text: 'Judge checklist' }), el('b', { text: n === S.length ? 'All ' + n + ' seen ✓' : n + ' / ' + S.length + ' seen · about 6 min' }), el('i', { class: 'jl-bar', style: '--p:' + (n / S.length) }), el('span', { class: 'jl-chev', 'aria-hidden': 'true', text: st.open ? '▾' : '▴' }));
       const nx = S.find(x => !st.done[x.k]); next.hidden = !nx; if (nx) { next.textContent = (n ? 'Next: ' : 'Start: ') + nx.t + ' →'; next.onclick = () => show(nx); }
       body.textContent = '';
-      S.forEach((x, i) => body.appendChild(el('li', { class: st.done[x.k] ? 'on' : '' },
+      S.forEach((x, i) => body.appendChild(el('li', { class: st.done[x.k] ? 'on' : x === nx ? 'jl-now' : '' },
         el('input', { type: 'checkbox', checked: !!st.done[x.k], 'aria-label': 'Mark “' + x.t + '” as seen', onchange: e => { st.done[x.k] = e.target.checked; save(); draw(); } }),
         el('div', null, el('span', { class: 'mono jl-tag', text: x.tag }), el('b', { text: x.t }), el('p', { text: x.d }), x.tip ? el('p', { class: 'mono jl-tip', text: x.tip }) : null),
         el('button', { class: 'btn sm' + (st.done[x.k] ? ' ghost' : ' pri'), type: 'button', text: st.done[x.k] ? 'Again' : 'Show me', onclick: () => show(x) }))));
+      const now = body.querySelector('.jl-now'); if (now) body.scrollTop = Math.max(0, now.offsetTop - body.offsetTop - 60);
     }
     head.addEventListener('click', () => { st.open = !st.open; save(); draw(); });
-    document.body.appendChild(box); draw();
+    // it sits under the CLARA thread in the right-hand column (on a phone it becomes a bar at the bottom of the screen)
+    const th = document.querySelector('.thread'); if (th && innerWidth > 760) { const col = el('div', { class: 'rcol' }); th.before(col); col.append(th, box); } else document.body.appendChild(box);
+    draw();
   }
   function guide() {
     if (document.querySelector('.gd')) return;
