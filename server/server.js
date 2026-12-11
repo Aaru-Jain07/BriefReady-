@@ -372,7 +372,7 @@ async function api(req, res, url) {
     for (const x of list) { if (!x || !/^[\w-]{4,40}$/.test(String(x.id || ''))) continue; const had = mine[x.id]; x.updated = x.updated || Date.now(); mine[x.id] = x; teamLog(user, had ? 'edited' : 'created', user.id, x); }
     save(); return send(res, 200, { ok: true, saved: list.length }); }
   const bm = p.match(/^briefs\/([\w-]{4,40})$/);
-  if (bm && m === 'PUT') { if (!need()) return; const b = await body(req); b.id = bm[1]; b.updated = Date.now(); const had = (db.briefs[user.id] || {})[b.id]; (db.briefs[user.id] = db.briefs[user.id] || {})[b.id] = b; teamLog(user, had ? 'edited' : 'created', user.id, b); save(); return send(res, 200, { ok: true }); }
+  if (bm && m === 'PUT') { if (!need()) return; const b = await body(req); b.id = bm[1]; b.updated = b.demo && b.updated ? b.updated : Date.now(); /* demo projects keep their set order */ const had = (db.briefs[user.id] || {})[b.id]; (db.briefs[user.id] = db.briefs[user.id] || {})[b.id] = b; teamLog(user, had ? 'edited' : 'created', user.id, b); save(); return send(res, 200, { ok: true }); }
   if (bm && m === 'DELETE') { if (!need()) return; delete (db.briefs[user.id] || {})[bm[1]]; save(); return send(res, 200, { ok: true }); }
   if (p === 'places') { if (!need()) return; if (m === 'POST') { const b = await body(req); const pl = { name: String(b.name).slice(0, 80), cc: String(b.cc || '—').slice(0, 3), lat: +b.lat || 0, lon: +b.lon || 0, tz: String(b.tz || 'UTC'), cont: String(b.cont || 'Asia'), approx: !!b.approx }; db.places[user.id] = (db.places[user.id] || []).filter(x => x.name !== pl.name).concat([pl]).slice(-100); save(); } return send(res, 200, { places: db.places[user.id] || [] }); }
 

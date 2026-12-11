@@ -31,7 +31,8 @@
   };
   const dirty = new Map(); let saveT = 0;
   const flush = () => { clearTimeout(saveT); const list = [...dirty.values()]; dirty.clear(); return Promise.all(list.map(b => DB.save(b))).then(renderList); };
-  const persist = () => { if (!cur) return; dirty.set(cur.id, cur); clearTimeout(saveT); saveT = setTimeout(flush, 350); };   // remembers WHICH brief changed, so switching briefs never loses a tick
+  const persist = () => { if (!cur || SEEDED.has(cur)) return;   // demo projects being set up are saved in one go, not one change at a time
+    dirty.set(cur.id, cur); clearTimeout(saveT); saveT = setTimeout(flush, 350); };   // remembers WHICH brief changed, so switching briefs never loses a tick
   addEventListener('pagehide', () => { if (dirty.size) { for (const b of dirty.values()) { b.updated = Date.now(); try { if (acct) fetch('api/briefs/' + b.id, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + sess.token }, body: JSON.stringify(b) }); else { const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); } } catch (e) {} } dirty.clear(); } });
 
   // ---------------- thread / CLARA ----------------
