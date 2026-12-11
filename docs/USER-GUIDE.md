@@ -21,21 +21,21 @@ BriefReady turns a messy client message into a project brief you can build from.
 - It checks 14 decisions every project must settle (type, pages, features, deadline, content owner, definition of done, budget, devices, design, hosting, audience, approver, revisions, support).
 - Every finding keeps the exact position of the words it came from, so you can always click through to the evidence.
 
-### ✓ Judge checklist (demo account)
+### ✓ Feature checklist
 
-With the demo account, a checklist under the CLARA thread shows what each demo project demonstrates — 13 steps in about eight minutes, one click each.
+Under the CLARA thread, a checklist shows what the open project demonstrates, one click per feature. Every project has its own checklist and progress; it is the same for the demo login and for accounts made by signing up.
 
 **How to use it**
 
-1. Open any demo: the checklist shows "In this project" with that project's steps, and the other projects with how many of their steps you have seen.
-2. Press "Next →" (or "Show me" on a step): the right project and tab open and the spot is highlighted. Next finishes the open project first, then moves to the next one.
-3. Sharma Sweets: a contradiction caught (improvement 1), a Hindi request understood (improvement 3), the client's own workspace (improvement 2), the AI second opinion. Sweet Crumbs: replies v1 → v2 → v3, red flags. Dr. Mehta: what the request never mentions, timeline. Thread & Wick: certificate, change log. Chai Kona: deliverables, the board.
-4. Tick or untick any step yourself; click the header to fold the list. "↺ Reset demo" starts again with fresh copies of the five projects.
+1. Your own (untitled) brief: five steps through the main journey — paste, read the result, edit the brief, questions for the client, the client's own link.
+2. Each demo shows what it demonstrates. Sharma Sweets: a contradiction caught (improvement 1), a Hindi request understood (improvement 3), the client's own workspace (improvement 2), the AI second opinion. Sweet Crumbs: replies v1 → v2 → v3, red flags. Dr. Mehta: what the request never mentions, timeline. Thread & Wick: certificate, change log. Chai Kona: deliverables, the board.
+3. Press "Next →" or "Show me": the right tab opens and the spot is highlighted. When a project is done, the button offers a demo that still has something to show.
+4. Tick or untick any step yourself; click the header to fold the list. "↺ Reset demo" (demo login) or "↺ Reset demo projects" (your account) puts the five demo projects back as they started; your own briefs are not touched.
 
 **How it works**
 
-- Progress is kept in this browser, so a refresh keeps it.
-- Steps find projects by name, and the highlight waits for the page to finish drawing, so it works on any copy of the demo.
+- Progress is kept per account in this browser, so a refresh keeps it.
+- Steps find projects by name, and the highlight waits for the page to finish drawing.
 - On a wide screen it sits under the CLARA thread; on a phone it is a bar at the bottom of the screen, and it moves when the window is resized.
 
 ### ⎆ Sign in, demo account and your data
