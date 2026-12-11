@@ -123,6 +123,11 @@ Optional: `python dev_server.py` does the same and also downloads the landing-pa
 
 ## ⏱️ Judge's 5-minute tour
 
+**Fastest path:** open the live link → **▶ Judges: 1-click demo** → the **Judge checklist** in the bottom-left corner. Its 8 steps cover the main journey, the three improvements, version history, the AI second opinion, sign-off and the board; **Next →** opens the right project and tab and highlights the spot. **↺ Reset demo** starts again with fresh copies of the five projects.
+
+The longer walk-through below also covers the landing page:
+
+
 1. **0:00** — `python dev_server.py`. The ad plays (click once for sound): the camera tours ten photos from a vague request to a signed brief, rises to a God's-eye view of the whole ring, and ends with **BriefReady** written stroke by stroke.
 2. **0:40** — Scroll to the **Clarity Lens** and move the lens over the client's message: underneath, the real engine marks what is Confirmed, Unclear and Missing. Type your own message, then send it straight into the app.
 3. **1:10** — **Act 04 · Try to break it** — inject an assumption; the firewall blocks and logs it.

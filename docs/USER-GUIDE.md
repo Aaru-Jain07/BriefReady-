@@ -21,9 +21,26 @@ BriefReady turns a messy client message into a project brief you can build from.
 - It checks 14 decisions every project must settle (type, pages, features, deadline, content owner, definition of done, budget, devices, design, hosting, audience, approver, revisions, support).
 - Every finding keeps the exact position of the words it came from, so you can always click through to the evidence.
 
+### ✓ Judge checklist (demo account)
+
+With the demo account, a checklist in the bottom-left corner shows every key feature in about six minutes, one click each.
+
+**How to use it**
+
+1. Press "Next →" (or "Show me" on any step): the right project and tab open and the spot is highlighted.
+2. The eight steps: paste a request; a contradiction caught (improvement 1); a Hindi request understood (improvement 3); the client's own workspace (improvement 2); client replies v1 → v2 → v3; the AI second opinion; the signed brief and certificate; the pipeline board.
+3. Tick or untick any step yourself. Click the header to fold or open the list.
+4. "↺ Reset demo" starts again with fresh copies of the five demo projects.
+
+**How it works**
+
+- Progress is kept in this browser, so a refresh keeps it.
+- Steps find projects by name and the highlight waits for the page to finish drawing, so it works on any copy of the demo.
+- On a phone the list starts folded so it never hides the page.
+
 ### ⎆ Sign in, demo account and your data
 
-Use your own account, or press "Log in with the demo account" to explore with four ready-made projects.
+Use your own account, or press "Log in with the demo account" to explore with five ready-made projects.
 
 **How to use it**
 

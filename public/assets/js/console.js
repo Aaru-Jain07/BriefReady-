@@ -1010,6 +1010,48 @@
 
   // ---------------- Guided tour for judges: the core workflow, one real action per step ----------------
   // A spotlight on the next thing to do; each step moves on by itself when you do it (or press "Do it for me").
+  // ---------------- judge's checklist: every key feature in ~6 minutes, each one a click away ----------------
+  function judgeList() {
+    if (!sess || !sess.demo || document.querySelector('.jl')) return;
+    const byName = re => briefs.find(b => b.demo && re.test(b.title));
+    const vis = e => e && e.offsetParent ? e : null;
+    const inPane = (sel, re) => vis([...document.querySelectorAll(sel)].find(e => !re || re.test(e.textContent)));
+    const S = [
+      { k: 'core', tag: 'Main journey', t: 'Paste a request → instant checked brief', d: 'Green = the client said it, amber = vague, red = never said. Click any line for the exact words.', go: () => { let b = briefs.find(x => !x.demo && !String(x.original || '').trim()); if (!b) { b = newBrief(''); briefs.unshift(b); renderList(); } open(b); go(0); return () => inPane('#pane .samples, #pane .chips, #reqIn'); }, tip: 'Press a sample chip (or paste your own message), then Analyze.' },
+      { k: 'i1', tag: 'Improvement 1', t: 'A contradiction is caught', d: 'Sharma Sweets gives two budgets. Both quotes are shown side by side and the budget goes back to Unclear.', go: () => { open(byName(/Sharma/)); go(0); return () => inPane('#pane .card.conflicts'); } },
+      { k: 'i3', tag: 'Improvement 3', t: 'A Hindi request, understood', d: 'The same project was written in Hindi. Every quote stays in Hindi; 9 Indian languages are supported.', go: () => { open(byName(/Sharma/)); go(0); return () => inPane('#pane .card.langnote'); } },
+      { k: 'i2', tag: 'Improvement 2', t: 'The client’s own workspace', d: 'Open the link as the client: answer by text or voice, review each line, sign, pay by UPI or Razorpay (test mode).', go: () => { open(byName(/Sharma/)); go(9); return () => inPane('#pane a[target=_blank]', /Open as the client/); }, tip: 'Opens in a new tab. Try the payment step with card 4111 1111 1111 1111.' },
+      { k: 'ver', tag: 'Round 3 extra', t: 'Client replies over rounds: v1 → v2 → v3', d: 'Each reply is a version. The clarity score climbs 22 → 35 → 52; click a step to see what changed.', go: () => { open(byName(/Sweet Crumbs/)); go(2); return () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /^History/.test(e.textContent.trim()))?.parentElement); } },
+      { k: 'ai', tag: 'Round 3 extra', t: 'AI second opinion, fact-checked', d: 'The AI may only point at the client’s own words; a note with an invented quote or number is blocked.', go: () => { open(byName(/Sharma/)); go(0); return () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /AI second opinion/.test(e.textContent))?.closest('.card')); }, tip: 'Press “Get a second opinion”.' },
+      { k: 'sign', tag: 'Hand-over', t: 'Signed brief + certificate', d: 'Thread & Wick is signed. Download the sign-off certificate with the brief fingerprint (SHA-256).', go: () => { open(byName(/Thread/)); go(7); return () => inPane('#pane button', /Sign-off certificate/); } },
+      { k: 'board', tag: 'Hand-over', t: 'Pipeline board, delivered and paid', d: 'Every project by stage. Chai Kona is Delivered: signed, every deliverable ticked, all payments received.', go: () => { board(); return () => vis(document.querySelector('.boardm .bcols')); } } ];
+    let st = store.get('judge_list', null) || { done: {}, open: innerWidth > 760 };   // on a phone it starts folded so it never hides the page
+    const save = () => store.set('judge_list', st);
+    const head = el('button', { class: 'jl-head', type: 'button', 'aria-expanded': 'true' }), body = el('ol', { class: 'jl-body' });
+    const foot = el('div', { class: 'jl-foot' },
+      el('button', { class: 'btn ghost sm', type: 'button', text: '↺ Reset demo', title: 'Start again with a fresh copy of the five demo projects', onclick: () => { if (!confirm('Start again with a fresh demo? Your changes to this demo copy are left behind.')) return; store.set('demo_copy', null); store.set('judge_list', null); try { sessionStorage.clear(); } catch (e) {} location.href = 'signin.html?demo=1'; } }),
+      el('a', { class: 'btn ghost sm', href: 'guide.html', target: '_blank', rel: 'noopener', text: 'User guide ↗' }));
+    const next = el('button', { class: 'btn pri sm jl-next', type: 'button' });
+    const box = el('aside', { class: 'jl', 'aria-label': 'Judge checklist' }, head, next, body, foot);
+    const show = x => {
+      document.querySelector('.boardm')?.remove(); st.open = false; const find = x.go(); let tries = 0;
+      const keep = (t, n) => setTimeout(() => { if (t.isConnected && t.offsetParent) { if (n) keep(t, n - 1); return; } const t2 = find && find(); if (t2) { spot(t2); if (n) keep(t2, n - 1); } }, 450);   // the pane may redraw once the analysis lands
+      const look = () => { const t = find && find(); if (t) { spot(t); keep(t, 3); } if (t || ++tries >= 24) { st.done[x.k] = true; st.last = x.k; save(); draw(); if (x.tip) toast(x.tip, 'ok'); } else setTimeout(look, 150); };
+      setTimeout(look, 120); };
+    const spot = t => { if (!t) return; t.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); t.classList.remove('jl-spot'); void t.offsetWidth; t.classList.add('jl-spot'); setTimeout(() => t.classList.remove('jl-spot'), 2600); };
+    function draw() {
+      const n = S.filter(x => st.done[x.k]).length; head.textContent = ''; head.setAttribute('aria-expanded', String(st.open)); box.classList.toggle('shut', !st.open);
+      head.append(el('span', { class: 'kicker', text: 'Judge checklist' }), el('b', { text: n === S.length ? 'All ' + n + ' seen ✓' : n + ' / ' + S.length + ' seen · about 6 min' }), el('i', { class: 'jl-bar', style: '--p:' + (n / S.length) }), el('span', { class: 'jl-chev', 'aria-hidden': 'true', text: st.open ? '▾' : '▴' }));
+      const nx = S.find(x => !st.done[x.k]); next.hidden = !nx; if (nx) { next.textContent = (n ? 'Next: ' : 'Start: ') + nx.t + ' →'; next.onclick = () => show(nx); }
+      body.textContent = '';
+      S.forEach((x, i) => body.appendChild(el('li', { class: st.done[x.k] ? 'on' : '' },
+        el('input', { type: 'checkbox', checked: !!st.done[x.k], 'aria-label': 'Mark “' + x.t + '” as seen', onchange: e => { st.done[x.k] = e.target.checked; save(); draw(); } }),
+        el('div', null, el('span', { class: 'mono jl-tag', text: x.tag }), el('b', { text: x.t }), el('p', { text: x.d }), x.tip ? el('p', { class: 'mono jl-tip', text: x.tip }) : null),
+        el('button', { class: 'btn sm' + (st.done[x.k] ? ' ghost' : ' pri'), type: 'button', text: st.done[x.k] ? 'Again' : 'Show me', onclick: () => show(x) }))));
+    }
+    head.addEventListener('click', () => { st.open = !st.open; save(); draw(); });
+    document.body.appendChild(box); draw();
+  }
   function guide() {
     if (document.querySelector('.gd')) return;
     if (tab !== 0) go(0);
@@ -1175,6 +1217,7 @@
     // a refresh keeps you where you were: the same brief and the same tab
     let kept = null; if (!firstInTab && !handed) try { const id = sessionStorage.getItem('br_cur'); kept = briefs.find(b => b.id === id) || null; const t = +sessionStorage.getItem('br_tab'); if (kept && t >= 0 && t <= 9) tab = t; } catch (e) {}
     orderDemos(); renderList(); open(kept || (handed || firstInTab || !lastWorked ? blank : lastWorked)); tour(false);
+    setTimeout(judgeList, 600);
     if (handed) setTimeout(() => analyze(), 120);
     else if (location.hash === '#guide') { try { history.replaceState(null, '', 'console.html'); } catch (e) {} if (!kept) setTimeout(guide, 500); }   // the tour plays once; a refresh keeps your place instead of restarting it
     $('guideBtn') && $('guideBtn').addEventListener('click', guide);

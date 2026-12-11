@@ -5,6 +5,10 @@ No sign-up is needed. Do the tests in order.
 
 > 📖 **For more details on any feature, see the User Guide**: open **https://briefready-two.vercel.app/guide.html** (or the book button in the console, or `docs/USER-GUIDE.md`).
 
+## Quickest way to see everything
+
+Press **▶ Try the demo** and follow the **Judge checklist** (bottom-left): 8 steps, each with a **Show me / Next →** button that opens the right project and tab. **↺ Reset demo** gives fresh copies.
+
 ## Test 1: the core flow (most important, this is what judges do)
 1. Click **New brief** and paste this:
    > Hi, I need a website for my yoga studio in Pune. Something modern and clean, maybe 5-6 pages, Home, About, Classes, Contact. We want online booking for classes. Budget around 40k, need it soon, before Diwali if possible. My partner will approve the design.
