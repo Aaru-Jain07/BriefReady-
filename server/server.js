@@ -620,7 +620,7 @@ function serveStatic(req, res, url) {
   let f = decodeURIComponent(url.pathname); if (f === '/') f = '/index.html';
   const full = path.normalize(path.join(PUB, f)); if (!full.startsWith(PUB)) return send(res, 403, 'forbidden');
   fs.stat(full, (err, st) => {
-    if (err || !st.isFile()) return send(res, 404, 'not found');
+    if (err || !st.isFile()) { if (/\.html?$|\/[^.]*$/.test(url.pathname)) return fs.readFile(path.join(PUB, '404.html'), (e2, html) => { res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' }); res.end(e2 ? 'not found' : html); }); return send(res, 404, 'not found'); }
     const ext = path.extname(full).toLowerCase();
     const gz = /\.(html|js|css|json|svg|webmanifest)$/.test(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && st.size > 1024;   // text compresses ~4x
     const versioned = /[?&]v=/.test(url.search) && /^\.(js|css|png|svg)$/.test(ext);

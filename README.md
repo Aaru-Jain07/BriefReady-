@@ -72,11 +72,31 @@ Freelancers and small teams guess, the client expects something else, and the pr
 
 ## ▶ Run it
 
+Needs **Node.js 20+** (nodejs.org, LTS). No `npm install`: the server uses Node built-ins only (`npm dependencies: 0`).
+
 ```bash
-python dev_server.py          # downloads photos + coastlines once, starts the backend, opens the browser
+git clone https://github.com/Aaru-Jain07/BriefReady-.git
+cd BriefReady-
+npm test          # 40 automated checks, about 20 s
+npm start         # http://localhost:8787  (PORT=3000 npm start to change the port)
 ```
-Needs **Node.js 20+** (nodejs.org, LTS). Without Node, `dev_server.py` still serves the site in offline mode.
-**Demo login:** `demo@briefready.app` / `BriefReady@2026` — or press **Log in with the demo account** on the sign-in page.
+
+Open the address, press **Log in with the demo account** (or `demo@briefready.app` / `BriefReady@2026`), and the five demo projects are in the left list.
+Optional: `python dev_server.py` does the same and also downloads the landing-page photos once (without them the page draws its own scenes).
+
+**Keys are optional.** Everything in the main journey works with no keys. To switch on the live extras, copy `.env.example` to `.env` (read on start, never committed) or set them as environment variables:
+
+| Variable | Turns on | Without it |
+|---|---|---|
+| `GROQ_API_KEY` · `GEMINI_API_KEY` · `OPENROUTER_API_KEY` | AI second opinion, voice-note transcription, AI translation fallback | the rule engine still does all the analysis; the AI panel says it is not configured |
+| `RAZORPAY_KEY_ID` · `RAZORPAY_KEY_SECRET` | "Pay online" on the client page (test mode) | UPI QR, UPI/bank reference and manual confirmation still work |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `SMTP_FROM` | real emails (reset codes, alerts) | codes are shown on screen, labelled as demo codes |
+| `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` | shared storage for serverless hosting | data is saved in `data/db.json` |
+| `TWILIO_SID` `TWILIO_TOKEN` `TWILIO_FROM` | SMS sign-in codes | labelled demo codes |
+
+**Check the keys:** open `/status.html` or `GET /api/selftest`. It calls each provider and reports OK / error, and never shows a key.
+
+**Deploy:** import the repo into Vercel (no build step; `vercel.json` is included), add the variables above, and Upstash for storage.
 
 ## What it does
 
@@ -235,8 +255,10 @@ Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speec
 
 ## Roadmap
 
-**Round 3, in progress:** real emails (codes, alerts, receipts) · Google sign-in.
+**Next (weeks):** real emails switched on in production (code is done, needs the mail key) · one-time-code (OTP) check before the client signs · invoice PDF with the brief fingerprint embedded · Google sign-in.
 
-**Later:** Odia and Urdu full understanding with native reviewers · one-time-code (OTP) check on the client signature · email-thread import with quoted-reply stripping · invoice PDF with the fingerprint embedded.
+**Then (months):** import an email thread or WhatsApp export with quoted replies stripped · full understanding of Odia and Urdu, checked by native speakers · Razorpay live mode with payouts on milestone sign-off · a shared clause library for agencies (their own standard questions and red flags).
+
+**Later:** a browser extension that checks a brief inside Gmail / Upwork / Fiverr before you reply · team analytics (which clients cause the most change requests, average clarity by source) · an open API so other tools can send a request and get the checked brief back.
 
 <div align="center"><sub>Made with ✍️ by <b>Table For Two</b> — Aaradhya Jain · Aaditya Kore</sub></div>
