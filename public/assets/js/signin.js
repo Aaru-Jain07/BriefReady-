@@ -92,7 +92,8 @@
   // ================= AUTH =================
   const V = document.getElementById('views'), status = document.getElementById('status');
   let server = false, cfg = { providers: {} };
-  (async () => { server = await ping(); if (server) { try { cfg = await api('config'); } catch (e) {} } status.textContent = server ? 'Server online · accounts stored on the server (PBKDF2, hashed sessions)' : 'Offline mode · accounts stay on this device · codes shown on screen as demo codes'; })();
+  (async () => { server = await ping(); if (server) { try { cfg = await api('config'); } catch (e) {} } status.textContent = server ? 'Server online · accounts stored on the server (PBKDF2, hashed sessions)' : 'Offline mode · accounts stay on this device · codes shown on screen as demo codes';
+    if (new URLSearchParams(location.search).get('demo') === '1') { status.textContent = 'Opening the demo workspace…'; demoLogin(); } })();   // one click from the landing page straight into the demo
 
   const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
   async function pbkdf2(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 120000, hash: 'SHA-256' }, k, 256)); }
@@ -118,7 +119,7 @@
   }
   function enter(sess) {
     store.set('session', sess); S.done = 1; cards.forEach(c => c.stamp = { kind: 'c', t: 0 }); SFX.chord([0, 2, 4]);
-    setTimeout(() => { const nx = new URLSearchParams(location.search).get('next'); location.href = nx && /^(market|profile|console)\.html([?#][\w=&#-]*)?$/.test(nx) ? nx : 'console.html' + (sess.demo ? '#guide' : sess.isNew ? '#welcome' : ''); }, RM ? 50 : 900);
+    setTimeout(() => { const nx = new URLSearchParams(location.search).get('next'); location.href = nx && /^(market|profile|console)\.html([?#][\w=&#-]*)?$/.test(nx) ? nx : 'console.html' + (sess.demo ? '#guide' : sess.isNew ? '#welcome' : ''); }, RM ? 30 : 320);
   }
   function strength(pw) { let s = 0; if (pw.length >= 8) s++; if (pw.length >= 12) s++; if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++; if (/\d/.test(pw)) s++; if (/[^A-Za-z0-9]/.test(pw)) s++; return s / 5; }
   function field(id, labelKey, type, extra) {

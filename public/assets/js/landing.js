@@ -12,7 +12,7 @@
   ];
   const bootn = document.getElementById('bootn'), bar = document.getElementById('bootbar'), blog = document.getElementById('bootlog');
   let k = 0; const done = () => document.body.classList.add('done');
-  const tick = () => { if (k >= steps.length) return setTimeout(done, 150); const [name, f] = steps[k]; const n = f(); k++; const pct = Math.round(k / steps.length * 100); bootn.textContent = String(pct).padStart(2, '0'); bar.style.width = pct + '%'; blog.textContent = '[  OK  ] ' + n + ' ' + name; setTimeout(tick, RM ? 0 : 160); };
+  const tick = () => { if (k >= steps.length) return setTimeout(done, 150); const [name, f] = steps[k]; const n = f(); k++; const pct = Math.round(k / steps.length * 100); bootn.textContent = String(pct).padStart(2, '0'); bar.style.width = pct + '%'; blog.textContent = '[  OK  ] ' + n + ' ' + name; setTimeout(tick, RM ? 0 : 80); };
   tick(); setTimeout(done, 4500); addEventListener('keydown', done, { once: true }); document.getElementById('boot').addEventListener('click', done);
 
   // ---------- sound toggle (aria-pressed = truth) ----------
@@ -131,11 +131,21 @@
   }
   const FAQ = [
     ['Does BriefReady invent missing details?', 'No. The engine only fills a brief field when a phrase in the request supports it. Everything else stays "To be confirmed" and becomes a question for the client. The Assumption Firewall rejects any suggestion — rule-based or AI — whose quote is not in the request word for word.'],
-    ['Do I need AI keys?', 'No. The core engine is deterministic code that runs in your browser. With a free Gemini or Groq key on the server, CLARA can phrase answers more naturally, but a critic blocks any reply containing a number the engine did not compute.'],
+    ['Is the AI allowed to make things up?', 'No. The core engine is deterministic code that runs in your browser and works with no AI at all. On the live site Gemini (with Groq as backup) adds a second opinion and phrases CLARA\'s answers — but the server keeps an AI note only if its quote is word for word in the request and every number in it was written by the client. Anything else is shown as blocked.'],
     ['What do the scores mean?', 'The clarity score is a weighted share of the 14 decision slots that are confirmed (unclear counts 40%), minus 2 points per vague term (max 20). It is a transparent rule, not a probability.'],
-    ['Where is my data kept?', 'Offline, everything stays in your browser. With the server, briefs are stored in your account on that server only. No request text is sent to an AI unless you turn the gateway on.'],
+    ['Where is my data kept?', 'As a guest, everything stays in your browser. Signed in, briefs are stored in your account on our server. When AI is switched on (it is on the live site), the request text is sent to the AI provider only to get suggestions and the second opinion; it is not used to build a profile of you. You can export or delete your account from the account menu.'],
     ['Which languages work?', 'Client requests are understood in English, Hinglish, Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi — and the questions go back in that language. Odia and Urdu are detected and their numbers and ₹ amounts read. The interface and CLARA cover 17 languages, Urdu right-to-left.'],
     ['What does my client see?', 'One private link, no account needed: the questions (answer by typing, voice or files), every brief line to agree with or question, change requests with an instant hours estimate, a sign-off with a fingerprint, UPI payments, and a chat with you. Your private labels and risk notes are never shown.'],
+    ['Do I need to sign up to try it?', 'No. "1-click demo" opens your own private copy of a demo workspace with five finished projects — a vague request, a Hinglish one, a signed one, a Hindi one with two budgets and one already delivered. Or continue as a guest and paste your own request; sign up only to keep briefs across devices.'],
+    ['What happens when the client answers in several rounds?', 'Every round becomes a numbered version — v1, v2, v3 — with the clarity score of each. Pick any two to compare: only the decisions that changed are listed, old value struck through, new value highlighted, with the client\'s own words that changed it. Questions still open after round 1 can go out as round 2 on the same link.'],
+    ['How do I get paid?', 'Each payment milestone on the client\'s page can be paid online through Razorpay (card, UPI, netbanking — test mode on this demo, so no real money moves), by scanning a UPI QR code with the amount filled in, or by UPI or bank transfer with a reference you confirm. A Razorpay payment is marked paid only after the server checks the signature and asks Razorpay itself.'],
+    ['What if the client changes their mind after signing?', 'Paste their new message on Change log: BriefReady says whether it is inside the signed scope or extra work, estimates the extra hours, and records it in a tamper-proof hours log as approved or pending. Changes the client asks for on their own page arrive with an hours estimate and wait for you to accept or decline. The signed brief keeps its fingerprint, so anyone can check nothing was edited afterwards.'],
+    ['Can the client reply by voice?', 'Yes. On their page, under any question, the client can record a voice note. It is written out in their language and placed in the answer box, so they only check it and press Send; you see the transcript next to the audio.'],
+    ['What is the marketplace?', 'Clients post a project and BriefReady checks it before it goes live — clarity score, vague words highlighted, what is missing and the questions to ask. Freelancers apply with a proposal and their questions; the accepted one lands in the freelancer\'s command centre as a brief. Clients can also find a freelancer by skill or city, with each person\'s real BriefReady record.'],
+    ['Can my team use it together?', 'Yes. Create a team from the account menu and invite people as editors or viewers. Team briefs appear in everyone\'s sidebar, viewers cannot change them, and an activity log shows who did what.'],
+    ['Does it work on a phone or offline?', 'Yes. Every page works on a phone, and BriefReady can be installed like an app from the browser menu. The rules engine runs in the browser, so checking a request works offline; client links, payments and AI need the internet.'],
+    ['How do you know it works?', 'A built-in benchmark of 148 real-style client messages in 11 languages runs live on the System status page — it measures vague words caught, missing details caught and contradictions caught, with zero false alarms on contradictions. 40 automated checks cover the server, the client link, payments, teams and the marketplace.'],
+    ['Is it free?', 'Using the demo and the app is free. Your clients never need an account. Online payments go through Razorpay\'s normal fees once real (live) keys are used.'],
     ['Who built it?', 'Team Table For Two — Aaradhya Jain and Aaditya Kore — for the BriefReady problem statement.']
   ];
   const fl = document.getElementById('faqList'); FAQ.forEach(([q, a]) => fl.appendChild(el('details', null, el('summary', { text: q }), el('p', { text: a }))));
@@ -191,9 +201,13 @@
           const d = Math.hypot(x - mx, y - my); if (d < 90 && d > 0) { x += (x - mx) / d * (90 - d) * .4; y += (y - my) / d * (90 - d) * .4; }
           g.font = '500 ' + (w.st === 'noise' ? 12 : 14) + 'px Space Grotesk, sans-serif'; const tw = TX.str(w.txt); w.lab = tw.length > 26 ? tw.slice(0, 25) + '…' : tw; w.tw = g.measureText(w.lab).width;
           w.px = x; w.py = y; w.md = d; });
-        for (let it = 0; it < 6; it++) for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j];
-          const ox = (a.tw + b.tw) / 2 + 12 - Math.abs(a.px - b.px), oy = 21 - Math.abs(a.py - b.py);
-          if (ox > 0 && oy > 0) { const s2 = (a.py <= b.py ? -1 : 1) * oy / 2; a.py += s2; b.py -= s2; } }
+        const yTop = 16, yBot = H * .6 - 8;
+        for (let it = 0; it < 10; it++) { for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const a = live[i], b = live[j];
+            const ox = (a.tw + b.tw) / 2 + 12 - Math.abs(a.px - b.px), oy = 21 - Math.abs(a.py - b.py);
+            if (ox > 0 && oy > 0) { const s2 = (a.py <= b.py ? -1 : 1) * oy / 2; a.py += s2; b.py -= s2;
+              // when the panel has no more height to give, slide the pair sideways instead
+              if (Math.min(a.py, b.py) < yTop || Math.max(a.py, b.py) > yBot) { const sx = (a.px <= b.px ? -1 : 1) * Math.min(ox, 40) / 2; a.px += sx; b.px -= sx; } } }
+          live.forEach(w => { w.py = Math.max(yTop, Math.min(yBot, w.py)); }); }
         live.forEach(w => { const x = Math.max(w.tw / 2 + 8, Math.min(W - w.tw / 2 - 8, w.px)), y = Math.max(16, Math.min(H * .6 - 8, w.py));
           w.ox = w.ox == null ? x : w.ox + (x - w.ox) * Math.min(1, dt * 10); w.oy = w.oy == null ? y : w.oy + (y - w.oy) * Math.min(1, dt * 10);
           w.x = w.ox; w.y = w.oy; if (w.md < 34) strike(w); });

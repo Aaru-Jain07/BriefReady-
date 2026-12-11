@@ -21,9 +21,10 @@
   const newBrief = (text) => ({ id: uid(), title: 'Untitled brief', client: { name: '', place: 'Mumbai' }, original: text || '', answers: '', edits: {}, checks: {}, versions: [], ledger: [], signed: null, quote: null, tone: 'friendly', updated: Date.now() });
 
   // ---------------- storage: server or this browser ----------------
+  const SEEDED = new WeakSet();
   const DB = {
     async list() { if (acct) { try { return (await api('briefs')).briefs; } catch (e) {} } return store.get('briefs_' + sess.email, []); },
-    async save(b) { b.updated = Date.now();
+    async save(b) { if (!SEEDED.has(b)) b.updated = Date.now();   // demo projects keep their set order
       if (b._owner) { if (teamRole === 'viewer') return; try { await api('team/briefs/' + b._owner + '/' + b.id, b, 'PUT'); } catch (e) { toast('Could not save the team brief: ' + e.message, 'warn'); } return; }   // a teammate's brief goes back to its owner
       if (acct) { try { await api('briefs/' + b.id, b, 'PUT'); return; } catch (e) { toast('Server save failed — kept on this device', 'warn'); } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
     async del(id) { if (acct) { try { await api('briefs/' + id, null, 'DELETE'); return; } catch (e) {} } store.set('briefs_' + sess.email, store.get('briefs_' + sess.email, []).filter(x => x.id !== id)); }
@@ -61,7 +62,7 @@
 
   // ---------------- sound + notifications ----------------
   const sb = $('sndBtn'); const syncS = () => { sb.setAttribute('aria-pressed', FX.soundOn()); sb.style.opacity = FX.soundOn() ? 1 : .45; }; sb.addEventListener('click', () => { FX.setSound(!FX.soundOn()); syncS(); }); syncS();
-  const recent = new Map(); let quietBoot = true;   // events from loading the workspace (demo set-up, old alerts) go to the bell quietly, no pop-ups
+  const recent = new Map(); let quietBoot = true, seedBusy = false;   // events from loading the workspace (demo set-up, old alerts) go to the bell quietly, no pop-ups
   function notify(title, body, kind) { const key = title + '|' + String(body).slice(0, 40); if (Date.now() - (recent.get(key) || 0) < 6000) return; recent.set(key, Date.now()); notes.unshift({ at: new Date(), title, body }); $('bellN').textContent = notes.length; $('bellN').classList.remove('hidden'); tlog.appendChild(el('div', { class: 'alert' }, el('b', { text: title + ' · ' }), body)); tlog.scrollTop = tlog.scrollHeight; if (quietBoot) return; toast(title + ' — ' + body, kind || 'ok'); pulse(6); SFX.chord([0, 2, 4]); }
   document.addEventListener('br:toastmore', () => $('bellBtn').click());
   $('bellBtn').addEventListener('click', () => {
@@ -1052,7 +1053,7 @@
     // five complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
     const have = new Set((existing || []).map(b => b.id)), key = 'demos_v3_' + sess.email, key4 = 'demos_v4_' + sess.email, key5 = 'demos_v5_' + sess.email;
     const had3 = store.get(key, false), had4 = store.get(key4, false), had5 = store.get(key5, false); if (had3 && had4 && had5) return []; store.set(key, true); store.set(key4, true); store.set(key5, true);   // once per account in this browser: a demo you delete stays deleted
-    const keepCur = cur, keepRes = res, out = [], t0 = Date.now();
+    const keepCur = cur, keepRes = res, out = [], t0 = Date.now(), later = [];   // client links for Demo 4 and 5 are staged after the console is already on screen
     // each round of client replies becomes a numbered version with what the client wrote, so v1 vs v2 vs v3 can be compared
     const demoVersions = (d, k) => { cur.answers = ''; res = E.analyze(cur.original); const day = 864e5, start = t0 - day * (6 - k);
       cur.versions = [{ at: start, clarity: res.scores.clarity, changes: [], label: 'first analysis', snap: snap(res), ans: '', said: '' }];
@@ -1076,14 +1077,15 @@
       if (d.qlang) cur.qlang = d.qlang;
       if (d.delivered) { res.checklist.filter(c => !c.tbc).forEach(c => { cur.checks[c.text] = true; }); cur.allDone = t0 - 864e5; cur.deliveredAt = t0 - 864e5; cur.stage = 'delivered'; }
       // a ready-made client workspace link, with the client's side already used: opened, one answer, a line-by-line review and a change request
-      if (d.client2 && acct) { try { const qs = res.questions.slice(0, 8).map(q => (d.qlang && q.loc && q.loc[d.qlang]) || q.q);
-        const pt = (await api('portal', { briefId: cur.id, title: clientTitle(), client: cur.client.name, questions: qs, lang: d.qlang || 'en', lines: portalLines(), pay: portalPay() })).token; const P = 'api/portal/' + pt, post2 = (u, b) => fetch(P + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
-        await fetch(P); const ans = d.client2.answers.map(([i, a]) => ({ q: qs[i], a })).filter(x => x.q); if (ans.length) await post2('/answers', { answers: ans });
-        await post2('/review', { reviews: d.client2.reviews }); for (const c of d.client2.changes) await post2('/change', { text: c }); for (const mm of d.client2.msgs || []) await post2('/msg', { text: mm });
-        cur.portal = { token: pt, at: t0 }; } catch (e) { console.warn('demo client link', e); } }
-      if (d.delivered && acct) { try { const pt = (await api('portal', { briefId: cur.id, title: clientTitle(), client: cur.client.name, questions: [], lang: 'en', lines: portalLines(), pay: portalPay() })).token; cur.portal = { token: pt, at: t0 };
-        await api('portal/' + pt + '/stage', { stage: 'delivered' }); for (const it of (portalPay() || { items: [] }).items) await api('portal/' + pt + '/payconfirm', { label: it.label, ok: true }); } catch (e) { console.warn('demo delivered link', e); } }
-      cur.updated = t0 - (k + 1) * 60e3; out.push(cur); await DB.save(cur);
+      if (d.client2 && acct) { const b = cur, qs = res.questions.slice(0, 8).map(q => (d.qlang && q.loc && q.loc[d.qlang]) || q.q), spec = { briefId: b.id, title: clientTitle(), client: b.client.name, questions: qs, lang: d.qlang || 'en', lines: portalLines(), pay: portalPay() };
+        later.push(async () => { const pt = (await api('portal', spec)).token; const P = 'api/portal/' + pt, post2 = (u, x) => fetch(P + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x) });
+          await fetch(P); const ans = d.client2.answers.map(([i, a]) => ({ q: qs[i], a })).filter(x => x.q); if (ans.length) await post2('/answers', { answers: ans });
+          await post2('/review', { reviews: d.client2.reviews }); for (const c of d.client2.changes) await post2('/change', { text: c }); for (const mm of d.client2.msgs || []) await post2('/msg', { text: mm });
+          b.portal = { token: pt, at: t0 }; return b; }); }
+      if (d.delivered && acct) { const b = cur, spec = { briefId: b.id, title: clientTitle(), client: b.client.name, questions: [], lang: 'en', lines: portalLines(), pay: portalPay() };
+        later.push(async () => { const pt = (await api('portal', spec)).token; b.portal = { token: pt, at: t0 };
+          await api('portal/' + pt + '/stage', { stage: 'delivered' }); for (const it of (spec.pay || { items: [] }).items) await api('portal/' + pt + '/payconfirm', { label: it.label, ok: true }); return b; }); }
+      cur.updated = t0 - (k + 1) * 60e3; out.push(cur); SEEDED.add(cur);
     };
     const DEMOS = [
       { title: 'Demo 1 · Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
@@ -1109,7 +1111,11 @@
         proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'chaikona@okhdfcbank', name: 'Table For Two Studio' },
         changes: [['Instagram feed on the Gallery page (approved by Rahul)', 3, true]] }
     ];
-    for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // saved last = newest, so Demo 1 lists first
+    for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // Demo 1 has the newest time, so it lists first
+    // one write for all five demos (falls back to one-by-one on an older server), then the two client links in the background
+    if (acct && out.length) { try { await api('briefs/bulk', { briefs: out }, 'PUT'); } catch (e) { await Promise.all(out.map(b => DB.save(b))); } } else await Promise.all(out.map(b => DB.save(b)));
+    out.forEach(b => SEEDED.delete(b));
+    if (later.length) (async () => { seedBusy = true; for (const job of later) { try { const b = await job(); SEEDED.add(b); await DB.save(b); SEEDED.delete(b); if (cur === b) render(); } catch (e) { console.warn('demo client link', e); } } seedBusy = false; setTimeout(() => { quietBoot = false; }, 3000); })();
     out.reverse();
     cur = keepCur; res = keepRes; return out;
   }
@@ -1119,19 +1125,22 @@
   (async () => {
     sys('ok', '  OK  ', 'ready · checks ' + E.SLOTS.length + ' project decisions and ' + E.VAGUE.reduce((a, v) => a + v.terms.length, 0) + ' vague words');
     sys('ok', '  OK  ', 'safety check on: nothing enters the brief without the client\'s exact words');
-    online = await ping();
-    if (online) { try { cfg = await api('config'); } catch (e) {} if (!GUEST) try { await api('auth/me'); acct = sess.mode === 'server'; } catch (e) { if (e.status === 401 && sess.mode === 'server') { store.set('session', null); location.replace('signin.html'); return; } } }
+    // one round trip: config (doubles as the "is the server up" check), the session and the brief list all at once
+    const wantAcct = !GUEST && sess.mode === 'server';
+    const [c1, me, srvBriefs] = await Promise.all([api('config').catch(() => null), wantAcct ? api('auth/me').then(() => true, e => e) : Promise.resolve(null), wantAcct ? api('briefs').then(j => j.briefs, () => null) : Promise.resolve(null)]);
+    online = !!c1 || await ping();
+    if (online) { if (c1) cfg = c1; if (me === true) acct = sess.mode === 'server'; else if (me && me.status === 401 && sess.mode === 'server') { store.set('session', null); location.replace('signin.html'); return; } }
     $('liveDot').textContent = online ? '● live' : '● offline'; $('liveDot').classList.toggle('on', online);
     sys(acct ? 'info' : 'na', acct ? ' INFO ' : ' N/A  ', acct ? 'server online · briefs stored in your account' : GUEST ? 'guest mode · briefs stay in this browser (sign in to sync)' : 'no server · briefs stay in this browser');
     sys(online && cfg.llm ? 'ok' : 'na', online && cfg.llm ? '  OK  ' : ' N/A  ', online && cfg.llm ? 'AI suggestions on (' + cfg.llm + '), each one checked against the request' : 'AI suggestions off: the rules engine does the review');
     sys(online ? 'ok' : 'na', online ? '  OK  ' : ' N/A  ', online ? 'live data on: exchange rates · public holidays · city search' : 'live data unavailable offline (built-in India holidays used)');
     sys(cfg.push ? 'ok' : 'na', cfg.push ? '  OK  ' : ' N/A  ', 'alerts: in-app' + (acct ? ' + live updates' : '') + (cfg.push ? ' + web push' : '') + (cfg.email ? ' + email' : '') + (cfg.webhook ? ' + signed webhook' : ''));
     $('storeNote').textContent = acct ? 'Stored on the server under ' + sess.email : GUEST ? 'Guest mode: briefs are saved in this browser. Sign in to keep them across devices.' : 'Stored in this browser only. Run the server to sync across devices.';
-    if (acct) { try { const pl = await api('places'); live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); } catch (e) {}
+    if (acct) { api('places').then(pl => { live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); }).catch(() => {});   // not needed to show the console: loads in the background
       try { const es = new EventSource('api/events?token=' + encodeURIComponent(sess.token)); es.onmessage = ev => { try { const d = JSON.parse(ev.data); if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) { pullPortal(true); const sb = document.querySelector('.pstat'); if (sb) portalStatus(sb); } } catch (x) {} }; } catch (e) {} }
-    briefs = await DB.list();
+    briefs = acct && srvBriefs ? srvBriefs : await DB.list();
     try { const added = await seedDemos(briefs); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
-    briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0)); setTimeout(() => { quietBoot = false; }, 6000);
+    briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0)); setTimeout(() => { if (!seedBusy) quietBoot = false; }, 6000);
     { // never show the same brief twice: same id, or the same title with the same request (keep the newest, delete the rest)
       const seenK = new Set(), seenId = new Set(), dup = [];
       briefs = briefs.filter(b => { const k = (b.title || '') + '\u0000' + (b.original || '').trim(); const empty = !(b.original || '').trim();

@@ -312,7 +312,7 @@ async function api(req, res, url) {
     if (limited('selftest' + ip, 8, 600e3)) return send(res, 429, { error: 'Too many checks — try again in a few minutes.' });
     const ai = await Promise.all(activeProviders().map(async pv => { const t = Date.now(); try { const o = await pv.call(env(pv.key), 'Reply with the single word OK.', 'Say OK', false); return { id: pv.id, ok: /ok/i.test(o || ''), ms: Date.now() - t }; } catch (e) { return { id: pv.id, ok: false, ms: Date.now() - t, error: String(e.message || e).replace(/(AIza|AQ\.|gsk_|sk-)[\w.-]+/g, '[key]').slice(0, 200) }; } }));
     let rzpCheck = null; if (rzpOn()) { const t = Date.now(); try { await rzp('orders?count=1'); rzpCheck = { ok: true, ms: Date.now() - t }; } catch (e) { rzpCheck = { ok: false, error: String(e.message || e).slice(0, 160) }; } }
-    const out = { ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), razorpayKeysAccepted: rzpCheck, payments: rzpOn(), paymentsMode: rzpOn() ? (env('RAZORPAY_KEY_ID').startsWith('rzp_test') ? 'test' : 'live') : null };
+    const out = { storeKB: Math.round(JSON.stringify(db).length / 1024), ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), razorpayKeysAccepted: rzpCheck, payments: rzpOn(), paymentsMode: rzpOn() ? (env('RAZORPAY_KEY_ID').startsWith('rzp_test') ? 'test' : 'live') : null };
     if (url.searchParams.get('mail') === '1') { if (!user) out.mail = 'sign in to send a test email to yourself'; else if (!smtpConfigured()) out.mail = 'email not configured';
       else { try { await sendMail(user.email, 'BriefReady test email', 'This is a test from BriefReady. If you can read this, email sending works.'); out.mail = 'sent to ' + user.email.replace(/^(.).*(@.*)$/, '$1…$2'); } catch (e) { out.mail = 'failed: ' + String(e.message || e).slice(0, 200); } } }
     return send(res, 200, out);
@@ -328,8 +328,8 @@ async function api(req, res, url) {
   // so one judge's edits never show up for the next. Copies older than 3 days are cleaned up.
   if (p === 'auth/demo' && m === 'POST') {
     if (limited('demo' + ip, 100, 3600e3)) return send(res, 429, { error: 'Too many demo accounts from this network. Try again later.' });
-    const cut = Date.now() - 3 * 864e5;
-    for (const [id, u] of Object.entries(db.users)) if (u.demoCopy && u.created < cut) { delete db.users[id]; delete db.byEmail[u.email]; delete db.briefs[id]; for (const k of Object.keys(db.sessions)) if (db.sessions[k].uid === id) delete db.sessions[k]; }
+    const cut = Date.now() - 12 * 3600e3;   // demo copies live 12 hours; their client links go with them, which keeps the shared record small and every request fast
+    for (const [id, u] of Object.entries(db.users)) if (u.demoCopy && u.created < cut) { delete db.users[id]; delete db.byEmail[u.email]; delete db.briefs[id]; delete db.places[id]; for (const k of Object.keys(db.sessions)) if (db.sessions[k].uid === id) delete db.sessions[k]; for (const [t, P] of Object.entries(db.portals)) if (P.uid === id) { delete db.portals[t]; for (const [o, tk] of Object.entries(db.rzp || {})) if (tk === t) delete db.rzp[o]; } }
     const u = createUser('Demo Judge', 'demo-' + crypto.randomBytes(4).toString('hex') + '@briefready.app', { demo: true, demoCopy: true }); db.briefs[u.id] = {}; save();
     return send(res, 200, { token: newSession(u), user: pub(u) });
   }
@@ -363,6 +363,10 @@ async function api(req, res, url) {
     for (const b of all) { const k = (b.title || '') + '\u0000' + (b.original || '').trim(); if (!(b.original || '').trim() || !keep[k]) keep[k] = b; else { delete mine[b.id]; dirty = true; } }   // duplicates of the same brief are removed for good
     if (dirty) save();
     return send(res, 200, { briefs: Object.values(mine).sort((a, b) => b.updated - a.updated) }); }
+  // several briefs in one request (the demo workspace is created with one write instead of five)
+  if (p === 'briefs/bulk' && m === 'PUT') { if (!need()) return; const b = await body(req); const list = (Array.isArray(b.briefs) ? b.briefs : []).slice(0, 12); const mine = db.briefs[user.id] = db.briefs[user.id] || {};
+    for (const x of list) { if (!x || !/^[\w-]{4,40}$/.test(String(x.id || ''))) continue; const had = mine[x.id]; x.updated = x.updated || Date.now(); mine[x.id] = x; teamLog(user, had ? 'edited' : 'created', user.id, x); }
+    save(); return send(res, 200, { ok: true, saved: list.length }); }
   const bm = p.match(/^briefs\/([\w-]{4,40})$/);
   if (bm && m === 'PUT') { if (!need()) return; const b = await body(req); b.id = bm[1]; b.updated = Date.now(); const had = (db.briefs[user.id] || {})[b.id]; (db.briefs[user.id] = db.briefs[user.id] || {})[b.id] = b; teamLog(user, had ? 'edited' : 'created', user.id, b); save(); return send(res, 200, { ok: true }); }
   if (bm && m === 'DELETE') { if (!need()) return; delete (db.briefs[user.id] || {})[bm[1]]; save(); return send(res, 200, { ok: true }); }
@@ -634,7 +638,9 @@ seedDemo();
 async function vercel(req, res) {
   const u = new URL(req.url, 'http://x'), r = u.searchParams.get('__route');
   if (r !== null) { u.searchParams.delete('__route'); const qs = u.searchParams.toString(); req.url = r + (qs ? '?' + qs : ''); }
-  await loadShared(); seedDemo();
+  // health, config and the key check don't need the newest data: a warm instance answers them without downloading the shared record
+  const light = /^\/?(?:api\/)?(?:health|config|selftest)(?:\?|$)/.test(req.url.replace(/^\/+/, '')) && kvOk;
+  if (!light) { await loadShared(); seedDemo(); }
   if (db.vapid && db.vapid.pub) vapid = db.vapid; else { db.vapid = vapid; dirty = true; }
   const end = res.end.bind(res); let ended = false;
   res.end = function (...args) { if (ended) return res; ended = true; drainOutbox().catch(() => {}).then(flushShared).finally(() => end(...args)); return res; };

@@ -429,3 +429,8 @@ body.scrolled .nav{background:#0f0e0ceb;box-shadow:0 1px 0 var(--line2),0 8px 24
 }
 @media(min-width:901px) and (max-width:1180px){.tour .hero-copy{max-width:53vw}.scrollcue{display:none}}
 @media(max-height:760px) and (min-width:901px){.tour .hero-copy{bottom:74px}.scrollcue{display:none}}
+@media(min-width:1000px){.faq{display:grid;grid-template-columns:1fr 1fr;column-gap:44px;align-items:start}.faq p{max-width:none}}
+/* word sorter a touch shorter (top and bottom trimmed evenly, same centre); headline block a touch higher */
+@media(min-width:1181px){.tour .stormwrap{top:calc(15vh + min(28px,3.5vh));height:calc(min(540px,38vw,70vh) - 2 * min(28px,3.5vh))}}
+@media(min-width:901px){.tour .hero-copy{bottom:max(6.5vh,42px)}}
+@media(max-height:760px) and (min-width:901px){.tour .hero-copy{bottom:84px}}
