@@ -405,12 +405,14 @@ Clients post a project; BriefReady shows what is missing before it goes live, so
 
 **How to use it**
 
-1. Open the Marketplace (account menu, command palette, or the link in the landing footer).
-2. Post a project: write it like a WhatsApp message. The brief check beside the form shows the clarity score and the questions freelancers will ask, live, before you post.
-3. Browse: every card shows clarity, budget, deadline, skills and how many details are still missing. Open one to see the request with stated words in green and vague words in amber.
-4. Apply with a proposal, your price and time; the questions BriefReady suggests are ticked for you.
-5. The client shortlists, asks for changes, accepts or declines. Each application has a private chat (updates every 5 seconds).
-6. Accept turns the project into a brief in the freelancer's command centre, ready for questions, quote and sign-off.
+1. Find a freelancer (tab 2): search public profiles by name, skill or city, or tap a skill; every card shows what the person has really done on BriefReady — briefs signed, average clarity, member since. "Post a project for them" starts a post with their skills filled in.
+2. Posts can carry up to 6 attachments (photos, PDFs, text; 1 MB each) — a menu, a logo, an old site screenshot. Anyone signed in can open them on an open post; only the poster can add or remove them.
+3. Open the Marketplace (account menu, command palette, or the link in the landing footer).
+4. Post a project: write it like a WhatsApp message. The brief check beside the form shows the clarity score and the questions freelancers will ask, live, before you post.
+5. Browse: every card shows clarity, budget, deadline, skills and how many details are still missing. Open one to see the request with stated words in green and vague words in amber.
+6. Apply with a proposal, your price and time; the questions BriefReady suggests are ticked for you.
+7. The client shortlists, asks for changes, accepts or declines. Each application has a private chat (updates every 5 seconds).
+8. Accept turns the project into a brief in the freelancer's command centre, ready for questions, quote and sign-off.
 
 **How it works**
 

@@ -269,7 +269,15 @@ function seedMarket() {
     ['sample-m3', 'Logo and Instagram kit for a café', 'Rahul', 'Need a logo and a set of 12 Instagram post templates for our new café Chai Kona in Pune. Brown and cream colours. Budget Rs 12,000. Final approval by Rahul. Two rounds of changes.', 'Rs 12,000', '', 'Logo & branding', ['branding', 'Canva', 'Instagram']]];
   let added = 0; POSTS.forEach(([id, title, who, request, budget, deadline, type, skills], k) => { if (M.listings[id]) return; const r = E.analyze(request);
     M.listings[id] = { id, uid, byName: who + ' · sample', title, request, budget, deadline, type, skills, clarity: r.scores.clarity, missing: E.SLOTS.filter(x => r.slotStatus[x.id] === 'missing').map(x => x.label).slice(0, 8), questions: r.questions.slice(0, 5).map(q => q.q), status: 'open', created: Date.now() - (k + 1) * 3600e3, sample: true }; added++; });
-  if (added) save();
+  // three sample freelancers so "Find a freelancer" never opens empty (marked as samples on screen)
+  const PEOPLE = [
+    ['sample-f1@briefready.app', 'Meera Iyer', 'meera-designs', 'Brand & web designer for cafés and small shops', 'Designer', ['logo', 'branding', 'web design', 'Figma', 'Instagram'], 'Available from next week', 'Pune', 'Rs 900 / hour', 'I design calm, readable brands and websites for food and retail businesses. Every project starts with a signed brief.', { briefs: 41, signed: 33, avgClarity: 88, since: Date.now() - 400 * 864e5, clientsSigned: 29 }],
+    ['sample-f2@briefready.app', 'Arjun Mehta', 'arjun-builds', 'Full-stack developer · booking & payments', 'Developer', ['React', 'Node', 'UPI', 'Razorpay', 'booking systems'], 'Booked till 20 Dec', 'Bengaluru', 'Rs 1,400 / hour', 'Booking systems, payment flows and dashboards for clinics, studios and gyms. Hindi and English.', { briefs: 27, signed: 24, avgClarity: 91, since: Date.now() - 300 * 864e5, clientsSigned: 21 }],
+    ['sample-f3@briefready.app', 'Kavya Reddy', 'kavya-apps', 'Mobile apps in Flutter · Telugu, Hindi, English', 'Mobile developer', ['Flutter', 'Android', 'iOS', 'WhatsApp API', 'Firebase'], 'Available now', 'Hyderabad', 'Rs 1,100 / hour', 'Android and iPhone apps for local businesses, with WhatsApp reminders and simple admin panels.', { briefs: 19, signed: 15, avgClarity: 84, since: Date.now() - 210 * 864e5, clientsSigned: 13 }]];
+  let pf = 0; for (const [em2, name, slug, headline, role, skills, availability, location, rate, bio, st] of PEOPLE) { let id2 = db.byEmail[em2];
+    if (!id2) { const salt2 = crypto.randomBytes(16).toString('hex'); id2 = createUser(name, em2, { salt: salt2, hash: hashPw(crypto.randomBytes(24).toString('hex'), salt2), demo: true }).id; }
+    if (!db.profiles[id2]) { db.profiles[id2] = { public: true, slug, headline, role, skills, availability, location, bio, rate, links: {}, portfolio: [], updated: Date.now(), sample: true, sampleStats: st }; pf++; } }
+  if (added || pf) save();
 }
 function seedDemo() {
   try { seedMarket(); } catch (e) { console.warn('sample market posts', e.message); }
@@ -413,9 +421,18 @@ async function api(req, res, url) {
       db.profiles[user.id] = { public: !!b.public, slug, headline: t(b.headline, 120), role: t(b.role, 60), skills: (Array.isArray(b.skills) ? b.skills : String(b.skills || '').split(',')).map(x => t(x, 30)).filter(Boolean).slice(0, 20), availability: t(b.availability, 40), location: t(b.location, 60), bio: t(b.bio, 800), rate: t(b.rate, 40),
         links: { linkedin: url((b.links || {}).linkedin), github: url((b.links || {}).github), instagram: url((b.links || {}).instagram), site: url((b.links || {}).site) }, portfolio: (b.portfolio || []).map(url).filter(Boolean).slice(0, 12), updated: Date.now() };
       save(); return send(res, 200, { profile: db.profiles[user.id] }); } }
+  // "Find a freelancer": public profiles only, searchable by name, skill, role or city; real BriefReady numbers on every card
+  if (p === 'freelancers' && m === 'GET') { if (limited('fl' + ip, 120, 600e3)) return send(res, 429, { error: 'Too many searches' });
+    const q = String(url.searchParams.get('q') || '').toLowerCase().trim().slice(0, 60), sk = String(url.searchParams.get('skill') || '').toLowerCase().trim().slice(0, 40);
+    const list = Object.entries(db.profiles).filter(([, P]) => P.public && P.slug).map(([id, P]) => { const u = db.users[id]; const st = P.sampleStats || profStats(id);
+      return { name: u ? u.name : '', slug: P.slug, headline: P.headline, role: P.role, skills: P.skills || [], availability: P.availability, location: P.location, rate: P.rate || '', sample: !!P.sample, stats: { signed: st.signed || 0, briefs: st.briefs || 0, avgClarity: st.avgClarity || null, since: st.since || null } }; })
+      .filter(x => (!q || [x.name, x.headline, x.role, x.location, x.skills.join(' ')].join(' ').toLowerCase().includes(q)) && (!sk || x.skills.some(s => s.toLowerCase().includes(sk))))
+      .sort((a, b) => (a.sample - b.sample) || (b.stats.signed - a.stats.signed) || ((b.stats.avgClarity || 0) - (a.stats.avgClarity || 0)));
+    const skills = {}; Object.values(db.profiles).filter(P => P.public).forEach(P => (P.skills || []).forEach(s => { const k = s.toLowerCase(); skills[k] = (skills[k] || 0) + 1; }));
+    return send(res, 200, { freelancers: list.slice(0, 60), skills: Object.entries(skills).sort((a, b) => b[1] - a[1]).slice(0, 14).map(x => x[0]) }); }
   const prm = p.match(/^profile\/u\/([a-z0-9-]{3,30})$/);
   if (prm) { const e = Object.entries(db.profiles).find(([, P]) => P.slug === prm[1] && P.public); if (!e) return send(res, 404, { error: 'This profile is private or does not exist.' });
-    const u = db.users[e[0]]; return send(res, 200, { profile: Object.assign({}, e[1], { name: u ? u.name : '' }), stats: profStats(e[0]) }); }
+    const u = db.users[e[0]]; return send(res, 200, { profile: Object.assign({}, e[1], { name: u ? u.name : '' }), stats: e[1].sampleStats || profStats(e[0]) }); }
 
   // ================= team: one workspace, three roles (owner · editor · viewer), invite links, shared briefs, activity =================
   if (p.startsWith('team')) { if (!need()) return; const T = user.team && db.teams[user.team], role = T && T.members[user.id] && T.members[user.id].role;
@@ -449,7 +466,7 @@ async function api(req, res, url) {
   // ================= marketplace: clients post a project; BriefReady checks the post before it goes live =================
   if (p === 'market' || p.startsWith('market/')) {
     const M = db.market, nm = id => ((db.users[id] || {}).name || 'Member').split(' ')[0];
-    const card = (L, mine) => ({ id: L.id, title: L.title, request: L.request, budget: L.budget, deadline: L.deadline, skills: L.skills, type: L.type, status: L.status, created: L.created, clarity: L.clarity, missing: L.missing, questions: L.questions, by: L.byName || nm(L.uid), sample: !!L.sample, mine: !!mine, apps: Object.values(M.apps).filter(A => A.lid === L.id).length });
+    const card = (L, mine) => ({ id: L.id, title: L.title, request: L.request, budget: L.budget, deadline: L.deadline, skills: L.skills, type: L.type, status: L.status, created: L.created, clarity: L.clarity, missing: L.missing, questions: L.questions, by: L.byName || nm(L.uid), sample: !!L.sample, files: (L.files || []).map(f => ({ id: f.id, name: f.name, type: f.type, size: f.size })), mine: !!mine, apps: Object.values(M.apps).filter(A => A.lid === L.id).length });
     if (p === 'market' && m === 'GET') { const q = String(url.searchParams.get('q') || '').toLowerCase().slice(0, 60);
       return send(res, 200, { listings: Object.values(M.listings).filter(L => L.status === 'open' || (user && L.uid === user.id)).filter(L => !q || (L.title + ' ' + L.request + ' ' + L.skills.join(' ')).toLowerCase().includes(q)).sort((a, b) => b.created - a.created).slice(0, 100).map(L => card(L, user && L.uid === user.id)) }); }
     { const pm0 = !user && m === 'GET' && p.match(/^market\/([a-z0-9-]{6,24})$/); if (pm0) { const L = M.listings[pm0[1]]; if (!L || L.status !== 'open') return send(res, 404, { error: 'Listing not found.' }); return send(res, 200, { listing: card(L, false), apps: [] }); } }   // anyone can read an open post; applying needs an account
@@ -465,6 +482,20 @@ async function api(req, res, url) {
           return { id: A.id, status: A.status, created: A.created, proposal: A.proposal, price: A.price, days: A.days, questions: A.questions, name: (db.users[A.uid] || {}).name || '—', mine: A.uid === user.id, profile: P && P.public ? { slug: P.slug, headline: P.headline, skills: P.skills } : null, history: A.history || [], unread: (A.msgs || []).filter(x => x.from !== user.id && x.at > ((own ? A.readO : A.readA) || 0)).length }; });
         return send(res, 200, { listing: card(L, own), apps }); }
       if (m === 'PUT') { if (!own) return send(res, 403, { error: 'Only the person who posted this can edit it.' }); const b = await body(req); if (b.status) L.status = b.status === 'closed' ? 'closed' : 'open'; else Object.assign(L, clean(b)); L.updated = Date.now(); save(); return send(res, 200, { listing: card(L, true) }); } }
+    // attachments on a post (photos, PDFs, text): the poster adds or removes them; any signed-in member can open them on an open post
+    const fpm = p.match(/^market\/([a-z0-9-]{6,24})\/files(?:\/([a-f0-9]{16}))?$/);
+    if (fpm) { const L = M.listings[fpm[1]]; if (!L) return send(res, 404, { error: 'Listing not found.' }); const own = L.uid === user.id; L.files = L.files || [];
+      if (m === 'POST' && !fpm[2]) { if (!own) return send(res, 403, { error: 'Only the person who posted this can add files.' }); if (limited('mkf' + user.id, 20, 600e3)) return send(res, 429, { error: 'Too many files — wait a few minutes' });
+        const b = await body(req), data = String(b.data || ''), type = String(b.type || '').toLowerCase().split(';')[0];
+        if (!/^(image\/(png|jpe?g|webp|gif)|application\/pdf|text\/plain)$/.test(type)) return send(res, 400, { error: 'Only photos, PDFs and text files' });
+        if (!data || data.length > 1400000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return send(res, 400, { error: 'File too large (max about 1 MB)' }); if (L.files.length >= 6) return send(res, 400, { error: 'Up to 6 files per post' });
+        const id = crypto.randomBytes(8).toString('hex'), f = { id, name: String(b.name || 'file').replace(/[<>]/g, '').slice(0, 80), type, size: Math.round(data.length * 3 / 4), at: Date.now() };
+        await putFile('mk' + id, data); L.files.push(f); save(); return send(res, 200, { file: { id, name: f.name, type, size: f.size } }); }
+      if (m === 'DELETE' && fpm[2]) { if (!own) return send(res, 403, { error: 'Only the person who posted this can remove files.' }); L.files = L.files.filter(f => f.id !== fpm[2]); save(); return send(res, 200, { ok: true }); }
+      if (m === 'GET' && fpm[2]) { if (L.status !== 'open' && !own && !Object.values(M.apps).some(A => A.lid === L.id && A.uid === user.id)) return send(res, 404, { error: 'Listing not found.' });
+        const f = L.files.find(x => x.id === fpm[2]); if (!f) return send(res, 404, { error: 'No such file' }); const b64 = await getFile('mk' + f.id); if (!b64) return send(res, 404, { error: 'This file has expired' });
+        res.writeHead(200, { 'content-type': f.type, 'cache-control': 'private, max-age=600', 'x-content-type-options': 'nosniff', 'content-disposition': (/^image\/|pdf$/.test(f.type) ? 'inline' : 'attachment') + '; filename="' + f.name.replace(/[^\w.\- ]/g, '_') + '"' }); return res.end(Buffer.from(b64, 'base64')); }
+      return send(res, 405, { error: 'Not allowed' }); }
     const am = p.match(/^market\/([a-z0-9-]{6,24})\/apply$/);
     if (am && m === 'POST') { const L = M.listings[am[1]]; if (!L || L.status !== 'open') return send(res, 404, { error: 'This project is not taking applications.' }); if (L.uid === user.id) return send(res, 400, { error: 'You cannot apply to your own project.' });
       if (Object.values(M.apps).some(A => A.lid === L.id && A.uid === user.id)) return send(res, 409, { error: 'You already applied to this project.' }); const b = await body(req); const prop = String(b.proposal || '').replace(/[<>]/g, '').trim().slice(0, 3000); if (prop.length < 20) return send(res, 400, { error: 'Write a short proposal (at least 20 characters).' });

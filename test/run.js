@@ -164,6 +164,19 @@ let pass = 0; const ok = (name, f) => Promise.resolve().then(f).then(() => { pas
     const acc = (await call('market/app/' + aid + '/status', { status: 'accepted' }, c)).j; assert.strictEqual(acc.status, 'accepted');
     assert.strictEqual((await call('market/app/' + aid + '/status', { status: 'declined' }, c)).status, 400);
     assert((await call('briefs', null, f)).j.briefs.some(b => b.id === acc.brief && /bakery/.test(b.original)));
+    // attachments: only the poster adds or removes; members can open; signed-out cannot; wrong types are refused
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    assert.strictEqual((await call('market/' + L.id + '/files', { name: 'x.png', type: 'image/png', data: png }, f)).status, 403);
+    assert.strictEqual((await call('market/' + L.id + '/files', { name: 'x.exe', type: 'application/x-msdownload', data: png }, c)).status, 400);
+    const fid = (await call('market/' + L.id + '/files', { name: 'menu.png', type: 'image/png', data: png }, c)).j.file.id; assert(/^[a-f0-9]{16}$/.test(fid));
+    assert.strictEqual((await call('market/' + L.id)).j.listing.files[0].name, 'menu.png');
+    const got = await fetch(base + '/api/market/' + L.id + '/files/' + fid, { headers: { authorization: 'Bearer ' + f } }); assert.strictEqual(got.status, 200); assert.strictEqual(got.headers.get('content-type'), 'image/png');
+    assert.strictEqual((await fetch(base + '/api/market/' + L.id + '/files/' + fid)).status, 401);
+    assert.strictEqual((await call('market/' + L.id + '/files/' + fid, null, f, 'DELETE')).status, 403);
+    assert.strictEqual((await call('market/' + L.id + '/files/' + fid, null, c, 'DELETE')).status, 200); assert.strictEqual((await call('market/' + L.id)).j.listing.files.length, 0);
+    // find a freelancer: public profiles only, sample profiles present, skill filter works
+    const fl = (await call('freelancers')).j; assert(fl.freelancers.length >= 3 && fl.freelancers.every(x => x.slug && x.stats)); assert((await call('freelancers?skill=flutter')).j.freelancers.every(x => x.skills.some(s => /flutter/i.test(s))));
+    assert.strictEqual((await call('profile/u/kavya-apps')).j.stats.signed, 15);
     await call('market/' + L.id, { status: 'closed' }, c, 'PUT'); assert(!(await call('market')).j.listings.some(l => l.id === L.id));
   });
   await ok('legal pages are served', async () => { for (const f of ['terms', 'privacy', 'refund']) { const r = await fetch(base + '/' + f + '.html'); assert.strictEqual(r.status, 200); assert(/Last updated/.test(await r.text())); } });
