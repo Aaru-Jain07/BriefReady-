@@ -197,15 +197,15 @@ async function groqModels(k) {
     ids.sort((a, b) => score(a) - score(b)); gqCache = { t: Date.now(), list: ids.length ? ids.slice(0, 4) : fallback }; return gqCache.list; } catch (e) { return fallback; }
 }
 const PROV = [
-  { id: 'gemini', key: 'GEMINI_API_KEY', call: async (k, sys, user, json) => { let last;
+  { id: 'gemini', key: 'GEMINI_API_KEY', call: async (k, sys, user, json) => { let last; const tried = [];
     // newest model first; a retired model (404) falls through to the next one. The key goes in a header (works for AIza… and the newer AQ.… keys)
     for (const model of (env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : (await geminiModels(k)).slice(0, 3))) {   // at most three tries, then the gateway hands over to Groq
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0, responseMimeType: json ? 'application/json' : 'text/plain' } }), signal: AbortSignal.timeout(8000) }).catch(e => ({ status: 504, timedOut: true, e }));   // a slow model is skipped after 8 s
-      if (r.timedOut) { last = new Error('gemini ' + model + ' too slow (8 s)'); last.status = 504; continue; }
-      if (r.status === 404 || r.status === 503 || r.status === 429) { last = new Error('gemini ' + model + (r.status === 404 ? ' not found' : r.status === 429 ? ' over its free limit (429)' : ' busy (503)')); last.status = r.status; continue; }   // busy or retired: try the next model
+      if (r.timedOut) { last = new Error('gemini ' + model + ' too slow (8 s)'); last.status = 504; tried.push(model + ': slow'); continue; }
+      if (r.status === 404 || r.status === 503 || r.status === 429) { last = new Error('gemini ' + model + (r.status === 404 ? ' not found' : r.status === 429 ? ' over its free limit (429)' : ' busy (503)')); last.status = r.status; tried.push(model + ': ' + r.status); continue; }   // busy or retired: try the next model
       if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (x) {} const e = new Error('gemini ' + r.status + (msg ? ': ' + msg.slice(0, 160) : '')); e.status = r.status; e.retry = r.headers.get('retry-after'); throw e; }
       const j = await r.json(); return (((j.candidates || [])[0] || {}).content || { parts: [] }).parts.map(p => p.text).join(''); }
-    throw last; } },
+    if (last && tried.length > 1) last.message = 'gemini tried ' + tried.join(', '); throw last; } },
   { id: 'groq', key: 'GROQ_API_KEY', call: async (k, s, u, json) => { let last; for (const model of (env('GROQ_MODEL') ? [env('GROQ_MODEL')] : await groqModels(k))) { try { return await oaCompat('https://api.groq.com/openai/v1/chat/completions', k, model, s, u, json); } catch (e) { last = e; if (!(e.status === 404 || e.status === 400 || e.status === 503 || e.status === 429)) throw e; } } throw last; } },
   { id: 'openrouter', key: 'OPENROUTER_API_KEY', call: (k, s, u, json) => oaCompat('https://openrouter.ai/api/v1/chat/completions', k, env('OPENROUTER_MODEL') || 'meta-llama/llama-3.1-8b-instruct:free', s, u, json) }
 ];
