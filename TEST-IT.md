@@ -43,11 +43,11 @@ Write down: which test, what you pasted, what you expected, what you saw, and ta
 
 
 ## Test: client replies over several rounds (v1 vs v2 vs v3)
-1. Open **Demo 1 · Sweet Crumbs Bakery** in the left list, then the **History** card under **Questions**.
+1. Open **Sweet Crumbs Bakery** in the left list, then the **History** card under **Questions**.
 2. The timeline shows **v1 → v2 → v3** with the clarity score for each and the change (+/−).
 3. Click **v3**: the compare table shows only the decisions that changed, the old value struck through, the new value highlighted, and the client's own words under it. Tick **show unchanged** to see every decision.
 4. Signed in: in the **Client** tab, after the client answers, press **Send as round 2**. The client's page shows **Round 2** with the new questions and keeps their earlier answers.
-5. Press **B** for the pipeline board: **Demo 5 · Chai Kona café** is already in **Delivered**.
+5. Press **B** for the pipeline board: **Chai Kona café** is already in **Delivered**.
 
 ## Test: AI second opinion (live)
 1. Open any demo, stay on **Analyze request**, scroll to **AI second opinion** and press **Get a second opinion**.
@@ -55,7 +55,7 @@ Write down: which test, what you pasted, what you expected, what you saw, and ta
 3. Notes the server refused (quote not in the request, or a number the client never wrote) are listed under **Blocked by the firewall**.
 
 ## Test: getting paid (Razorpay test mode, no real money)
-1. **Demo 4 · Sharma Sweets** → **Client** tab → **Open as the client ↗** → step **5 · Payments**.
+1. **Sharma Sweets** → **Client** tab → **Open as the client ↗** → step **5 · Payments**.
 2. Press **Pay online** on a milestone → choose UPI → enter `success@razorpay` → pay. The milestone turns **Paid** and the freelancer gets a "Payment received" alert.
 3. **Show QR** shows a UPI code any UPI app can scan, with the amount filled in.
 

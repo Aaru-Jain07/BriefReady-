@@ -115,7 +115,7 @@ Catches a client saying two different things — two budgets, two deadlines, two
 
 **How to use it**
 
-1. Open Demo 4 (or the "two budgets" sample).
+1. Open the Sharma Sweets demo (or the "two budgets" sample).
 2. The card "The client said two different things" shows both quotes side by side, with the words around them.
 3. If you already know which is final, press "✓ This one is final". Otherwise the question goes first in the client message.
 4. Click any line to open its evidence: Source (the request, the client's answer, AI, or you), Rule, Evidence, and any contradiction.
@@ -134,7 +134,7 @@ Requests written in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, 
 
 **How to use it**
 
-1. Paste a message in one of these languages (or press the "हिन्दी" / "मराठी" sample, or open Demo 4).
+1. Paste a message in one of these languages (or press the "हिन्दी" / "मराठी" sample, or open the Sharma Sweets demo).
 2. A note says which language was detected. Quotes stay in the client's own script and digits.
 3. On Client questions, switch the message between English and the client's language.
 4. The client workspace link opens in that language too.
@@ -152,7 +152,7 @@ Give the client their own link, then follow everything they do from the Client q
 
 **How to use it**
 
-1. Open the ◎ Client tab (next to Client questions) and press "Create client workspace link". A red badge on the tab counts new answers, messages, change requests and payment claims (Demo 4 already has one).
+1. Open the ◎ Client tab (next to Client questions) and press "Create client workspace link". A red badge on the tab counts new answers, messages, change requests and payment claims (the Sharma Sweets demo already has one).
 2. Send it with "Copy link" or "Send on WhatsApp". Press "Open as the client ↗" to see their side.
 3. Watch the status: opened (how many times), answered, and the line-by-line review (agreed / questions / changes).
 4. "The client asked about these lines" lists their questions and change notes.
@@ -206,7 +206,7 @@ Every round of client replies becomes a numbered version, so you can see exactly
 3. The compare table lists only the decisions that changed: the old value struck through, the new value highlighted, and "Client wrote: …" with the exact words that changed it. Tick "show unchanged" to see all 14 decisions.
 4. Under the table, "What the client sent" shows the full reply for that version.
 5. With a client link: once the client answers, the Client tab offers "Send as round 2" with the questions that are still open. The client sees "Round 2" on the same link, and their earlier answers stay listed.
-6. Demo 1 and Demo 2 already have three versions to try.
+6. The Sweet Crumbs and Dr. Mehta demos already have three versions to try.
 
 **How it works**
 
@@ -475,7 +475,7 @@ One screen that shows where every project stands, from first message to delivere
 2. Seven columns: Draft, Questions to ask, Waiting on client, In review, Agreed, In progress, Delivered. Each card shows the client, the date and the clarity score.
 3. The line at the top counts what needs you: briefs waiting on the client, change requests to decide and payments to confirm.
 4. On Agreed and later cards: "Start work →", "Mark delivered →" or "← Reopen" — the client's page shows the new status too.
-5. Demo 5 (Chai Kona café) is already in Delivered: signed, every deliverable ticked and every payment received.
+5. The Chai Kona café demo is already in Delivered: signed, every deliverable ticked and every payment received.
 6. Click a card to open that brief. Esc closes the board.
 
 **How it works**
@@ -506,7 +506,7 @@ Ways to start without a real client message.
 
 1. Sample chips on the Analyze tab: vague, clear, app, hinglish, हिन्दी, मराठी, two budgets.
 2. "✦ Start from a template" in the sidebar creates a new brief from a typical request: Restaurant website, Clinic booking site, Online store, Portfolio, Mobile app.
-3. The demo account includes four complete projects: Sweet Crumbs (answers loop), Dr. Mehta (Hinglish app), Thread & Wick (signed, with a change log) and Sharma Sweets (Hindi, two budgets, client workspace in use).
+3. The demo account includes five complete projects, listed furthest along the board first: Chai Kona café (delivered and paid), Thread & Wick (signed, with a change log), Sharma Sweets (Hindi, two budgets, client workspace in use), Sweet Crumbs (answers loop) and Dr. Mehta (Hinglish app).
 4. On a new, empty brief: "Or start from a template" — Website, Online store, Mobile app, Logo & branding, Video / reel or Social media — adds the 5 questions that kind of project always needs to Client questions (also in the command palette).
 
 **How it works**

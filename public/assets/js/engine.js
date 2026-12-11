@@ -160,6 +160,8 @@
       const cl = clauseAt(text, sentenceAt(sents, q.start), q.start); const st = status === 'confirmed' && hedged(cl) ? 'unclear' : status;
       items.push(Object.assign({ id: 'i' + (++uid), slot, label: SLOT[slot].label, value, status: st, quote: q, reason: st !== status ? 'Hedged wording ("' + hedged(cl) + '") — not a commitment yet.' : reason, source: 'rules' }, extra || {}));
     };
+    // a date written without a year is never completed silently: it is read as the next such date, shown as unclear, and the year is asked
+    const noYear = (d, written) => /\d{4}|[०-९௦-௯০-৯૦-૯౦-౯೦-೯൦-൯੦-੯]{4}/.test(written) ? null : { reason: 'Day and month given, but no year — read as ' + d.toDateString().slice(4) + '. Confirm the year.', askQ: 'You wrote "' + written.trim() + '" — do you mean ' + d.toDateString().slice(4) + ', and is that a hard launch date or a target?' };
 
     // vague terms
     for (const [v, term] of VAGUE.flatMap(v => v.terms.map(t => [v, t])).sort((a, b) => b[1].length - a[1].length)) {
@@ -218,7 +220,7 @@
     if (dm) {
       const d = parseDate(dm[0], now); const ctx = sentenceAt(sents, dm.index).text;
       const isDeadline = /\b(by|before|deadline|due|launch|live|deliver|ready|until|till|on|ends?|complete)\b/i.test(ctx);
-      if (d) { deadline = d; add('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', quote(text, dm.index, dm.index + dm[0].length), isDeadline ? 'confirmed' : 'unclear', isDeadline ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d) }); }
+      if (d) { deadline = d; const ny = isDeadline && noYear(d, dm[0]); add('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', quote(text, dm.index, dm.index + dm[0].length), isDeadline && !ny ? 'confirmed' : 'unclear', ny ? ny.reason : isDeadline ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d), askQ: ny ? ny.askQ : undefined }); }
     } else {
       const rel = text.match(/\b(by|before|within|in)\s+(next\s+(week|month)|(\d+|one|two|three|four|a)\s+(days?|weeks?|months?)|(this|next)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)|end of (the )?(month|week|year)|diwali|holi|christmas|new year)\b/i);
       const rel2 = rel || text.match(/\b(tomorrow|today|tonight|this week|next week|kal tak|parso tak|\d+\s*(?:din|days?|hafte|hafton|haftay|mahine|weeks?)\s*(?:me|mein|main|ke andar)|end of (?:jan(?:uary)?|feb(?:ruary)?|march|april|may|june|july|august|sept(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)|by next \w+|(?:next|this|agle|is)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|hafte|mahine)(?:\s+(?:tak|se pehle|ke andar))?|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+tak)\b/i);
@@ -329,7 +331,7 @@
         const dm2 = text.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*(' + Object.keys(MON).join('|') + ')' + R + '(?:,?\\s*(\\d{4}))?', 'u'));
         if (dm2) { const d = roll(new Date(dm2[3] ? +dm2[3] : now.getFullYear(), MON[dm2[2]], +dm2[1]), !dm2[3], now); const ctx = sentenceAt(sents, dm2.index).text;
           const ok = /(तक|पहले|डेडलाइन|लॉन्च|लाइव|डिलीवरी|पर्यंत|आधी|पूर्वी|हवी|हवे|हवं|चाहिए|हो\s*जाना|पूरा|by|deadline|launch)/i.test(ctx);
-          deadline = d; ADD('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', dm2, ok ? 'confirmed' : 'unclear', ok ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d) }); }
+          const ny = ok && noYear(d, dm2[0]); deadline = d; ADD('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', dm2, ok && !ny ? 'confirmed' : 'unclear', ny ? ny.reason : ok ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d), askQ: ny ? ny.askQ : undefined }); }
         else { const rm = text.match(new RegExp(L + '(?:(?:अगले|अगली|पुढच्या|पुढील|इस|या)\\s*(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार|सोमवारी|मंगळवारी|बुधवारी|गुरुवारी|शुक्रवारी|शनिवारी|रविवारी|हफ्ते|हफ़्ते|सप्ताह|महीने|आठवड्या[\\u0900-\\u0963\\u0971-\\u097F]*|महिन्या[\\u0900-\\u0963\\u0971-\\u097F]*)(?:\\s*(?:तक|पर्यंत|से\\s*पहले|आधी))?|(?:कल|परसों|उद्या|परवा)\\s*(?:तक|पर्यंत)|(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)\\s*(?:तक|पर्यंत)|(?:' + NUMS + ')\\s*(?:दिन|दिनों|हफ्ते|हफ़्ते|हफ्तों|महीने|महीनों|दिवस|दिवसांत|दिवसात|आठवड्यात|आठवडे|महिन्यात)(?:\\s*(?:में|के\\s*अंदर|के\\s*भीतर|मध्ये))?|(?:दिवाली|दीवाली|दिवाळी|होली|होळी|दशहरा|दसरा)\\s*(?:से\\s*पहले|तक|आधी|पर्यंत))' + R, 'u'));
           if (rm) ADD('deadline', rm[0], rm, 'unclear', 'Relative timeframe — the exact date depends on when work starts.'); } }
       // budget: "₹40,000", "40 हज़ार", "50 हजार रुपये", "बजट 2 लाख", ranges "30-40 हज़ार" stay Unclear
@@ -382,7 +384,7 @@
       if (!has('deadline')) {
         const dm = text.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*(' + Object.keys(SP.months).join('|') + ')(?:,?\\s*(\\d{4}))?', 'u'));
         if (dm) { const d = roll(new Date(dm[3] ? +dm[3] : now.getFullYear(), SP.months[dm[2]], +dm[1]), !dm[3], now); const ok = new RegExp(SP.until, 'u').test(sentenceAt(sents, dm.index).text);
-          deadline = d; ADD('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', dm, ok ? 'confirmed' : 'unclear', ok ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d) }); }
+          const ny = ok && noYear(d, dm[0]); deadline = d; ADD('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', dm, ok && !ny ? 'confirmed' : 'unclear', ny ? ny.reason : ok ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d), askQ: ny ? ny.askQ : undefined }); }
         else { const rm = text.match(new RegExp(SP.relative, 'u')); if (rm) ADD('deadline', rm[0], rm, 'unclear', 'Relative timeframe — the exact date depends on when work starts.'); } }
       if (!has('budget')) { const U = '(?:' + SP.units.map(u => u[0]).join('|') + ')';
         const rg = text.match(new RegExp('(\\d[\\d,]*\\s*' + U + '?\\s*(?:-|–)\\s*\\d[\\d,]*\\s*' + U + ')', 'u'));
@@ -571,7 +573,7 @@
     for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri === 1) push(s.q, 1, 'Missing: ' + s.label, s.id);
     const gs = {}; for (const v of vague) (gs[v.g] = gs[v.g] || []).push(v.term);
     for (const g in gs) { const v = vague.find(x => String(x.g) === g); const terms = gs[g].map(t => '"' + t + '"').join(' / '); push(v.q.replace('"simple"', terms), SLOT[v.slot].pri === 1 ? 1 : 2, 'Vague: ' + terms, v.slot, gs[g][0], locAll(l => (VQL[l][v.slot] || VQL[l].any || UQL[l].replace('"{q}"', '{t}')).replace('{t}', terms))); }
-    for (const it of items) if (it.status === 'unclear' && !it.conflict && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push('You mentioned "' + it.quote.text + '" — is it a must-have for launch, and what exactly should it include?', SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, locAll(l => UQL[l].replace('{q}', it.quote.text)));
+    for (const it of items) if (it.status === 'unclear' && !it.conflict && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push(it.askQ || 'You mentioned "' + it.quote.text + '" — is it a must-have for launch, and what exactly should it include?', SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, locAll(l => UQL[l].replace('{q}', it.quote.text)));
     for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri > 1) push(s.q, s.pri, 'Missing: ' + s.label, s.id);
     qs.sort((a, b) => a.pri - b.pri);
     // brief fields — ONLY confirmed values; everything else "To be confirmed"

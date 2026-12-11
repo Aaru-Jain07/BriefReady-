@@ -374,3 +374,5 @@ ul.why li.bad{color:var(--bad)}
 .chk li label{cursor:pointer;flex:1}
 .chk .tbcdot{width:28px;height:28px;border-radius:7px;font-size:14px}
 @media(prefers-reduced-motion:reduce){.chk input[type=checkbox],.chk input[type=checkbox]::after{transition:none}}
+.stalebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid #ffb02e88;border-left:4px solid #ffb02e;border-radius:10px;background:#ffb02e14;color:#ffd79a;font-size:14.5px;animation:din .3s cubic-bezier(.22,1,.36,1)}
+.stalebar .btn{flex:none}

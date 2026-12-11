@@ -240,7 +240,7 @@
     ['Logo & branding', '✒', ['How many logo concepts should we show first?', 'Which files do you need (SVG, PNG, PDF), and in which colours?', 'Where will the logo be used most: signboard, app icon, packaging, social media?', 'Any colours, symbols or styles to avoid?', 'Do you also need a business card or a brand guide?']],
     ['Video / reel', '🎬', ['How long should it be, and for which platform (Reels, YouTube, ad)?', 'Which shape: vertical 9:16, square or wide 16:9?', 'Who provides the footage, and do we shoot anything?', 'Voice-over or captions — in which language?', 'Is licensed music needed, or royalty-free is fine?']],
     ['Social media', '📣', ['Which platforms, and how many posts per week?', 'For how many months?', 'Who writes the captions, and in which language?', 'Who approves each post before it goes live, and how fast?', 'Is paid advertising (and its budget) part of this?']]];
-  // what the client sees as the project name: no "Demo 4 ·" prefix or (notes in brackets)
+  // what the client sees as the project name: no old "Demo N ·" prefix or (notes in brackets)
   const clientTitle = () => String(cur.title || 'Your project').replace(/^(\w)/, c => c.toUpperCase()).replace(/^Demo \d+\s*·\s*/, '').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Your project';
   // AI second opinion: what the rules missed, each note quoting the request word for word; notes with an invented quote or number are blocked by the server
   const reviews = {};
@@ -290,7 +290,10 @@
 
   function paneAnalyze(p) {
     const ta = el('textarea', { id: 'reqIn', 'data-i18n-ph': 'cc_paste', 'aria-label': 'Client request' }); ta.value = cur.original;
-    ta.addEventListener('input', () => { cur.original = ta.value; persist(); });
+    // editing the request after an analysis: say plainly that the results below are from the earlier text, and offer a re-run
+    const stale = el('div', { class: 'stalebar', role: 'status', hidden: true }, el('span', { text: 'You changed the request — the results below are from the earlier version.' }), el('button', { class: 'btn pri', type: 'button', text: 'Re-analyse', onclick: () => { analyze({ version: 'edited request' }); } }));
+    const markStale = () => { stale.hidden = !(res && res.original !== undefined && ta.value.trim() && ta.value !== res.original.split('\n\nClient answers:\n')[0]); };
+    ta.addEventListener('input', () => { cur.original = ta.value; persist(); markStale(); });
     ta.addEventListener('paste', () => setTimeout(() => { cur.original = ta.value; if (cur.original.trim().length > 10) { analyze({ version: 'pasted request' }); toast('Analyzed automatically — results below', 'ok'); } }, 60));
     const mic = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Dictate the request', title: 'Dictate (any language)' }, '🎙'); mic.addEventListener('click', () => dictate(mic, txt => { ta.value += (ta.value ? ' ' : '') + txt; cur.original = ta.value; persist(); }));
     const cname = el('input', { class: 'inp', placeholder: 'Client name', 'aria-label': 'Client name', value: cur.client.name || '' }); cname.addEventListener('input', () => { cur.client.name = cname.value; persist(); });
@@ -306,7 +309,7 @@
         el('button', { class: 'sopt', type: 'button', onclick: () => $('guideBtn').click() }, el('b', { text: '◎ 2-minute tour' }), el('small', { text: 'Every step, guided' }))),
       el('div', { class: 'tplrow' }, el('p', { class: 'kicker', text: 'Or start from a template — adds the questions this kind of project always needs' }), el('div', { class: 'row' }, TPL.map(([n, ic]) => el('button', { type: 'button', class: 'chip tpl' + (cur.template === n ? ' on' : ''), 'aria-pressed': String(cur.template === n), onclick: () => applyTemplate(n) }, ic + ' ' + n))))));
     if (!res) p.appendChild(el('ol', { class: 'flow' }, [['Paste a client request', 'or pick a sample'], ['Press Analyze', 'rules engine, in seconds'], ['Review the labels', 'Confirmed · Unclear · Missing'], ['Edit the brief', 'tab 2 · click any value'], ['Copy the questions', 'tab 3 · send to the client']].map(([a, b], i) => el('li', { class: (i === 0 && !cur.original.trim()) || (i === 1 && cur.original.trim() && !res) || (i === 2 && res) ? 'on' : res && i < 2 ? 'done' : '' }, el('b', { text: a }), el('small', { text: b })))));
-    p.appendChild(el('div', { class: 'card stack' }, el('div', { class: 'row' }, el('span', { class: 'kicker', 'data-i18n': 'original' }), samples), ta,
+    p.appendChild(el('div', { class: 'card stack' }, el('div', { class: 'row' }, el('span', { class: 'kicker', 'data-i18n': 'original' }), samples), ta, stale,
       el('div', { class: 'row' }, cname, place, mic, el('button', { class: 'btn ghost', type: 'button', text: 'Import file', title: 'WhatsApp chat export, email (.eml) or text — or drop a file anywhere', onclick: pickFile }), el('button', { class: 'btn pri mag', type: 'button', 'data-i18n': 'cc_analyze', onclick: () => analyze({ version: 'edited request' }) })),
       el('p', { class: 'mono dim', text: (acct || GUEST) && cfg.llm ? 'AI proposals ON (' + cfg.llm + ') — every proposal must quote the request word for word, or the Assumption Firewall blocks it.' : 'Rules engine in your browser · instant · every label quotes the request, nothing is invented.' })));
     if (!res) return;
@@ -1050,11 +1053,19 @@
     step(0);
   }
   // ---------------- demo briefs: three filled-in examples that exercise every tool (added once per browser/account) ----------------
+  // demo projects: no numbers, listed by how far each one has got on the board (Delivered first); your own briefs stay above them
+  const STEP = { delivered: 6, in_progress: 5, agreed: 4, in_review: 3, needs_answers: 2, ask: 1, draft: 0 };
+  const stepOf = b => Math.max(b.seedStep || 0, STEP[b.stage] != null && b.stage !== 'ask' ? STEP[b.stage] : b.signed ? 4 : b.portal ? 2 : String(b.original || '').trim() ? 1 : 0);
+  function orderDemos() {
+    briefs.forEach(b => { if (b.demo && /^Demo \d+ · /.test(b.title)) b.title = b.title.replace(/^Demo \d+ · /, ''); });
+    const demos = briefs.filter(b => b.demo).sort((a, b) => stepOf(b) - stepOf(a) || (b.versions || []).length - (a.versions || []).length || String(a.id).localeCompare(String(b.id)));
+    briefs = briefs.filter(b => !b.demo).concat(demos);
+  }
   async function seedDemos(existing) {
     // five complete sample projects with FIXED ids: added once per account (or per browser for guests), never twice
     const have = new Set((existing || []).map(b => b.id)), key = 'demos_v3_' + sess.email, key4 = 'demos_v4_' + sess.email, key5 = 'demos_v5_' + sess.email;
     const had3 = store.get(key, false), had4 = store.get(key4, false), had5 = store.get(key5, false); if (had3 && had4 && had5) return []; store.set(key, true); store.set(key4, true); store.set(key5, true);   // once per account in this browser: a demo you delete stays deleted
-    const keepCur = cur, keepRes = res, out = [], t0 = Date.now(), later = [];   // client links for Demo 4 and 5 are staged after the console is already on screen
+    const keepCur = cur, keepRes = res, out = [], t0 = Date.now(), later = [];   // client links for Sharma Sweets and Chai Kona are staged after the console is already on screen
     // each round of client replies becomes a numbered version with what the client wrote, so v1 vs v2 vs v3 can be compared
     const demoVersions = (d, k) => { cur.answers = ''; res = E.analyze(cur.original); const day = 864e5, start = t0 - day * (6 - k);
       cur.versions = [{ at: start, clarity: res.scores.clarity, changes: [], label: 'first analysis', snap: snap(res), ans: '', said: '' }];
@@ -1064,7 +1075,7 @@
       const id = 'sample-' + (k + 1);
       if (have.has(id)) { if (!had5 && k < 4) { const old = (existing || []).find(b => b.id === id); if (old && old.demo && !(old.versions || []).some(v => v.snap)) { cur = old; demoVersions(d, k); await DB.save(cur); } } return; }   // older demos get the v1/v2/v3 history
       if (k < 3 ? had3 : k < 4 ? had4 : had5) return;
-      cur = Object.assign(newBrief(d.original), { id, title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true; SEEDED.add(cur);
+      cur = Object.assign(newBrief(d.original), { id, title: d.title, client: d.client, tone: d.tone || 'friendly' }); cur.demo = true; cur.seedStep = d.delivered ? 6 : d.sign ? 4 : d.client2 ? 2 : 1; SEEDED.add(cur);
       demoVersions(d, k);
       if (d.title.indexOf('Untitled') < 0 && res.items.find(i => i.slot === 'type' && i.status !== 'missing')) cur.title = d.title;
       cur.edits = d.edits || {}; cur.extraQs = d.extraQs || []; cur.quote = d.quote || res.effort.p50; cur.proposal = d.proposal || null;
@@ -1089,30 +1100,30 @@
       cur.updated = t0 - (k + 1) * 60e3; out.push(cur); SEEDED.add(cur);
     };
     const DEMOS = [
-      { title: 'Demo 1 · Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
+      { title: 'Sweet Crumbs Bakery website', client: { name: 'Priya', place: 'Mumbai' }, tone: 'short', flagsHandled: 1, ticks: 2, extraQs: ['Do you already own a domain name (e.g. sweetcrumbs.in), or should we buy one in your name?'],
         original: 'Hi! Need a modern website for my bakery Sweet Crumbs quickly. Something simple and clean, with online orders maybe, and Instagram links. Budget is affordable. Can you also make it SEO friendly etc? We want unlimited revisions till we like it. — Priya',
         rounds: ['Deadline: 20 January 2027.\nBudget: Rs 35,000.', 'We will provide all photos and the menu text.\nPages: Home, Menu, Order, About and Contact pages.\nTwo rounds of revisions are fine.'], answered: [['deadline', '20 January 2027'], ['budget', 'Rs 35,000']],
         proposal: { rate: 750, currency: 'INR', gst: true, discount: 0, upi: 'sweetcrumbs@okicici', name: 'Table For Two Studio' } },
-      { title: 'Demo 2 · Dr. Mehta Clinic booking app', client: { name: 'Dr. Mehta', place: 'Delhi' }, tone: 'friendly', ticks: 1,
+      { title: 'Dr. Mehta Clinic booking app', client: { name: 'Dr. Mehta', place: 'Delhi' }, tone: 'friendly', ticks: 1,
         original: 'Namaste! Hamare clinic ke liye ek appointment booking app chahiye, Android aur iPhone dono pe. Patients online appointment book kar sake aur WhatsApp reminder mile. Jaldi chahiye, budget sasta rakhna. Shayad payments bhi. Doctor will approve final design.',
         rounds: ['Android and iPhone dono chahiye. Budget Rs 90,000 hai.', 'Launch by 31 March 2027. Payments: only UPI for now.'],
         edits: { done: 'Patients can book, cancel and get a WhatsApp reminder; Dr. Mehta signs off after a 1-week trial (agreed on call)' }, extraQs: ['Patient data is health data: do you have a privacy policy and consent text for the DPDP Act 2023?'],
         proposal: { rate: 900, currency: 'INR', gst: true, discount: 5, upi: 'drmehtaclinic@okhdfcbank', name: 'Table For Two Studio' } },
-      { title: 'Demo 3 · Thread & Wick candle store (signed)', client: { name: 'Emma', place: 'London' }, tone: 'formal', ticks: 3, sign: 'Emma (Thread & Wick)', paid: ['Advance — brief signed'],
+      { title: 'Thread & Wick candle store (signed)', client: { name: 'Emma', place: 'London' }, tone: 'formal', ticks: 3, sign: 'Emma (Thread & Wick)', paid: ['Advance — brief signed'],
         original: 'We want an online store for our handmade candles, about 20 products, with Razorpay and Stripe checkout. Pages: Home, Shop, About and Contact pages. Launch by 15 February 2027. Budget £3,000. We will provide all product photos and descriptions. Two rounds of revisions. Final approval by our founder Emma. It must work on mobile and desktop.',
         proposal: { rate: 40, currency: 'GBP', gst: false, discount: 0, upi: '', name: 'Table For Two Studio' },
         changes: [['Gift-wrap option at checkout (approved by Emma)', 6, true], ['Add a blog section — from client email', 8, false]] },
-      { title: 'Demo 4 · Sharma Sweets (Hindi request, two budgets)', client: { name: 'शर्मा जी', place: 'Delhi' }, tone: 'friendly', qlang: 'hi',
+      { title: 'Sharma Sweets (Hindi request, two budgets)', client: { name: 'शर्मा जी', place: 'Delhi' }, tone: 'friendly', qlang: 'hi',
         original: 'नमस्ते! हमारी मिठाई की दुकान शर्मा स्वीट्स के लिए वेबसाइट चाहिए, सुंदर और आधुनिक। 5 पेज, ऑनलाइन ऑर्डर और व्हाट्सएप। बजट 40 हज़ार है। फोटो हम देंगे। होली से पहले चाहिए। बाद में सोचा, बजट 30 हज़ार से ज़्यादा नहीं।',
         proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'sharmasweets@okaxis', name: 'Table For Two Studio' },
         client2: { answers: [[5, 'मोबाइल और कंप्यूटर दोनों पर चलनी चाहिए।']], reviews: { type: { v: 'agree' }, features: { v: 'agree' }, scope: { v: 'question', note: 'क्या 5 पेज में मेनू और रेट लिस्ट का पेज भी शामिल है?' } }, changes: ['दिवाली ऑफ़र के लिए होम पेज पर एक बैनर भी जोड़ दें'], msgs: ['नमस्ते! मिठाइयों की फोटो इस हफ्ते भेज देंगे। मेनू की लिस्ट भी साथ में भेजूँ?'] } },
-      { title: 'Demo 5 · Chai Kona café website (delivered)', client: { name: 'Rahul', place: 'Pune' }, tone: 'friendly', sign: 'Rahul (Chai Kona)', delivered: true, paid: ['Advance — brief signed', 'Design approved', 'Launch & handover'],
+      { title: 'Chai Kona café website (delivered)', client: { name: 'Rahul', place: 'Pune' }, tone: 'friendly', sign: 'Rahul (Chai Kona)', delivered: true, paid: ['Advance — brief signed', 'Design approved', 'Launch & handover'],
         original: 'Hi, we need a website for our café Chai Kona in Pune. Pages: Home, Menu, Gallery and Contact pages. Menu with prices, a Google Maps location and a WhatsApp order button. Budget Rs 28,000. Launch by 15 January 2027. We will provide all photos and the menu. One round of revisions. Final approval by Rahul. It must work on mobile and desktop.',
         rounds: ['Use our brown and cream colours from the logo. Domain chaikona.in is already ours.'],
         proposal: { rate: 700, currency: 'INR', gst: true, discount: 0, upi: 'chaikona@okhdfcbank', name: 'Table For Two Studio' },
         changes: [['Instagram feed on the Gallery page (approved by Rahul)', 3, true]] }
     ];
-    for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // Demo 1 has the newest time, so it lists first
+    for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // listing order is set by orderDemos(): furthest on the board first
     // one write for all five demos (falls back to one-by-one on an older server), then the two client links in the background
     if (acct && out.length) { try { await api('briefs/bulk', { briefs: out }, 'PUT'); } catch (e) { await Promise.all(out.map(b => DB.save(b))); } } else await Promise.all(out.map(b => DB.save(b)));
     out.forEach(b => SEEDED.delete(b));
@@ -1163,7 +1174,7 @@
     if (handed) { blank.original = handed; history.replaceState(null, '', 'console.html'); }
     // a refresh keeps you where you were: the same brief and the same tab
     let kept = null; if (!firstInTab && !handed) try { const id = sessionStorage.getItem('br_cur'); kept = briefs.find(b => b.id === id) || null; const t = +sessionStorage.getItem('br_tab'); if (kept && t >= 0 && t <= 9) tab = t; } catch (e) {}
-    renderList(); open(kept || (handed || firstInTab || !lastWorked ? blank : lastWorked)); tour(false);
+    orderDemos(); renderList(); open(kept || (handed || firstInTab || !lastWorked ? blank : lastWorked)); tour(false);
     if (handed) setTimeout(() => analyze(), 120);
     else if (location.hash === '#guide') { try { history.replaceState(null, '', 'console.html'); } catch (e) {} if (!kept) setTimeout(guide, 500); }   // the tour plays once; a refresh keeps your place instead of restarting it
     $('guideBtn') && $('guideBtn').addEventListener('click', guide);
