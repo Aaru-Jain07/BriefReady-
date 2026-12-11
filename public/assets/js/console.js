@@ -273,7 +273,7 @@
   let moreOpen = store.get('moreTools', false);
   function renderTabs() { const n = $('tabs'); n.textContent = ''; const showAll = moreOpen || (tab > 2 && tab !== 9);
     [0, 1, 2, 9, 3, 4, 5, 6, 7, 8].forEach(i => { const [k, d] = TABS[i]; if (i > 2 && i !== 9 && !showAll) return; if (i === 9) { n.appendChild(el('button', { role: 'tab', type: 'button', class: 'ctab', 'aria-selected': String(tab === 9), onclick: () => go(9) }, el('i', { text: '◎' }), 'Client', clientBadge ? el('b', { class: 'tbadge', 'aria-label': clientBadge + ' new', text: String(clientBadge) }) : null)); } else n.appendChild(el('button', { role: 'tab', type: 'button', class: i > 2 ? 'xtra' : '', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d)); if (i === 9) n.appendChild(el('button', { type: 'button', class: 'moretabs', 'aria-expanded': String(showAll), onclick: () => { moreOpen = !showAll; store.set('moreTools', moreOpen); if (!moreOpen && tab > 2 && tab !== 9) tab = 0; render(); } }, showAll ? 'Fewer tools ▴' : 'More tools ▾ (' + (TABS.length - 4) + ')')); }); }
-  function go(i) { tab = i; store.set('tab', i); selIdx = -1; render(); SFX.tone(i, .12); }
+  function go(i) { tab = i; store.set('tab', i); try { sessionStorage.setItem('br_tab', i); } catch (e) {} selIdx = -1; render(); SFX.tone(i, .12); }
   const WHAT = { 9: 'Everything your client does on their link, in one place: answers, line-by-line review, change requests, files and voice notes, their signature, payments and messages.', 3: 'Checks if the deadline is realistic (working days, weekends, public holidays) and lets you choose how many hours to quote.', 4: 'Turns the brief into a priced proposal with GST, payment milestones and a scan-to-pay UPI code.', 5: 'Shows where your client is and the best times for a call when you are both working.', 6: 'After the client signs, paste any new request here. It tells you if it is extra work and keeps a tamper-proof log of hours.', 7: 'Approve the agreed brief. The approval gets a fingerprint, so anyone can later check that nothing changed.', 8: 'Proof the engine works: ' + E.CORPUS.length + ' test requests in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati run live. Try typing a detail the client never said and watch it get blocked.' };
   function render() { renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('div', { class: 'card startcard' }, el('h2', { text: 'No brief open' }), el('p', { class: 'dim', text: 'Create a brief to begin.' }), el('button', { class: 'btn pri', type: 'button', text: '+ New brief', onclick: () => $('newBrief').click() })));
     if (WHAT[tab]) p.appendChild(el('p', { class: 'whatis', text: WHAT[tab] })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab, paneClient][tab](p); I.apply(p); renderSide(); }
@@ -916,7 +916,7 @@
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
   }
   $('briefSearch').addEventListener('input', renderList);
-  function open(b) { if (dirty.size) flush(); if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
+  function open(b) { if (dirty.size) flush(); try { sessionStorage.setItem('br_cur', b.id); } catch (e) {} if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
   $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
 
   // ---------------- pipeline board: every brief by stage ----------------
@@ -1161,9 +1161,11 @@
     // a request handed over from the landing (#req=...) lands in the empty brief and is analysed straight away
     let handed = ''; try { const m = location.hash.match(/^#req=(.+)$/); if (m) handed = decodeURIComponent(m[1]).slice(0, 4000); } catch (e) {}
     if (handed) { blank.original = handed; history.replaceState(null, '', 'console.html'); }
-    renderList(); open(handed || firstInTab || !lastWorked ? blank : lastWorked); tour(false);
+    // a refresh keeps you where you were: the same brief and the same tab
+    let kept = null; if (!firstInTab && !handed) try { const id = sessionStorage.getItem('br_cur'); kept = briefs.find(b => b.id === id) || null; const t = +sessionStorage.getItem('br_tab'); if (kept && t >= 0 && t <= 9) tab = t; } catch (e) {}
+    renderList(); open(kept || (handed || firstInTab || !lastWorked ? blank : lastWorked)); tour(false);
     if (handed) setTimeout(() => analyze(), 120);
-    else if (location.hash === '#guide') setTimeout(guide, 500);
+    else if (location.hash === '#guide') { try { history.replaceState(null, '', 'console.html'); } catch (e) {} if (!kept) setTimeout(guide, 500); }   // the tour plays once; a refresh keeps your place instead of restarting it
     $('guideBtn') && $('guideBtn').addEventListener('click', guide);
     $('ugBtn') && $('ugBtn').addEventListener('click', () => userGuide());
     if (location.hash === '#userguide') setTimeout(() => userGuide(), 600);
