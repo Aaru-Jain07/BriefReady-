@@ -162,7 +162,7 @@
     const soc = el('div', { class: 'soc' }); [['google', 'Google', 'G'], ['microsoft', 'Microsoft', '▦'], ['github', 'GitHub', '⌥'], ['apple', 'Apple', '']].forEach(([id, n, ic]) => soc.appendChild(el('button', { type: 'button', onclick: () => social(id, n) }, el('b', { 'aria-hidden': 'true', text: ic }), n)));
     const demo = el('div', { class: 'demobox' },
       el('button', { class: 'btn pri mag', type: 'button', text: '▶ Try the demo — no sign-up', onclick: demoLogin }),
-      el('small', null, 'Judges: opens a guided tour and an 8-step judge checklist · ', el('code', { class: 'notranslate', text: DEMO.email }), ' / ', el('code', { class: 'notranslate', text: DEMO.password })));
+      el('small', null, 'Judges: opens a guided tour and a judge checklist · ', el('code', { class: 'notranslate', text: DEMO.email }), ' / ', el('code', { class: 'notranslate', text: DEMO.password })));
     view([tabs, demo, form, el('div', { class: 'or', 'data-i18n': 'si_or' }), soc]);
   }
   function social(id, name) {

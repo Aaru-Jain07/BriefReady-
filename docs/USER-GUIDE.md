@@ -23,20 +23,20 @@ BriefReady turns a messy client message into a project brief you can build from.
 
 ### ✓ Judge checklist (demo account)
 
-With the demo account, a checklist in the bottom-left corner shows every key feature in about six minutes, one click each.
+With the demo account, a checklist under the CLARA thread shows what each demo project demonstrates — 13 steps in about eight minutes, one click each.
 
 **How to use it**
 
-1. Press "Next →" (or "Show me" on any step): the right project and tab open and the spot is highlighted.
-2. The eight steps: paste a request; a contradiction caught (improvement 1); a Hindi request understood (improvement 3); the client's own workspace (improvement 2); client replies v1 → v2 → v3; the AI second opinion; the signed brief and certificate; the pipeline board.
-3. Tick or untick any step yourself. Click the header to fold or open the list.
-4. "↺ Reset demo" starts again with fresh copies of the five demo projects.
+1. Open any demo: the checklist shows "In this project" with that project's steps, and the other projects with how many of their steps you have seen.
+2. Press "Next →" (or "Show me" on a step): the right project and tab open and the spot is highlighted. Next finishes the open project first, then moves to the next one.
+3. Sharma Sweets: a contradiction caught (improvement 1), a Hindi request understood (improvement 3), the client's own workspace (improvement 2), the AI second opinion. Sweet Crumbs: replies v1 → v2 → v3, red flags. Dr. Mehta: what the request never mentions, timeline. Thread & Wick: certificate, change log. Chai Kona: deliverables, the board.
+4. Tick or untick any step yourself; click the header to fold the list. "↺ Reset demo" starts again with fresh copies of the five projects.
 
 **How it works**
 
 - Progress is kept in this browser, so a refresh keeps it.
-- Steps find projects by name and the highlight waits for the page to finish drawing, so it works on any copy of the demo.
-- On a phone the list starts folded so it never hides the page.
+- Steps find projects by name, and the highlight waits for the page to finish drawing, so it works on any copy of the demo.
+- On a wide screen it sits under the CLARA thread; on a phone it is a bar at the bottom of the screen, and it moves when the window is resized.
 
 ### ⎆ Sign in, demo account and your data
 

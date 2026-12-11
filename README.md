@@ -123,7 +123,7 @@ Optional: `python dev_server.py` does the same and also downloads the landing-pa
 
 ## ⏱️ Judge's 5-minute tour
 
-**Fastest path:** open the live link → **▶ Judges: 1-click demo** → the **Judge checklist** in the bottom-left corner. Its 8 steps cover the main journey, the three improvements, version history, the AI second opinion, sign-off and the board; **Next →** opens the right project and tab and highlights the spot. **↺ Reset demo** starts again with fresh copies of the five projects.
+**Fastest path:** open the live link → **▶ Judges: 1-click demo** → the **Judge checklist** under the CLARA thread (right-hand column; a bar at the bottom on phones). It follows the project you have open and shows what that project demonstrates — 13 steps across the five demos: the main journey, the three improvements, version history, the AI second opinion, red flags, timeline, sign-off, change log and the board. **Next →** opens the right project and tab and highlights the spot. **↺ Reset demo** starts again with fresh copies of the five projects.
 
 The longer walk-through below also covers the landing page:
 

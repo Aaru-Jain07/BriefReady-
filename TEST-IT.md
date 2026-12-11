@@ -7,7 +7,7 @@ No sign-up is needed. Do the tests in order.
 
 ## Quickest way to see everything
 
-Press **▶ Try the demo** and follow the **Judge checklist** (bottom-left): 8 steps, each with a **Show me / Next →** button that opens the right project and tab. **↺ Reset demo** gives fresh copies.
+Press **▶ Try the demo** and follow the **Judge checklist** under the CLARA thread: it shows the steps for the project you have open (13 across the five demos), each with **Show me / Next →** that opens the right project and tab. **↺ Reset demo** gives fresh copies.
 
 ## Test 1: the core flow (most important, this is what judges do)
 1. Click **New brief** and paste this:

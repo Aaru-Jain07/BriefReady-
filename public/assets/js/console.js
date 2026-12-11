@@ -807,7 +807,7 @@
         added.forEach(a => creepOut.appendChild(el('div', { class: 'row' }, el('span', null, el('b', { text: a.value }), ' ', el('q', { class: 'notranslate', text: '“' + a.quote + '”' }), el('small', { class: 'dim', text: ' · ~' + a.hrs + ' h' })), el('button', { class: 'chip', type: 'button', text: '+ post change request', onclick: async () => { await post('[pending] ' + a.value + ' — from client message', a.hrs, 'Scope:Change requests', 'Client:Pending'); notify('Scope change logged', a.value + ' · ' + a.hrs + ' h'); render(); } })))); } }), creepOut);
     p.appendChild(creepCard);
     p.append(el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Hours log · every change is recorded and locked to the one before it (tamper-proof)' }),
-      cur.ledger.length ? tbl : el('p', { class: 'dim', text: 'Empty. Signing the brief posts the baseline; change requests post here afterwards.' }),
+      cur.ledger.length ? el('div', { class: 'tscroll' }, tbl) : el('p', { class: 'dim', text: 'Empty. Signing the brief posts the baseline; change requests post here afterwards.' }),
       el('div', { class: 'grid3' }, [['Scope:Baseline', 'agreed hours at sign-off'], ['Scope:Change requests', 'extra hours requested'], ['Client:Approved hours', 'hours the client approved']].map(([a, l]) => el('div', { class: 'g' }, el('b', { text: Math.abs(bal[a] || 0) + ' h' }), el('span', { text: l })))),
       el('p', { class: 'mono dim', text: 'Every hour is recorded twice (where it went and who approved it), so the totals always match: ' + dr + ' h = ' + dr + ' h ✓' }),
       el('div', { class: 'row' }, memo, hrs, el('label', { for: 'apprCk', class: 'mono' }, appr, ' client approved'), el('button', { class: 'btn', type: 'button', text: 'Post change request', onclick: async () => { if (!memo.value.trim()) return toast('Describe the change first', 'warn'); await post((appr.checked ? '' : '[pending] ') + memo.value.trim(), +hrs.value || 0, 'Scope:Change requests', appr.checked ? 'Client:Approved hours' : 'Client:Pending'); notify('Scope change logged', memo.value.trim() + ' · ' + hrs.value + ' h'); render(); } })),
@@ -919,7 +919,7 @@
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
   }
   $('briefSearch').addEventListener('input', renderList);
-  function open(b) { if (dirty.size) flush(); try { sessionStorage.setItem('br_cur', b.id); } catch (e) {} if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
+  function open(b) { setTimeout(() => jlDraw && jlDraw(), 0); if (dirty.size) flush(); try { sessionStorage.setItem('br_cur', b.id); } catch (e) {} if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
   $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
 
   // ---------------- pipeline board: every brief by stage ----------------
@@ -1010,50 +1010,81 @@
 
   // ---------------- Guided tour for judges: the core workflow, one real action per step ----------------
   // A spotlight on the next thing to do; each step moves on by itself when you do it (or press "Do it for me").
-  // ---------------- judge's checklist: every key feature in ~6 minutes, each one a click away ----------------
+  // ---------------- judge's checklist: follows the open project; every key feature one click away ----------------
+  let jlDraw = null;
   function judgeList() {
     if (!sess || !sess.demo || document.querySelector('.jl')) return;
-    const byName = re => briefs.find(b => b.demo && re.test(b.title));
     const vis = e => e && e.offsetParent ? e : null;
     const inPane = (sel, re) => vis([...document.querySelectorAll(sel)].find(e => !re || re.test(e.textContent)));
-    const S = [
-      { k: 'core', tag: 'Main journey', t: 'Paste a request → instant checked brief', d: 'Green = the client said it, amber = vague, red = never said. Click any line for the exact words.', go: () => { let b = briefs.find(x => !x.demo && !String(x.original || '').trim()); if (!b) { b = newBrief(''); briefs.unshift(b); renderList(); } open(b); go(0); return () => inPane('#pane .samples, #pane .chips, #reqIn'); }, tip: 'Press a sample chip (or paste your own message), then Analyze.' },
-      { k: 'i1', tag: 'Improvement 1', t: 'A contradiction is caught', d: 'Sharma Sweets gives two budgets. Both quotes are shown side by side and the budget goes back to Unclear.', go: () => { open(byName(/Sharma/)); go(0); return () => inPane('#pane .card.conflicts'); } },
-      { k: 'i3', tag: 'Improvement 3', t: 'A Hindi request, understood', d: 'The same project was written in Hindi. Every quote stays in Hindi; 9 Indian languages are supported.', go: () => { open(byName(/Sharma/)); go(0); return () => inPane('#pane .card.langnote'); } },
-      { k: 'i2', tag: 'Improvement 2', t: 'The client’s own workspace', d: 'Open the link as the client: answer by text or voice, review each line, sign, pay by UPI or Razorpay (test mode).', go: () => { open(byName(/Sharma/)); go(9); return () => inPane('#pane a[target=_blank]', /Open as the client/); }, tip: 'Opens in a new tab. Try the payment step with card 4111 1111 1111 1111.' },
-      { k: 'ver', tag: 'Round 3 extra', t: 'Client replies over rounds: v1 → v2 → v3', d: 'Each reply is a version. The clarity score climbs 22 → 35 → 52; click a step to see what changed.', go: () => { open(byName(/Sweet Crumbs/)); go(2); return () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /^History/.test(e.textContent.trim()))?.parentElement); } },
-      { k: 'ai', tag: 'Round 3 extra', t: 'AI second opinion, fact-checked', d: 'The AI may only point at the client’s own words; a note with an invented quote or number is blocked.', go: () => { open(byName(/Sharma/)); go(0); return () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /AI second opinion/.test(e.textContent))?.closest('.card')); }, tip: 'Press “Get a second opinion”.' },
-      { k: 'sign', tag: 'Hand-over', t: 'Signed brief + certificate', d: 'Thread & Wick is signed. Download the sign-off certificate with the brief fingerprint (SHA-256).', go: () => { open(byName(/Thread/)); go(7); return () => inPane('#pane button', /Sign-off certificate/); } },
-      { k: 'board', tag: 'Hand-over', t: 'Pipeline board, delivered and paid', d: 'Every project by stage. Chai Kona is Delivered: signed, every deliverable ticked, all payments received.', go: () => { board(); return () => vis(document.querySelector('.boardm .bcols')); } } ];
-    let st = store.get('judge_list', null) || { done: {}, open: innerWidth > 760 }; if (innerWidth > 760) st.open = st.open !== false;   // on a phone it starts folded so it never hides the page
+    const card = re => () => vis([...document.querySelectorAll('#pane .kicker')].find(e => re.test(e.textContent.trim()))?.closest('.card'));
+    // projects in board order; each lists what it shows best
+    const P = [
+      { re: null, name: 'Your own request', S: [
+        { k: 'core', tag: 'Main journey', t: 'Paste a request → instant checked brief', d: 'Green = the client said it, amber = vague, red = never said. Click any line for the exact words.', tab: 0, at: () => inPane('#pane .samples, #pane .chips, #reqIn'), tip: 'Press a sample chip (or paste your own message), then Analyze.' }] },
+      { re: /Chai Kona/, name: 'Chai Kona café', S: [
+        { k: 'board', tag: 'Hand-over', t: 'Pipeline board: delivered and paid', d: 'Every project by stage. Chai Kona is in Delivered: signed, every deliverable ticked, all payments received.', board: true, at: () => vis(document.querySelector('.boardm .bcols')) },
+        { k: 'chk', tag: 'Hand-over', t: 'Deliverables checklist, all ticked', d: 'What must be handed over, ticked one by one; a “?” marks anything the client never decided.', tab: 1, at: () => inPane('#pane .chk') }] },
+      { re: /Thread/, name: 'Thread & Wick', S: [
+        { k: 'sign', tag: 'Hand-over', t: 'Signed brief + certificate', d: 'The client signed every line. Download the sign-off certificate with the brief fingerprint (SHA-256).', tab: 7, at: () => inPane('#pane button', /Sign-off certificate/) },
+        { k: 'ledger', tag: 'Scope', t: 'Change log after sign-off', d: 'Every later change is logged with who asked, the cost and the time it adds, so scope creep is visible.', tab: 6, at: () => vis(document.querySelector('#pane .card')) }] },
+      { re: /Sharma/, name: 'Sharma Sweets', S: [
+        { k: 'i1', tag: 'Improvement 1', t: 'A contradiction is caught', d: 'The client gives two budgets. Both quotes are shown side by side and the budget goes back to Unclear.', tab: 0, at: () => inPane('#pane .card.conflicts') },
+        { k: 'i3', tag: 'Improvement 3', t: 'A Hindi request, understood', d: 'Written in Hindi; every quote stays in Hindi. 9 Indian languages are supported.', tab: 0, at: () => inPane('#pane .card.langnote') },
+        { k: 'i2', tag: 'Improvement 2', t: 'The client’s own workspace', d: 'Open the link as the client: answer by text or voice, review each line, sign, pay by UPI or Razorpay (test mode).', tab: 9, at: () => inPane('#pane a[target=_blank]', /Open as the client/), tip: 'Opens in a new tab. Try paying with test card 4111 1111 1111 1111.' },
+        { k: 'ai', tag: 'Round 3 extra', t: 'AI second opinion, fact-checked', d: 'The AI may only point at the client’s own words; a note with an invented quote or number is blocked.', tab: 0, at: card(/AI second opinion/), tip: 'Press “Get a second opinion”.' }] },
+      { re: /Sweet Crumbs/, name: 'Sweet Crumbs Bakery', S: [
+        { k: 'ver', tag: 'Round 3 extra', t: 'Client replies over rounds: v1 → v2 → v3', d: 'Each reply is a version. The clarity score climbs 22 → 35 → 52; click a step to see what changed.', tab: 2, at: () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /^History/.test(e.textContent.trim()))?.parentElement) },
+        { k: 'flags', tag: 'Protects you', t: 'Red flags in the request', d: '“Unlimited revisions” and similar terms that cost a freelancer money are flagged with a safer wording.', tab: 0, at: card(/^Red flags/) }] },
+      { re: /Mehta/, name: 'Dr. Mehta Clinic', S: [
+        { k: 'hidden', tag: 'Main journey', t: 'What the request never mentions', d: 'A booking app usually needs things the client did not say. They are suggestions to ask about, never marked Confirmed.', tab: 0, at: card(/^Usually needed/) },
+        { k: 'time', tag: 'Planning', t: 'Timeline and effort estimate', d: 'Hours per part, a realistic delivery date with holidays, and what is at risk.', tab: 3, at: () => vis(document.querySelector('#pane .card')) }] } ];
+    const ALL = P.flatMap(x => x.S.map(y => Object.assign(y, { proj: x })));
+    const projOf = b => b && b.demo ? P.find(x => x.re && x.re.test(b.title)) || P[0] : P[0];
+    const briefFor = x => x.re ? briefs.find(b => b.demo && x.re.test(b.title)) : null;
+    let st = store.get('judge_list', null) || { done: {}, open: innerWidth > 760 }; if (innerWidth > 760) st.open = st.open !== false;
     const save = () => store.set('judge_list', st);
-    const head = el('button', { class: 'jl-head', type: 'button', 'aria-expanded': 'true' }), body = el('ol', { class: 'jl-body' });
+    const head = el('button', { class: 'jl-head', type: 'button', 'aria-expanded': 'true' }), body = el('div', { class: 'jl-body' });
+    const next = el('button', { class: 'btn pri sm jl-next', type: 'button' });
     const foot = el('div', { class: 'jl-foot' },
       el('button', { class: 'btn ghost sm', type: 'button', text: '↺ Reset demo', title: 'Start again with a fresh copy of the five demo projects', onclick: () => { if (!confirm('Start again with a fresh demo? Your changes to this demo copy are left behind.')) return; store.set('demo_copy', null); store.set('judge_list', null); try { sessionStorage.clear(); } catch (e) {} location.href = 'signin.html?demo=1'; } }),
       el('a', { class: 'btn ghost sm', href: 'guide.html', target: '_blank', rel: 'noopener', text: 'User guide ↗' }));
-    const next = el('button', { class: 'btn pri sm jl-next', type: 'button' });
     const box = el('aside', { class: 'jl card', 'aria-label': 'Judge checklist' }, head, next, body, foot);
-    const show = x => {
-      document.querySelector('.boardm')?.remove(); if (innerWidth <= 760) st.open = false; const find = x.go(); let tries = 0;
-      const keep = (t, n) => setTimeout(() => { if (t.isConnected && t.offsetParent) { if (n) keep(t, n - 1); return; } const t2 = find && find(); if (t2) { spot(t2); if (n) keep(t2, n - 1); } }, 450);   // the pane may redraw once the analysis lands
-      const look = () => { const t = find && find(); if (t) { spot(t); keep(t, 3); } if (t || ++tries >= 24) { st.done[x.k] = true; st.last = x.k; save(); draw(); if (x.tip) toast(x.tip, 'ok'); } else setTimeout(look, 150); };
-      setTimeout(look, 120); };
     const spot = t => { if (!t) return; t.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); t.classList.remove('jl-spot'); void t.offsetWidth; t.classList.add('jl-spot'); setTimeout(() => t.classList.remove('jl-spot'), 2600); };
+    const show = x => {
+      document.querySelector('.boardm')?.remove(); if (innerWidth <= 760) st.open = false;
+      const b = briefFor(x.proj); if (x.proj.re && b && (!cur || cur.id !== b.id)) open(b);
+      if (!x.proj.re && cur && cur.demo) { let nb = briefs.find(z => !z.demo && !String(z.original || '').trim()); if (!nb) { nb = newBrief(''); briefs.unshift(nb); renderList(); } open(nb); }
+      if (x.board) { board(); setTimeout(() => { const hd = document.querySelector('.boardm .bwrap .row'); if (hd && !hd.querySelector('.jl-cont')) hd.lastElementChild.before(el('button', { class: 'btn pri sm jl-cont', type: 'button', text: 'Continue checklist →', onclick: () => { document.querySelector('.boardm')?.remove(); const nx = nextStep(); if (nx) show(nx); } })); }, 200); }
+      else if (x.tab != null && tab !== x.tab) go(x.tab);
+      let tries = 0;
+      const keep = (t, n) => setTimeout(() => { if (t.isConnected && t.offsetParent) { if (n) keep(t, n - 1); return; } const t2 = x.at(); if (t2) { spot(t2); if (n) keep(t2, n - 1); } }, 450);   // the pane may redraw once the analysis lands
+      const look = () => { const t = x.at(); if (t) { spot(t); keep(t, 3); } if (t || ++tries >= 24) { st.done[x.k] = true; save(); draw(); if (x.tip) toast(x.tip, 'ok'); } else setTimeout(look, 150); };
+      setTimeout(look, 120); };
+    const row = x => el('li', { class: st.done[x.k] ? 'on' : x === nextStep() ? 'jl-now' : '' },
+      el('input', { type: 'checkbox', checked: !!st.done[x.k], 'aria-label': 'Mark “' + x.t + '” as seen', onchange: e => { st.done[x.k] = e.target.checked; save(); draw(); } }),
+      el('div', null, el('span', { class: 'mono jl-tag', text: x.tag }), el('b', { text: x.t }), el('p', { text: x.d }), x.tip ? el('p', { class: 'mono jl-tip', text: x.tip }) : null),
+      el('button', { class: 'btn sm' + (st.done[x.k] ? ' ghost' : ' pri'), type: 'button', text: st.done[x.k] ? 'Again' : 'Show me', onclick: () => show(x) }));
+    // next: what is left in the open project first, then the next project in board order
+    function nextStep() { const here = projOf(cur); return here.S.find(x => !st.done[x.k]) || ALL.find(x => !st.done[x.k] && x.proj.re) || ALL.find(x => !st.done[x.k]); }
     function draw() {
-      const n = S.filter(x => st.done[x.k]).length; head.textContent = ''; head.setAttribute('aria-expanded', String(st.open)); box.classList.toggle('shut', !st.open);
-      head.append(el('span', { class: 'kicker', text: 'Judge checklist' }), el('b', { text: n === S.length ? 'All ' + n + ' seen ✓' : n + ' / ' + S.length + ' seen · about 6 min' }), el('i', { class: 'jl-bar', style: '--p:' + (n / S.length) }), el('span', { class: 'jl-chev', 'aria-hidden': 'true', text: st.open ? '▾' : '▴' }));
-      const nx = S.find(x => !st.done[x.k]); next.hidden = !nx; if (nx) { next.textContent = (n ? 'Next: ' : 'Start: ') + nx.t + ' →'; next.onclick = () => show(nx); }
+      const n = ALL.filter(x => st.done[x.k]).length, here = projOf(cur), nx = nextStep();
+      head.textContent = ''; head.setAttribute('aria-expanded', String(st.open)); box.classList.toggle('shut', !st.open);
+      head.append(el('span', { class: 'kicker', text: 'Judge checklist' }), el('b', { text: n === ALL.length ? 'All ' + n + ' seen ✓' : n + ' / ' + ALL.length + ' seen · about 8 min' }), el('i', { class: 'jl-bar', style: '--p:' + (n / ALL.length) }), el('span', { class: 'jl-chev', 'aria-hidden': 'true', text: st.open ? '▾' : '▴' }));
+      next.hidden = !nx; if (nx) { next.textContent = (nx.proj === here ? 'Next: ' : 'Next · ' + nx.proj.name + ': ') + nx.t + ' →'; next.onclick = () => show(nx); }
       body.textContent = '';
-      S.forEach((x, i) => body.appendChild(el('li', { class: st.done[x.k] ? 'on' : x === nx ? 'jl-now' : '' },
-        el('input', { type: 'checkbox', checked: !!st.done[x.k], 'aria-label': 'Mark “' + x.t + '” as seen', onchange: e => { st.done[x.k] = e.target.checked; save(); draw(); } }),
-        el('div', null, el('span', { class: 'mono jl-tag', text: x.tag }), el('b', { text: x.t }), el('p', { text: x.d }), x.tip ? el('p', { class: 'mono jl-tip', text: x.tip }) : null),
-        el('button', { class: 'btn sm' + (st.done[x.k] ? ' ghost' : ' pri'), type: 'button', text: st.done[x.k] ? 'Again' : 'Show me', onclick: () => show(x) }))));
-      const now = body.querySelector('.jl-now'); if (now) body.scrollTop = Math.max(0, now.offsetTop - body.offsetTop - 60);
+      body.append(el('p', { class: 'mono jl-sec', text: here.re ? 'In this project · ' + here.name : 'Start here' }), el('ol', { class: 'jl-list' }, here.S.map(row)));
+      const others = P.filter(x => x !== here && (x.re ? briefFor(x) : true));
+      if (others.length) body.append(el('p', { class: 'mono jl-sec', text: 'Other projects' }), el('ul', { class: 'jl-proj' }, others.map(x => { const d = x.S.filter(y => st.done[y.k]).length;
+        return el('li', { class: d === x.S.length ? 'on' : '' }, el('span', { class: 'jl-pn', text: x.name }), el('span', { class: 'mono jl-pc', text: d + '/' + x.S.length }),
+          el('button', { class: 'btn ghost sm', type: 'button', text: 'Open', 'aria-label': 'Open ' + x.name, onclick: () => { const b = briefFor(x); if (b) open(b); else show(x.S[0]); } })); })));
+      const now = body.querySelector('.jl-now'); if (now && body.scrollHeight > body.clientHeight) body.scrollTop = Math.max(0, now.offsetTop - body.offsetTop - 60);
     }
     head.addEventListener('click', () => { st.open = !st.open; save(); draw(); });
-    // it sits under the CLARA thread in the right-hand column (on a phone it becomes a bar at the bottom of the screen)
-    const th = document.querySelector('.thread'); if (th && innerWidth > 760) { const col = el('div', { class: 'rcol' }); th.before(col); col.append(th, box); } else document.body.appendChild(box);
-    draw();
+    // under the CLARA thread on a wide screen; a bar at the bottom of the screen on a phone (re-placed when the window is resized)
+    const th = document.querySelector('.thread'); let col = null;
+    const place = () => { const wide = innerWidth > 760 && th; if (wide) { if (!col) { col = el('div', { class: 'rcol' }); th.before(col); col.append(th); } if (box.parentElement !== col) col.append(box); } else if (box.parentElement !== document.body) document.body.appendChild(box); };
+    place(); addEventListener('resize', () => { clearTimeout(place.t); place.t = setTimeout(place, 150); });
+    jlDraw = draw; draw();
   }
   function guide() {
     if (document.querySelector('.gd')) return;
