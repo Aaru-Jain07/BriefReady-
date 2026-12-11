@@ -183,7 +183,10 @@
     // pages / scope
     let pageCount = null;
     const pc = text.match(new RegExp('(?<![\\d,.])\\b(\\d{1,3}|' + Object.keys(NUMWORDS).join('|') + ')[ \\t]*(?:-[ \\t]*)?(pages?|screens?|sections?|panne?)\\b', 'i'));
-    if (pc) { pageCount = /\d/.test(pc[1]) ? +pc[1] : NUMWORDS[pc[1].toLowerCase()]; add('scope', pageCount + ' ' + pc[2].toLowerCase().replace(/s$/, '') + (pageCount > 1 ? 's' : ''), quote(text, pc.index, pc.index + pc[0].length), 'confirmed', 'Explicit count.'); }
+    // a range ("5-6 pages") is quoted whole and stays unclear: picking one end would put words in the client's mouth
+    const pr = text.match(/(?<![\d,.])\b(\d{1,3})[ \t]*(?:-|–|to)[ \t]*(\d{1,3})[ \t]*(pages?|screens?|sections?)\b/i);
+    if (pr && +pr[2] > +pr[1]) { pageCount = +pr[2]; add('scope', pr[1] + '–' + pr[2] + ' ' + pr[3].toLowerCase().replace(/s$/, '') + 's', quote(text, pr.index, pr.index + pr[0].length), 'unclear', 'A range, not a number — which one?', { askQ: 'You wrote "' + pr[0] + '" — which pages exactly? Naming them settles the number.' }); }
+    else if (pc) { pageCount = /\d/.test(pc[1]) ? +pc[1] : NUMWORDS[pc[1].toLowerCase()]; add('scope', pageCount + ' ' + pc[2].toLowerCase().replace(/s$/, '') + (pageCount > 1 ? 's' : ''), quote(text, pc.index, pc.index + pc[0].length), 'confirmed', 'Explicit count.'); }
     // a labelled list ("Pages: Home, Classes, Trainers and Contact") names every page, even names we have never seen
     const pl = text.match(/\b(?:pages?|screens?)[ \t]*[:\-–][ \t]*([^\n.;]{3,160})/i) || text.match(/\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)[ \t-]*(?:pages?|screens?)\b[^(\n.]{0,24}\(([^)\n]{3,160})\)/i); let listed = null;
     if (pl) { const names = pl[1].replace(/\b(pages?|screens?|sections?)\b/gi, '').split(/,|\band\b|&|\/|\+/).map(x => x.trim()).filter(x => x && x.length <= 30 && x.split(/\s+/).length <= 3 && !/\d/.test(x));
