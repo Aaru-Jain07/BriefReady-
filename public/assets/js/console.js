@@ -1138,7 +1138,11 @@
     sys(cfg.push ? 'ok' : 'na', cfg.push ? '  OK  ' : ' N/A  ', 'alerts: in-app' + (acct ? ' + live updates' : '') + (cfg.push ? ' + web push' : '') + (cfg.email ? ' + email' : '') + (cfg.webhook ? ' + signed webhook' : ''));
     $('storeNote').textContent = acct ? 'Stored on the server under ' + sess.email : GUEST ? 'Guest mode: briefs are saved in this browser. Sign in to keep them across devices.' : 'Stored in this browser only. Run the server to sync across devices.';
     if (acct) { api('places').then(pl => { live.places = pl.places.concat(live.places.filter(x => !pl.places.some(y => y.name === x.name))); }).catch(() => {});   // not needed to show the console: loads in the background
-      try { const es = new EventSource('api/events?token=' + encodeURIComponent(sess.token)); es.onmessage = ev => { try { const d = JSON.parse(ev.data); if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) { pullPortal(true); const sb = document.querySelector('.pstat'); if (sb) portalStatus(sb); } } catch (x) {} }; } catch (e) {} }
+      // live updates only while the tab is visible: a background tab would otherwise reconnect every ~30 s all week; anything missed arrives on return
+      let es = null, lastAt = Date.now() - 60e3; const onMsg = ev => { try { const d = JSON.parse(ev.data); if (d.at) { if (d.at <= lastAt) return; lastAt = d.at; } if (d.title) notify(d.title, d.body, 'ok'); if (d.kind === 'portal' && cur && cur.portal && d.token === cur.portal.token) { pullPortal(true); const sb = document.querySelector('.pstat'); if (sb) portalStatus(sb); } } catch (x) {} };
+      const openES = () => { if (es || document.hidden) return; try { es = new EventSource('api/events?token=' + encodeURIComponent(sess.token) + '&since=' + lastAt); es.onmessage = onMsg; } catch (e) { es = null; } };
+      const closeES = () => { if (es) { es.close(); es = null; } };
+      document.addEventListener('visibilitychange', () => { if (document.hidden) closeES(); else { openES(); pollClient(); } }); openES(); }
     briefs = acct && srvBriefs ? srvBriefs : await DB.list();
     try { const added = await seedDemos(briefs); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
     briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0)); setTimeout(() => { if (!seedBusy) quietBoot = false; }, 6000);

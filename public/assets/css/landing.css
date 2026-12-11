@@ -271,7 +271,7 @@ body.reel-ad .stormwrap{visibility:hidden}
 @media(max-width:900px){.tour .stormwrap{display:none}.tour .hero-copy{max-width:90vw}}
 /* animated page background (aurora.js): the canvas sits behind everything; the grid lines stay crisp on top of it */
 body{background:#0f0e0c}
-#aurora{position:fixed;inset:0;width:100vw;height:100vh;z-index:-2;display:block;pointer-events:none}
+#aurora{position:fixed;inset:0;width:100%;height:100%;z-index:-2;display:block;pointer-events:none}
 body::before{background:linear-gradient(#ffffff07 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#ffffff07 1px,transparent 1px) 0 0/48px 48px}
 .aurora-css{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
 .aurora-css i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.5;background:radial-gradient(circle,#facf4255,transparent 62%);animation:blob 26s ease-in-out infinite alternate}

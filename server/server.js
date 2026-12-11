@@ -19,7 +19,7 @@ const PORT = +env('PORT') || 8787, BASE = env('PUBLIC_URL') || (env('VERCEL_PROJ
 fs.mkdirSync(DATA, { recursive: true });
 const DBF = path.join(DATA, 'db.json');
 let db = { users: {}, byEmail: {}, sessions: {}, briefs: {}, places: {}, codes: {}, subs: {}, outbox: [], oauth: {}, portals: {}, teams: {}, profiles: {}, market: { listings: {}, apps: {} } };
-const fill = () => { db.teams = db.teams || {}; db.profiles = db.profiles || {}; db.market = db.market || {}; db.market.listings = db.market.listings || {}; db.market.apps = db.market.apps || {}; db.rzp = db.rzp || {}; };
+const fill = () => { db.teams = db.teams || {}; db.profiles = db.profiles || {}; db.market = db.market || {}; db.market.listings = db.market.listings || {}; db.market.apps = db.market.apps || {}; db.rzp = db.rzp || {}; db.inbox = db.inbox || {}; };
 try { db = Object.assign(db, JSON.parse(fs.readFileSync(DBF, 'utf8'))); } catch (e) {} fill();
 let saveT = null, dirty = false;
 function writeFile() { try { const tmp = DBF + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db)); fs.renameSync(tmp, DBF); } catch (e) { console.error('save failed', e.message); } }
@@ -106,7 +106,7 @@ async function postWebhook(evt) {
 
 // ---------- outbox: transactional enqueue, worker delivers with backoff ----------
 const streams = new Map(); // uid -> Set(res)
-function sse(uid, data) { for (const r of streams.get(uid) || []) r.write('data: ' + JSON.stringify(data) + '\n\n'); }
+function sse(uid, data) { for (const r of streams.get(uid) || []) r.write('id: ' + (data.at || Date.now()) + '\ndata: ' + JSON.stringify(data) + '\n\n'); }
 // ---------- client workspace helpers ----------
 function cleanLines(lines) { return (Array.isArray(lines) ? lines : []).slice(0, 20).map(l => ({ slot: String(l.slot || '').slice(0, 20), label: String(l.label || '').slice(0, 60), value: String(l.value || '').slice(0, 240), status: ['confirmed', 'unclear'].includes(l.status) ? l.status : 'unclear', quote: String(l.quote || '').slice(0, 240) })).filter(l => l.slot && l.value); }
 function cleanPay(p) { if (!p || !Array.isArray(p.items)) return null; return { currency: String(p.currency || 'INR').slice(0, 3), upi: String(p.upi || '').slice(0, 60), bank: String(p.bank || '').replace(/[<>]/g, '').slice(0, 200), name: String(p.name || '').slice(0, 60), items: p.items.slice(0, 6).map(x => ({ label: String(x.label || '').slice(0, 60), amount: Math.max(0, Math.round(+x.amount || 0)), due: String(x.due || '').slice(0, 10) })).filter(x => x.label) }; }
@@ -118,7 +118,7 @@ function portalStage(P) { if (P.stage === 'in_progress' || P.stage === 'delivere
   if (lines && c.agree === lines && !pending) return 'agreed'; if ((P.answers || []).length || c.agree + c.question + c.change || (P.changes || []).length) return 'in_review'; return 'needs_answers'; }
 function enqueue(uid, title, bodyTxt, extra) {
   const evt = Object.assign({ id: crypto.randomUUID(), uid, title: String(title).slice(0, 120), body: String(bodyTxt).slice(0, 500), at: Date.now() }, extra || {});
-  sse(uid, evt);
+  sse(uid, evt); db.inbox[uid] = (db.inbox[uid] || []).concat(evt).slice(-30);   // kept for the next reconnect: on Vercel the live connection is usually on another instance
   const channels = []; if ((db.subs[uid] || []).length) channels.push('push'); if (smtpConfigured()) channels.push('email'); if (env('WEBHOOK_URL')) channels.push('webhook');
   for (const ch of channels) db.outbox.push({ evt, ch, tries: 0, next: Date.now(), status: 'pending' });
   save(); return evt;
@@ -126,7 +126,8 @@ function enqueue(uid, title, bodyTxt, extra) {
 const BACKOFF = [0, 60e3, 300e3, 1800e3, 7200e3];
 async function drainOutbox() {
   const now = Date.now();
-  for (const job of db.outbox.filter(j => j.status === 'pending' && j.next <= now).slice(0, 20)) {
+  let worked = 0;
+  for (const job of db.outbox.filter(j => j.status === 'pending' && j.next <= now).slice(0, 20)) { worked++;
     try {
       const u = db.users[job.evt.uid];
       if (job.ch === 'push') { const keep = []; for (const s of db.subs[job.evt.uid] || []) { try { if ((await webPush(s, { title: job.evt.title, body: job.evt.body })) !== 'gone') keep.push(s); } catch (e) { keep.push(s); throw e; } } db.subs[job.evt.uid] = keep; }
@@ -135,7 +136,10 @@ async function drainOutbox() {
       job.status = 'sent';
     } catch (e) { job.tries++; job.err = e.message; if (job.tries >= BACKOFF.length) job.status = 'dead'; else job.next = now + BACKOFF[job.tries]; }
   }
-  const before = db.outbox.length; db.outbox = db.outbox.filter(j => j.status === 'pending' || now - j.evt.at < 7 * 864e5).slice(-500); if (db.outbox.length !== before || db.outbox.some(j => j.status !== 'pending')) save();
+  // keep the shared record small: finished jobs for a day (max 60), pending ones until done; expired sessions and codes are dropped
+  const before = db.outbox.length; db.outbox = db.outbox.filter(j => j.status === 'pending' || now - j.evt.at < 864e5).slice(-60);
+  let gone = 0; for (const [k, v] of Object.entries(db.sessions)) if (v.exp < now) { delete db.sessions[k]; gone++; } for (const [k, v] of Object.entries(db.codes || {})) if (v.exp < now) { delete db.codes[k]; gone++; }
+  if (worked || db.outbox.length !== before || gone) save();
 }
 if (!ON_VERCEL) setInterval(() => drainOutbox().catch(e => console.error(e)), 15000).unref();
 
@@ -332,8 +336,11 @@ async function api(req, res, url) {
   // so one judge's edits never show up for the next. Copies older than 3 days are cleaned up.
   if (p === 'auth/demo' && m === 'POST') {
     if (limited('demo' + ip, 100, 3600e3)) return send(res, 429, { error: 'Too many demo accounts from this network. Try again later.' });
-    const cut = Date.now() - 12 * 3600e3;   // demo copies live 12 hours; their client links go with them, which keeps the shared record small and every request fast
-    for (const [id, u] of Object.entries(db.users)) if (u.demoCopy && u.created < cut) { delete db.users[id]; delete db.byEmail[u.email]; delete db.briefs[id]; delete db.places[id]; for (const k of Object.keys(db.sessions)) if (db.sessions[k].uid === id) delete db.sessions[k]; for (const [t, P] of Object.entries(db.portals)) if (P.uid === id) { delete db.portals[t]; for (const [o, tk] of Object.entries(db.rzp || {})) if (tk === t) delete db.rzp[o]; } }
+    const cut = Date.now() - 3 * 864e5;   // demo copies live 3 days (a judge can come back to their work); their client links go with them
+    for (const [id, u] of Object.entries(db.users)) if (u.demoCopy && u.created < cut) { delete db.users[id]; delete db.byEmail[u.email]; delete db.briefs[id]; delete db.places[id]; delete db.inbox[id]; for (const k of Object.keys(db.sessions)) if (db.sessions[k].uid === id) delete db.sessions[k]; for (const [t, P] of Object.entries(db.portals)) if (P.uid === id) { delete db.portals[t]; for (const [o, tk] of Object.entries(db.rzp || {})) if (tk === t) delete db.rzp[o]; } }
+    // size guard: every request on Vercel reads the whole record, so if it grows past ~600 KB the oldest demo copies go first
+    for (let guard = 0; guard < 200 && JSON.stringify(db).length > 600e3; guard++) { const old = Object.entries(db.users).filter(([, u]) => u.demoCopy).sort((a, b) => a[1].created - b[1].created)[0]; if (!old) break; const [id, u] = old;
+      delete db.users[id]; delete db.byEmail[u.email]; delete db.briefs[id]; delete db.places[id]; delete db.inbox[id]; for (const k of Object.keys(db.sessions)) if (db.sessions[k].uid === id) delete db.sessions[k]; for (const [t, P] of Object.entries(db.portals)) if (P.uid === id) delete db.portals[t]; }
     const u = createUser('Demo Judge', 'demo-' + crypto.randomBytes(4).toString('hex') + '@briefready.app', { demo: true, demoCopy: true }); db.briefs[u.id] = {}; save();
     return send(res, 200, { token: newSession(u), user: pub(u) });
   }
@@ -586,7 +593,9 @@ async function api(req, res, url) {
   if (p === 'alert' && m === 'POST') { if (!need()) return; if (limited('alert' + user.id, 30, 60e3)) return send(res, 429, { error: 'Too many alerts' }); const b = await body(req); return send(res, 200, enqueue(user.id, b.title, b.body)); }
   if (p === 'push/subscribe' && m === 'POST') { if (!need()) return; const b = await body(req); if (!b.endpoint || !b.keys) return send(res, 400, { error: 'bad subscription' }); try { await safeUrl(b.endpoint); } catch (e) { return send(res, 400, { error: e.message }); } db.subs[user.id] = (db.subs[user.id] || []).filter(s => s.endpoint !== b.endpoint).concat([{ endpoint: b.endpoint, keys: b.keys }]).slice(-5); save(); return send(res, 200, { ok: true }); }
   if (p === 'push/test' && m === 'POST') { if (!need()) return; enqueue(user.id, 'Alerts are on', 'This device will be told when a brief is signed or changes.'); return send(res, 200, { ok: true }); }
-  if (p === 'events') { if (!user) return send(res, 401, { error: 'auth' }); res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); res.write(': connected\n\n'); if (ON_VERCEL) { res.write('retry: 3000\n\n'); setTimeout(() => { try { res.end(); } catch (e) {} }, 25000); } if (!streams.has(user.id)) streams.set(user.id, new Set()); streams.get(user.id).add(res); const ka = setInterval(() => res.write(': ka\n\n'), 25000); req.on('close', () => { clearInterval(ka); streams.get(user.id).delete(res); }); return; }
+  if (p === 'events') { if (!user) return send(res, 401, { error: 'auth' }); res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' }); res.write(': connected\n\n');
+    { const since = +(req.headers['last-event-id'] || url.searchParams.get('since') || 0); if (since > 0) for (const e of (db.inbox[user.id] || []).filter(e => e.at > since)) res.write('id: ' + e.at + '\ndata: ' + JSON.stringify(e) + '\n\n'); }   // anything that happened while disconnected
+    if (ON_VERCEL) { res.write('retry: 3000\n\n'); setTimeout(() => { try { res.end(); } catch (e) {} }, 25000); } if (!streams.has(user.id)) streams.set(user.id, new Set()); streams.get(user.id).add(res); const ka = setInterval(() => res.write(': ka\n\n'), 25000); req.on('close', () => { clearInterval(ka); streams.get(user.id).delete(res); }); return; }
   return send(res, 404, { error: 'not found' });
 }
 
