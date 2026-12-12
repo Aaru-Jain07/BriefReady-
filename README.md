@@ -73,6 +73,8 @@ All three are in the **Sharma Sweets** demo; its feature checklist walks through
 
 **Reliability (v60):** a double click counts once, everywhere, and the server ignores the same change request or message sent twice · two tabs or devices on one brief merge their changes (each save carries a revision; only a decision changed differently in both is taken from the newer copy, with a warning) · what the client types on their link survives a refresh until it is sent · price inputs are limited to sensible values · a message that is not a project request ("party tonight at 8?") is flagged instead of becoming a brief · "if needed" amounts in a client's answer stay To be confirmed instead of replacing the budget · "not before 10 Jan" is read as a start date, "by 1 Feb latest" as a deadline.
 
+**Accuracy and trust (v61):** fixed after two more independent reviews, and kept as an automatic test (`hard cases from the final-round reviews`): "no brand colours yet", "tell us about hosting", ranges ("₹30,000-40,000", "25 se 30 hazaar"), impossible or past dates, negative amounts, a fee inside the product ("patients pay Rs 200"), "if…" conditions and "मुझे नहीं पता" all stay To be confirmed; a start date is not a second deadline; "pay online" vs "pay at the clinic" is asked as a contradiction · an accepted change becomes a brief line on the client link at once and takes the item off "Not included" · once you share the price, **Price & payments** is a line the client agrees to and signs · the client link opens in the client's language however you create it · edits made offline wait in the browser and sync when the connection is back · deleting a brief closes its client link · password reset uses the sign-up password rule · on a phone, ☰ in the top bar opens your briefs.
+
 **📖 User guide:** every tool — what it does, how to use it, how it works — in the app (top bar → *User guide*), at [`/guide.html`](https://briefready-two.vercel.app/guide.html) and in [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md).
 
 ## The problem, in one line
@@ -139,7 +141,7 @@ Optional: `python dev_server.py` does the same and also downloads the landing-pa
 The longer walk-through below also covers the landing page:
 
 
-1. **0:00** — `python dev_server.py`. The ad plays (click once for sound): the camera tours ten photos from a vague request to a signed brief, rises to a God's-eye view of the whole ring, and ends with **BriefReady** written stroke by stroke.
+1. **0:00** — `npm start` (or `python dev_server.py`). The ad plays (click once for sound): the camera tours ten photos from a vague request to a signed brief, rises to a God's-eye view of the whole ring, and ends with **BriefReady** written stroke by stroke.
 2. **0:40** — Scroll to the **Clarity Lens** and move the lens over the client's message: underneath, the real engine marks what is Confirmed, Unclear and Missing. Type your own message, then send it straight into the app.
 3. **1:10** — **Act 04 · Try to break it** — inject an assumption; the firewall blocks and logs it.
 4. **1:40** — **Get brief-ready** → **▶ Try the demo — no sign-up**. On the sign-in desk, your cursor is a **clarity lens**; typing tidies the desk.

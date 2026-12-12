@@ -47,7 +47,7 @@
       const r = await fetch('api/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l, texts: batch }) });
       if (!r.ok) throw new Error(r.status); const j = await r.json();
       if (l === lang) { Object.assign(mem, j.map || {}); save(); apply(); subs.forEach(f => { try { f(); } catch (e) {} }); }
-    } catch (e) { offline = true; status('Full translation needs the server (python dev_server.py). Showing the built-in dictionary only.'); }
+    } catch (e) { offline = true; if (!/client\.html/.test(location.pathname)) status('Automatic translation is not available right now — some text stays in English.'); }
     busy = false; if (queue.size && !offline) schedule();
   }
   let note = null; function status(t) { if (lang === 'en' || note) return; note = document.createElement('div'); note.className = 'toast warn notranslate'; note.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:9990;max-width:90vw'; note.textContent = t; document.body.appendChild(note); setTimeout(() => { note && note.remove(); }, 6000); }

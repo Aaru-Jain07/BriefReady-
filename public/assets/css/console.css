@@ -481,3 +481,12 @@ body>.jl{position:fixed;left:14px;bottom:14px;z-index:80;width:min(340px,calc(10
   body:has(.jl.shut) .toasts{bottom:auto!important;top:76px}
   body:has(.jl.shut) #pane{padding-bottom:70px}
 }
+.badval{outline:2px solid var(--bad,#ff6b6b)!important;outline-offset:2px}
+.mbriefs{display:none}
+@media(max-width:760px){.mbriefs{display:inline-grid}}
+.mdrawer .card{max-height:80vh;overflow:auto;width:min(420px,92vw);background:#16140f;box-shadow:0 20px 60px #000c}
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mlist .btn{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;white-space:normal}
+.mlist .btn.on{border-color:#ffe45c}
+/* phone: wide tables scroll inside their card instead of pushing the page sideways */
+@media(max-width:760px){#pane table.bt{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}}

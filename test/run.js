@@ -9,6 +9,22 @@ let pass = 0; const ok = (name, f) => Promise.resolve().then(f).then(() => { pas
 (async () => {
   console.log('\nengine');
   await ok('vague request is low clarity and flags its vague words', () => { const r = E.analyze('Build a modern website quickly.'); assert(r.scores.clarity < 30); assert.deepStrictEqual(r.vague.map(v => v.term), ['modern', 'quickly']); assert.strictEqual(r.slotStatus.deadline, 'unclear'); });
+  await ok('hard cases from the final-round reviews: nothing inverted, conditional or misattributed is Confirmed', () => {
+    const g = (t, sl) => E.analyze(t).items.filter(i => i.slot === sl && i.status !== 'missing'), C = (t, sl) => g(t, sl).filter(i => i.status === 'confirmed');
+    assert(!C('Need site. We have a logo but no brand colours yet.', 'design').length, 'no brand colours yet');
+    assert(!C('Please also tell us about hosting — we have no domain yet.', 'tech').length, 'hosting asked, not decided');
+    assert.strictEqual(g('Need a 5 page website. Budget ₹30,000-40,000.', 'budget')[0].status, 'unclear', 'a range');
+    assert(!C('Need a website, launch by 31 February 2019.', 'deadline').length, 'not a real date');
+    assert(!C('Website, budget ₹-5000.', 'budget').length, 'negative amount');
+    assert(!(E.analyze('We want to start on 5 January 2027 and it must be live by 28 February 2027. Booking app.').conflicts || []).length, 'start date is not a second deadline');
+    assert.strictEqual(C('Clinic app. Patients pay Rs 200 online. Budget 80k.', 'budget')[0].value, '80k', 'a fee inside the product is not the budget');
+    assert(!C('Salon site, budget 50k.\nAudience: women. Budget can go up to ₹70,000 if booking includes online payment.', 'budget').length, 'conditional amount');
+    assert(!E.analyze('App chahiye Zomato jaisa, for home chefs.').items.some(i => /Home/.test(i.value)), '"home chefs" is not a Home page');
+    assert(E.analyze('Hi! Let\'s catch up next week over coffee :)').notRequest, 'a chat message is not a request');
+    assert(/Ravi/.test((C('Website for us. My husband Ravi will take the final decision on design.', 'approver')[0] || {}).value), 'approver named in a family phrase');
+    assert(C('वेबसाइट हवी. 10 फेब्रुवारीपर्यंत पूर्ण व्हायला हवी.', 'deadline').length + g('वेबसाइट हवी. 10 फेब्रुवारीपर्यंत पूर्ण व्हायला हवी.', 'deadline').length, 'Marathi -पर्यंत date');
+    assert(E.redFlags('budget kam hai, baad me investor aayega toh aur denge').length >= 2, 'deferred money and low budget');
+  });
   await ok('every confirmed/unclear item quotes the request verbatim', () => { for (const k in E.SAMPLES) { const r = E.analyze(E.SAMPLES[k]); for (const i of r.items) if (i.status !== 'missing') assert.strictEqual(r.original.slice(i.quote.start, i.quote.end), i.quote.text); } });
   await ok('brief only fills confirmed fields; the rest say To be confirmed', () => { const r = E.analyze(E.SAMPLES.vague); for (const f of r.brief) assert(f.confirmed ? f.cites.length > 0 : f.value === 'To be confirmed'); });
   await ok('hedged wording is never Confirmed', () => { const r = E.analyze('Maybe we need a contact form.'); assert.strictEqual(r.items.find(i => i.slot === 'features').status, 'unclear'); });
@@ -88,7 +104,8 @@ let pass = 0; const ok = (name, f) => Promise.resolve().then(f).then(() => { pas
     assert.strictEqual((await call('portal/' + pt + '/status')).status, 401); const st = (await call('portal/' + pt + '/status', null, t2)).j; assert.strictEqual(st.opened, 1); assert.strictEqual(st.reviews.scope.note, 'Make it 6 pages'); assert.strictEqual(st.changes[0].status, 'pending');
     const demoTok = (await call('auth/login', { email: 'demo@briefready.app', password: 'BriefReady@2026' })).j.token; assert.strictEqual((await call('portal/' + pt + '/decide', { id: ch.id, decision: 'accepted' }, demoTok)).status, 403);
     assert.strictEqual((await call('portal/' + pt + '/decide', { id: ch.id, decision: 'accepted' }, t2)).j.change.status, 'accepted');
-    await call('portal/' + pt + '/review', { reviews: { scope: { v: 'agree' } } }); assert.strictEqual((await call('portal/' + pt)).j.stage, 'agreed');
+    { const pj = (await call('portal/' + pt)).j; assert(pj.lines.some(l => l.slot === 'chg1' && /blog/.test(l.value)), 'an accepted change becomes a line at once'); }
+    await call('portal/' + pt + '/review', { reviews: { scope: { v: 'agree' }, chg1: { v: 'agree' } } }); assert.strictEqual((await call('portal/' + pt)).j.stage, 'agreed');
     await call('portal/' + pt + '/stage', { stage: 'in_progress' }, t2); const after = (await call('portal/' + pt)).j; assert.strictEqual(after.stage, 'in_progress'); assert.strictEqual(after.changes[0].status, 'accepted');
     await call('portal/' + pt + '/lines', { lines: [{ slot: 'budget', label: 'Budget', value: '₹45,000', status: 'confirmed', quote: '₹45,000' }, lines[1]] }, t2); assert(!(await call('portal/' + pt)).j.reviews.budget, 'a changed line must be reviewed again'); });
   await ok('client workspace: messages, file + voice-note answers, sign when all agreed, UPI payment claimed then confirmed', async () => { const t2 = (await call('auth/login', { email: 'a@team.dev', password: 'new-storm-22' })).j.token;
