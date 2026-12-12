@@ -3,7 +3,7 @@
  * application lands in the freelancer's command centre as a brief. Chats are private to the two people. */
 (function () {
   'use strict';
-  try { localStorage.setItem('ss_seen_market', 'true'); } catch (e) {}   // the command centre's feature checklist ticks 'Marketplace' once you have been here
+  try { localStorage.setItem('ss_seen_market_at', String(Date.now())); } catch (e) {}   // the command centre's feature checklist ticks 'Marketplace' once you have been here
   const { el, api, toast, session } = window.FX, E = window.SpecEngine;
   const $ = id => document.getElementById(id), sess = session(), signed = !!(sess && sess.token && sess.mode === 'server');
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;

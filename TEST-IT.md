@@ -7,7 +7,7 @@ No sign-up is needed. Do the tests in order.
 
 ## Quickest way to see everything
 
-Press **▶ Try the demo** (or sign up — new accounts get the same five demo projects and the guided tour) and follow the **Feature checklist** under the CLARA thread: every feature from first to last, 21 steps. **Next →** opens the right project and tab; each step also ticks itself when you do it yourself.
+Press **▶ Try the demo** (or sign up — new accounts get the same five demo projects and the guided tour) and follow the **Feature checklist** under the CLARA thread. Every brief has the same list of 21 features and its own score (also shown next to each brief in the left list); **Next →** goes to the next feature you can do in the open brief, and features tick themselves as they happen.
 
 ## Test 1: the core flow (most important, this is what judges do)
 1. Click **New brief** and paste this:

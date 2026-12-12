@@ -23,18 +23,18 @@ BriefReady turns a messy client message into a project brief you can build from.
 
 ### ✓ Feature checklist
 
-Under the CLARA thread, a checklist lists every feature from first to last — the three Round 2 improvements, then 18 more — and ticks each one as you use it. It is the same for the demo login and for accounts made by signing up.
+Under the CLARA thread, a checklist shows every feature (21) for the brief you have open, and how many of them have happened in that brief. Every brief has its own score, also shown next to it in the left list.
 
 **How to use it**
 
-1. The three improvements: a contradiction caught, the client's own workspace, a Hindi request understood (all in the Sharma Sweets demo).
-2. Every feature, first to last: paste and analyse a request → the colour-coded result → red flags → what the request never mentions → edit the brief → questions for the client → replies v1 → v3 → AI second opinion → timeline → proposal and price → client map → change log → signed brief and certificate → deliverables → the board → Test lab → ask CLARA → the marketplace.
-3. Press "Next →" or "Show me": the right project and tab open and the spot is highlighted. You do not have to use it: each step ticks itself when you do it on your own.
-4. Tick or untick any step yourself; click the header to fold it, "Hide" to put it away (a small "✓ Checklist" button brings it back). "↺ Reset" puts the five demo projects back as they started.
+1. The list is the same for every brief: the three Round 2 improvements (a contradiction caught, the client's own workspace, an Indian-language request), then every feature from pasting a request to signing, payment, deliverables, the board, the Test lab, CLARA and the marketplace.
+2. A feature is ticked in a brief when it has happened there (for example a client link made, a signature, a payment, a change logged) or you opened it there. The delivered Chai Kona demo starts high; a new brief starts at 0.
+3. Press "Next →" for the next feature you can do in this brief, or "Show me" on any line. A feature that depends on what the client wrote (a contradiction, a Hindi request, red flags) says which demo has it, one click away.
+4. Tick or untick a line yourself; fold the list from its header, or "Hide" it (a small "✓ Checklist" button brings it back). "↺ Reset" puts the five demo projects back as they started.
 
 **How it works**
 
-- A step counts when its result is on screen (a card scrolled into view, a tab opened on an analysed brief, the board open) or its action is done (a request analysed, a client link opened, CLARA asked, the marketplace visited).
+- Each brief is scored from what is saved in it (its analysis, client link, signature, payments, changes, deliverables) plus what you opened while it was open.
 - Progress is kept per account in this browser.
 - On a wide screen it sits under the CLARA thread; on a phone it is a bar at the bottom of the screen.
 

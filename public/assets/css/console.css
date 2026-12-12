@@ -451,3 +451,8 @@ body>.jl{position:fixed;left:14px;bottom:14px;z-index:80;width:min(340px,calc(10
 .jl[hidden]{display:none!important}
 .jl-foot{flex-wrap:wrap}
 @media(max-width:760px){body:has(.jlpill:not([hidden])) .volt{bottom:70px!important}}
+.bitem .jlc{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#ffe45c1f;color:#ffe45c;font:600 10.5px var(--mono,monospace);vertical-align:1px}
+.bitem .jlc::before{content:'✓ '}
+.jl-ex{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;margin:4px 0 0;font-size:12px}
+.jl-ex .linkish{all:unset;cursor:pointer;color:#ffe45c;font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.jl-proj li.on .jl-pn{color:#ffe45c}
