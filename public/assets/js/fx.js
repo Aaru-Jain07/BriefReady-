@@ -5,6 +5,8 @@
   'use strict';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LITE = (navigator.hardwareConcurrency || 8) <= 4;
+  // append(a, null, b) would print the word "null": optional parts of a screen are skipped instead
+  ['append', 'prepend'].forEach(fn => { const orig = Element.prototype[fn]; if (orig && !orig.__br) { const f = function (...a) { return orig.apply(this, a.filter(x => x != null && x !== false)); }; f.__br = true; Element.prototype[fn] = f; } });
 
   function el(tag, attrs, ...kids) {
     const n = document.createElement(tag);

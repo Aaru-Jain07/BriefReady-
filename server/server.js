@@ -119,6 +119,8 @@ function portalStage(P) { if (P.stage === 'in_progress' || P.stage === 'delivere
   if (lines && c.agree === lines && !pending) return 'agreed'; if ((P.answers || []).length || c.agree + c.question + c.change || (P.changes || []).length) return 'in_review'; return 'needs_answers'; }
 function enqueue(uid, title, bodyTxt, extra) {
   const evt = Object.assign({ id: crypto.randomUUID(), uid, title: String(title).slice(0, 120), body: String(bodyTxt).slice(0, 500), at: Date.now() }, extra || {});
+  // a sample project's client activity is staged by the app itself: no inbox, push, email or webhook for it
+  if (evt.token && db.portals[evt.token] && db.portals[evt.token].sample) { evt.sample = true; sse(uid, evt); return evt; }
   sse(uid, evt); db.inbox[uid] = (db.inbox[uid] || []).concat(evt).slice(-30);   // kept for the next reconnect: on Vercel the live connection is usually on another instance
   const channels = []; if ((db.subs[uid] || []).length) channels.push('push'); if (smtpConfigured()) channels.push('email'); if (env('WEBHOOK_URL')) channels.push('webhook');
   for (const ch of channels) db.outbox.push({ evt, ch, tries: 0, next: Date.now(), status: 'pending' });
@@ -539,7 +541,7 @@ async function api(req, res, url) {
 
   if (p === 'portal' && m === 'POST') { if (!need()) return; const b = await body(req); const tok = crypto.randomBytes(16).toString('hex');
     db.portals[tok] = { uid: user.id, briefId: String(b.briefId || ''), title: String(b.title || 'Your project').slice(0, 120), client: String(b.client || '').slice(0, 60), questions: (b.questions || []).map(q => String(q).slice(0, 300)).slice(0, 15), lang: String(b.lang || 'en').slice(0, 5),
-      lines: cleanLines(b.lines), open: cleanOpen(b.open), pay: cleanPay(b.pay), created: Date.now(), answers: [], at: 0, opened: 0, reviews: {}, reviewAt: 0, changes: [], stage: '', events: [], thread: [], files: [], payments: {} }; save(); return send(res, 200, { token: tok }); }
+      lines: cleanLines(b.lines), open: cleanOpen(b.open), pay: cleanPay(b.pay), sample: !!b.sample, created: Date.now(), answers: [], at: 0, opened: 0, reviews: {}, reviewAt: 0, changes: [], stage: '', events: [], thread: [], files: [], payments: {} }; save(); return send(res, 200, { token: tok }); }
   const fm = p.match(/^portal\/([a-f0-9]{32})\/file\/([a-f0-9]{16})$/);
   if (fm && m === 'GET') { const P = db.portals[fm[1]]; const f = P && (P.files || []).find(x => x.id === fm[2]); if (!f) return send(res, 404, { error: 'no such file' }); const b = await getFile(fm[2]); if (!b) return send(res, 404, { error: 'file expired' });
     res.writeHead(200, { 'content-type': f.type, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-disposition': (/^(image|audio)\/|pdf$/.test(f.type) ? 'inline' : 'attachment') + '; filename="' + f.name.replace(/[^\w.\- ]/g, '_') + '"' }); return res.end(Buffer.from(b, 'base64')); }

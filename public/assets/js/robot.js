@@ -10,10 +10,18 @@
       missing: r => r.items.filter(i => i.status === 'missing').length ? 'Still missing: ' + r.items.filter(i => i.status === 'missing').map(i => i.label).join(', ') + '.' : 'Nothing is missing — every decision slot has at least an unclear mention.',
       vague: r => r.vague.length ? 'Vague terms I flagged: ' + r.vague.map(v => '"' + v.term + '"').join(', ') + '. Each one has a question in the Client questions tab.' : 'No vague terms found.',
       q: r => 'Top question to send first: ' + (r.questions[0] ? r.questions[0].q : 'none — this brief is clear.'),
-      effort: r => `Effort band (a heuristic, not a quote): ${r.effort.p10}–${r.effort.p90} hours, likely ${r.effort.p50}. It widens with every unclear or missing decision.`,
-      deadline: r => r.timing ? `Deadline ${r.timing.date}: ${r.timing.workingDays} working days ≈ ${r.timing.capacityHours} hours at 6 h/day vs ${r.effort.p50} likely hours — ${r.timing.fits ? 'it fits' : 'it does NOT fit'}${r.timing.weekend ? ', and it falls on a weekend' : ''}.` : 'No exact deadline is stated, so I cannot check it. Ask the client for a date.',
-      none: 'Paste a client request first — then ask me about clarity, missing items, vague words, questions, effort or the deadline.',
-      help: 'Try: "what is missing?", "vague words?", "effort?", "deadline?", "first question?". I only answer with numbers the engine computed.' },
+      effort: r => `Effort band (a heuristic, not a quote): ${r.effort.p10}–${r.effort.p90} hours, likely ${r.effort.p50}.` + (r.effort.planned && r.effort.planned !== r.effort.p50 ? ` You are planning ${r.effort.planned} h` + ((r.agreed || []).length ? ', including the accepted change' + (r.agreed.length > 1 ? 's' : '') : '') + '.' : ' It widens with every unclear or missing decision.'),
+      deadline: r => r.timing ? `Deadline ${r.timing.date}: ${r.timing.workingDays} working days ≈ ${r.timing.capacityHours} hours at 6 h/day vs ${r.effort.planned || r.effort.p50} planned hours — ${r.timing.fits ? 'it fits' : 'it does NOT fit'}${r.timing.weekend ? ', and it falls on a weekend' : ''}.` : 'No exact deadline is stated, so I cannot check it. Ask the client for a date.',
+      budget: r => { const b = (r.items || []).find(i => i.slot === 'budget' && i.status !== 'missing'); return b ? (b.status === 'confirmed' ? 'Budget: ' + b.value + '.' : 'Budget is not settled yet: the client said "' + (b.quote ? b.quote.text : b.value) + '". It stays To be confirmed.') : 'The client has not given a budget yet. It is one of the questions to send.'; },
+      signed: r => (r.signed ? (r.signed.stale ? 'You approved an earlier version; the brief changed since, so approve it again on the Sign-off tab.' : 'You approved this brief (signed by ' + r.signed.by + ').') : 'You have not approved this brief yet.') + ' ' + (r.clientSign ? (r.clientSign.stale ? 'Your client signed an earlier version and is asked to sign again.' : 'Your client signed it on their link.') : 'Your client has not signed on their link yet.'),
+      scope: (r, q) => { const s = q.toLowerCase().replace(/\b(is|are|does|do|the|a|an|in|of|it|scope|included|include|part|there|we|they|have|has|need|needed|build|about|what|status|with|for|this|project|to|be)\b|[?.!,]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+        const hit = (r.brief || []).filter(f => s.some(w => (f.label + ' ' + f.value).toLowerCase().includes(w)));
+        const ex = (r.excluded || []).filter(e => s.some(w => (e.name + ' ' + e.quote).toLowerCase().includes(w)));
+        if (ex.length) return 'No — the client said no to ' + ex[0].name + ': "' + ex[0].quote + '".';
+        if (!hit.length) return 'I can not find that in the brief, so it is not in the agreed scope. Add it as a question or a change request.';
+        return hit.slice(0, 3).map(f => f.label + ': ' + (f.confirmed ? f.value : 'To be confirmed')).join(' · ') + '.'; },
+      none: 'Paste a client request first — then ask me about clarity, missing items, vague words, questions, effort, budget, sign-off or the deadline.',
+      help: 'Try: "what is missing?", "budget?", "has the client signed?", "is online ordering in scope?", "deadline?", "first question?". I only answer with numbers the engine computed.' },
     hi: { score: r => `स्पष्टता ${r.scores.clarity}/100 है: ${r.counts.confirmed} पक्के, ${r.counts.unclear} अस्पष्ट, ${r.counts.missing} छूटे निर्णय, ${r.vague.length} अस्पष्ट शब्द।`,
       missing: r => 'अभी छूटा है: ' + r.items.filter(i => i.status === 'missing').map(i => i.label).join(', ') + '।',
       vague: r => 'अस्पष्ट शब्द: ' + r.vague.map(v => '"' + v.term + '"').join(', ') + '।',
@@ -25,17 +33,20 @@
   const L = () => R[root.I18N.lang] || R.en;
   function intent(q) {
     const s = q.toLowerCase();
+    if (/budget|price|cost|money|paisa|बजट|पैसे/.test(s)) return 'budget';
+    if (/sign|approv|agreed|हस्ताक्षर|साइन/.test(s)) return 'signed';
+    if (/in scope|included|part of|do we (build|need)|is there|are there|scope/.test(s)) return 'scope';
     if (/missing|छूट|gaps?|left out/.test(s)) return 'missing';
     if (/vague|अस्पष्ट शब्द|unclear word|fuzzy|words?/.test(s)) return 'vague';
     if (/question|सवाल|ask (the )?client|first/.test(s)) return 'q';
-    if (/effort|hours?|quote|estimate|मेहनत|घंटे|cost/.test(s)) return 'effort';
+    if (/effort|hours?|quote|estimate|मेहनत|घंटे/.test(s)) return 'effort';
     if (/deadline|date|time|डेडलाइन|तारीख|when/.test(s)) return 'deadline';
     if (/score|clarity|स्पष्टता|how (clear|good)|summary/.test(s)) return 'score';
     if (/sample|example|नमूना|demo/.test(s)) return 'sample';
     if (/tour|guide|manual/.test(s)) return 'tour';
     return 'help';
   }
-  function factsOf(r) { return r ? { clarity: r.scores.clarity, counts: r.counts, vague: r.vague.map(v => v.term), missing: r.items.filter(i => i.status === 'missing').map(i => i.label), effort: r.effort, timing: r.timing, topQuestions: r.questions.slice(0, 3).map(q => q.q) } : null; }
+  function factsOf(r) { return r ? { clarity: r.scores.clarity, counts: r.counts, vague: r.vague.map(v => v.term), missing: r.items.filter(i => i.status === 'missing').map(i => i.label), effort: r.effort, timing: r.timing, topQuestions: r.questions.slice(0, 3).map(q => q.q), brief: (r.brief || []).map(f => f.label + ': ' + (f.confirmed ? f.value : 'To be confirmed')), signed: r.signed, clientSign: r.clientSign ? { stale: !!r.clientSign.stale } : null } : null; }
   // critic: every number in the reply must come from the facts
   function critic(reply, facts) { const allowed = new Set((JSON.stringify(facts).match(/\d+(\.\d+)?/g) || [])); const used = reply.match(/\d+(\.\d+)?/g) || []; return used.every(n => allowed.has(n) || +n <= 10); }
 
@@ -58,7 +69,7 @@
     const mic = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Speak', title: 'Voice' }, '🎙');
     const send = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Send' }, '➤');
     const chips = el('div', { class: 'chips' });
-    ['What is missing?', 'Vague words?', 'Effort?', 'Deadline?', 'First question?'].forEach(c => chips.appendChild(el('button', { class: 'chip', type: 'button', text: c, onclick: () => ask(c) })));
+    ['What is missing?', 'Budget?', 'Deadline?', 'Has it been signed?', 'First question?'].forEach(c => chips.appendChild(el('button', { class: 'chip', type: 'button', text: c, onclick: () => ask(c) })));
     const panel = el('section', { class: 'card vpanel hidden', 'aria-label': 'CLARA assistant' },
       el('header', null, el('span', { class: 'kicker', text: 'CLARA · clarity assistant' }), el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Close', onclick: () => toggle(false) }, '×')),
       log, chips, el('div', { class: 'composer' }, input, mic, send));
@@ -84,7 +95,7 @@
       if (it === 'sample' && opts.onSample) { opts.onSample(); return say('Loaded a sample request — look at the highlights in the original text.', 'bot', 'engine'); }
       if (it === 'tour' && opts.onTour) { opts.onTour(); return; }
       if (!r) return say(L().none);
-      const tmpl = it === 'help' ? L().help : L()[it](r);
+      const tmpl = it === 'help' ? L().help : (L()[it] || R.en[it])(r, q);
       try {
         const facts = factsOf(r); const j = await api('assist', { question: q, lang: root.I18N.lang, facts });
         if (j.reply && critic(j.reply, facts)) return say(j.reply, 'bot', 'LLM · ' + (j.provider || 'gateway') + ' · numbers verified');

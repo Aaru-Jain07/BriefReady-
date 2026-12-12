@@ -210,7 +210,9 @@
     }
 
     // features
-    const feats = [];
+    const feats = [], excluded = [];
+    // what the client said NO to is recorded with its quote, so questions and the brief can respect it
+    const excl = (name, m) => { if (excluded.some(e => e.name === name)) return; const st = Math.max(0, m.index - 40), en = Math.min(text.length, m.index + m[0].length + 30); let a = text.slice(st, m.index), b = text.slice(m.index + m[0].length, en); a = a.split(/[.;!?\n]/).pop(); b = b.split(/[.,;!?\n]/)[0]; excluded.push({ name, quote: (a + m[0] + b).trim() }); };
     // a feature the client says NO to is not a feature: "no online payments", "without login", "payment nahi chahiye", "ऑनलाइन पेमेंट नहीं"
     const NEG_BEFORE = /(?:\b(?:no|not|don'?t|do not|doesn'?t|without|never|skip|avoid|nahi|nahin|mat)\b|नहीं|मत|बिना)[^.,;!?\n]{0,28}$/i;
     const NEG_AFTER = /^[^.,;!?\n]{0,18}?(?:\b(?:not needed|not required|no need|not now|nahi|nahin|mat)\b|नहीं|नको|வேண்டாம்)/i;
@@ -218,7 +220,7 @@
     for (const [name, re, hrs] of FEATURES) {
       const all = [...text.matchAll(new RegExp(re.source, re.flags.replace('g', '') + 'g'))]; if (!all.length) continue;
       const pos = all.filter(x => !negated(x)), neg = all.filter(negated);
-      if (!pos.length) continue;   // only ever mentioned with a "no": not part of the project
+      if (!pos.length) { excl(name, neg[0]); continue; }   // only ever mentioned with a "no": not part of the project, kept as an exclusion
       const m = pos[0];
       if (neg.length) { const nq = neg[0]; add('features', name, quote(text, nq.index, nq.index + nq[0].length), 'unclear', 'The client says both no and yes to this — which is it?', { hrs, askQ: 'You wrote "' + text.slice(Math.max(0, nq.index - 20), nq.index + nq[0].length).trim() + '" but also mention ' + m[0] + ' — should ' + name + ' be part of the project or not?' }); continue; }
       if (name === 'map / location' && /\blocation\b/i.test(m[0]) && !/map|address|directions/i.test(sentenceAt(sents, m.index).text)) continue;
@@ -351,7 +353,7 @@
       for (const [name, src] of [['contact form', '(?:संपर्क|कॉन्टैक्ट|कांटेक्ट|कॉन्टॅक्ट)\\s*(?:फ़ॉर्म|फॉर्म)'], ['online ordering', 'ऑनलाइन\\s*ऑर्डर|ऑर्डर'], ['booking / appointments', 'बुकिंग|अपॉइंटमेंट|अपॉइंटमेंट्स|अपॉईंटमेंट|आरक्षण'], ['online payments', 'ऑनलाइन\\s*(?:पेमेंट|भुगतान|फीस|फ़ीस|पैसे)|यूपीआई|यूपीआय|पेमेंट\\s*गेटवे|डोनेशन|देणगी|दान|पेमेंट(?!\\s*(?:काम|के\\s*बाद|बाद|पूरा|डिलीवरी|मिलने|झाल्यावर|नंतर))'], ['user login / accounts', 'लॉगिन|लॉग\\s*इन|लॉगइन|साइन\\s*अप|अकाउंट|ओटीपी|मेंबरशिप|सदस्यता'], ['search', 'सर्च|खोज'], ['live chat / WhatsApp', 'व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|व्हॉट्सअ‍ॅप|व्हाट्सअप|लाइव\\s*चैट|चैटबॉट'], ['newsletter', 'न्यूज़लेटर|न्यूजलेटर'], ['photo gallery', 'गैलरी|गॅलरी'], ['map / location', 'मैप|मॅप|नक्शा|नकाशा'], ['blog / CMS', 'ब्लॉग'], ['admin panel', 'एडमिन|ॲडमिन'], ['analytics', 'एनालिटिक्स'], ['multilingual', '(?:हिंदी|मराठी)\\s*(?:और|आणि)\\s*(?:अंग्रेज़ी|अंग्रेजी|इंग्लिश|इंग्रजी)[\\u0900-\\u0963\\u0971-\\u097F]*|दो\\s*भाषा|दोन\\s*भाषा'], ['notifications', 'नोटिफिकेशन|अलर्ट|एसएमएस'], ['shopping cart', 'कार्ट'], ['reviews / testimonials', 'रिव्यू|रिव्यूज़|रिव्ह्यू|समीक्षा|रेटिंग'], ['online form', 'फ़ॉर्म|फॉर्म'], ['social media links', 'इंस्टाग्राम|इन्स्टाग्राम|फेसबुक|सोशल\\s*मीडिया'], ['inventory', 'इन्वेंटरी|स्टॉक'], ['invoices / billing', 'इनवॉइस|बिलिंग'], ['dark mode', 'डार्क\\s*मोड']]) {
         if (feats.some(f => f.name === name) || (name === 'online form' && feats.some(f => f.name === 'contact form'))) continue; const m = first(src); if (!m) continue;
         if (name === 'blog / CMS' && ptype && ptype.name === 'blog') continue;
-        if (negated(m)) continue; const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
+        if (negated(m)) { excl(name, m); continue; } const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
       // deadline: a Hindi/Marathi date ("15 मार्च 2027 तक"), else a relative one ("अगले शुक्रवार तक")
       if (!has('deadline')) {
         const MON = { 'जनवरी': 0, 'जानेवारी': 0, 'फ़रवरी': 1, 'फरवरी': 1, 'फेब्रुवारी': 1, 'मार्च': 2, 'अप्रैल': 3, 'एप्रिल': 3, 'मई': 4, 'मे': 4, 'जून': 5, 'जुलाई': 6, 'जुलै': 6, 'अगस्त': 7, 'ऑगस्ट': 7, 'सितंबर': 8, 'सितम्बर': 8, 'सप्टेंबर': 8, 'अक्टूबर': 9, 'ऑक्टोबर': 9, 'नवंबर': 10, 'नवम्बर': 10, 'नोव्हेंबर': 10, 'दिसंबर': 11, 'दिसम्बर': 11, 'डिसेंबर': 11 };
@@ -368,7 +370,7 @@
         const mm = rg ? null : text.match(new RegExp('(?:₹|रु\\.?|रुपये|रुपए)\\s?\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?|\\d[\\d,]*(?:\\.\\d+)?\\s*' + U + '?\\s*(?:रुपये|रुपए|रुपयांपर्यंत|रुपयांचे|रुपयांत|रुपया|रु\\.?)(?![\\u0900-\\u0963\\u0971-\\u097F])|(?:बजट|बजेट|खर्च)[^.।\\n\\d]{0,20}?' + AMT + '\\s*' + U + '?|' + L + AMT + '\\s*' + U + '[\\u0900-\\u0963\\u0971-\\u097F]*(?=\\s*(?:तक\\s*का\\s*|का\\s*|की\\s*)?(?:बजट|बजेट))|' + L + AMT + '\\s*(?:हज़ार|हजार|लाख|करोड़)', 'u'));
         if (rg) { const st = rg.index + rg[0].length - rg[1].length; add('budget', rg[1].trim(), quote(text, st, st + rg[1].length), 'unclear', 'A range, not a fixed amount — agree the final figure.', { amount: parseMoney(rg[1]) }); }
         else if (mm) { let st = mm.index, v = mm[0]; if (/^(?:बजट|बजेट|खर्च)/u.test(v)) { const am = v.match(new RegExp(AMT + '\\s*' + U + '?$', 'u')); if (am) { st += am.index; v = am[0]; } }
-          add('budget', v.trim(), quote(text, st, st + v.trim().length), 'confirmed', 'Amount given.', { amount: money(v) }); } }
+          add('budget', inr(v.trim(), money(v)), quote(text, st, st + v.trim().length), 'confirmed', 'Amount given.', { amount: money(v) }); } }
       // content owner
       const CW = 'फोटो|फ़ोटो|फोटोज़|फोटोज|तस्वीरें|तस्वीर|कंटेंट|टेक्स्ट|लोगो|सामग्री|मजकूर|माहिती|जानकारी|लेख|आर्टिकल';
       for (const m of findAll(text, new RegExp('(?:(' + CW + ')[^.।\\n]{0,25}?(?:हम|मैं|आम्ही|मी)[^.।\\n]{0,25}?|(?:हम|मैं|आम्ही|मी)[^.।\\n]{0,25}?(' + CW + ')[^.।\\n]{0,25}?)(?:देंगे|दूंगा|दूँगा|दूंगी|भेजेंगे|भेजूंगा|भेजूँगा|भेज\\s*देंगे|दे\\s*देंगे|देऊ|पाठवू|देतो|देईन)' + R, 'gu'))) {
@@ -407,7 +409,7 @@
         if (m) { pageCount = +m[1]; ADD('scope', pageCount + (pageCount > 1 ? ' pages' : ' page'), m, 'confirmed', 'Explicit count.'); } }
       if (SP.items && !items.some(i => i.slot === 'scope' && /products/.test(i.value))) { const m = text.match(new RegExp('(?<![\\d,.])(\\d{1,4})\\s*(?:টা|টি)?\\s*(?:' + SP.items + ')', 'u')); if (m) ADD('scope', m[1] + ' products', m, 'confirmed', 'Item count stated.'); }
       for (const [name, src] of SP.features) { if (feats.some(f => f.name === name)) continue; const m = text.match(new RegExp(L + '(?:' + src + ')', 'iu')); if (!m) continue;
-        if (negated(m)) continue; const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
+        if (negated(m)) { excl(name, m); continue; } const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
       if (!has('deadline')) {
         const dm = text.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*(' + Object.keys(SP.months).join('|') + ')(?:,?\\s*(\\d{4}))?', 'u'));
         if (dm) { const d = roll(new Date(dm[3] ? +dm[3] : now.getFullYear(), SP.months[dm[2]], +dm[1]), !dm[3], now); const ok = new RegExp(SP.until, 'u').test(sentenceAt(sents, dm.index).text);
@@ -419,7 +421,7 @@
         const val = v => { let n = parseFloat(v.replace(/[^\d.]/g, '')) || 0; for (const [u, k] of SP.units) if (new RegExp(u, 'u').test(v)) { n *= k; break; } return { value: n, currency: 'INR' }; };
         if (rg) add('budget', rg[1].trim(), quote(text, rg.index, rg.index + rg[1].length), 'unclear', 'A range, not a fixed amount — agree the final figure.', { amount: val(rg[1]) });
         else if (mm) { let st = mm.index, v = mm[0]; const lead = v.match(new RegExp('^(?:' + SP.budget + ')[^\\d]*', 'u')); if (lead) { st += lead[0].length; v = v.slice(lead[0].length); }
-          add('budget', v.trim(), quote(text, st, st + v.trim().length), 'confirmed', 'Amount given.', { amount: val(v) }); } }
+          add('budget', inr(v.trim(), val(v)), quote(text, st, st + v.trim().length), 'confirmed', 'Amount given.', { amount: val(v) }); } }
       for (const m of findAll(text, new RegExp('(?:(' + SP.contentWords + ')[^.।\\n]{0,30}?(?:' + SP.we + ')[^.।\\n]{0,25}?|(?:' + SP.we + ')[^.।\\n]{0,25}?(' + SP.contentWords + ')[^.।\\n]{0,25}?)(?:' + SP.give + ')', 'gu'))) {
         if (items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index)) continue;
         add('content', 'Client provides: ' + (m[1] || m[2]), quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — client side.', { owner: 'client' }); }
@@ -496,7 +498,7 @@
     for (const c of conflicts) for (const x of c.mentions) x.quote.text = orig.slice(x.quote.start, x.quote.end);
     for (const u of updates) { u.to.quote.text = orig.slice(u.to.quote.start, u.to.quote.end); for (const f of u.from) f.quote.text = orig.slice(f.quote.start, f.quote.end); }
     const all = gate(orig, items).accepted.concat(missing);
-    const out = finish(orig, all, vague, { ptype, pageCount, feats, deadline, now, sents, conflicts, lang });
+    const out = finish(orig, all, vague, { ptype, pageCount, feats, excluded, deadline, now, sents, conflicts, lang });
     out.conflicts = conflicts; out.updates = updates; out.lang = lang; return out;
   }
 
@@ -574,6 +576,11 @@
   const locAll = f => Object.fromEntries(LOCS.map(l => [l, f(l)]));
   const conflictQ = (c, lg) => CQ[lg].replace('{s}', CNAME[lg][c.slot]).replace('{v}', c.mentions.map(m => '"' + m.quote.text + '"').join(AND[lg]));
 
+  // unclear dates and amounts get their own question in each language, not the generic "is it required?" one
+  const UQS = { deadline: { hi: 'आपने "{q}" लिखा — ठीक कौन-सी तारीख़ (साल समेत), और क्या यह पक्की लॉन्च तारीख़ है?', mr: 'तुम्ही "{q}" लिहिलं — नेमकी कोणती तारीख (वर्षासह), आणि ही पक्की लाँच तारीख आहे का?', ta: 'நீங்கள் "{q}" என்று எழுதினீர்கள் — சரியான தேதி என்ன (ஆண்டுடன்), அது உறுதியான வெளியீட்டுத் தேதியா?', bn: 'আপনি "{q}" লিখেছেন — ঠিক কোন তারিখ (বছরসহ), আর এটা কি পাকা লঞ্চের তারিখ?', gu: 'તમે "{q}" લખ્યું — ચોક્કસ કઈ તારીખ (વર્ષ સાથે), અને શું આ પાકી લૉન્ચ તારીખ છે?' },
+    budget: { hi: 'आपने "{q}" लिखा — आख़िरी बजट कितना तय करें?', mr: 'तुम्ही "{q}" लिहिलं — अंतिम बजेट किती ठरवायचं?', ta: 'நீங்கள் "{q}" என்று எழுதினீர்கள் — இறுதி பட்ஜெட் எவ்வளவு?', bn: 'আপনি "{q}" লিখেছেন — চূড়ান্ত বাজেট কত ধরব?', gu: 'તમે "{q}" લખ્યું — અંતિમ બજેટ કેટલું રાખીએ?' } };
+  // an amount written in words ("40 ஆயிரம்", "२० हजार") is shown as a number too, with the client's words kept
+  function inr(raw, m) { if (!m || !m.value || m.currency !== 'INR' || /^[₹\d,.\s]+$/.test(raw)) return raw; return '₹' + Math.round(m.value).toLocaleString('en-IN') + ' (' + raw + ')'; }
   function finish(text, items, vague, ctx) {
     const order = { confirmed: 0, unclear: 1, missing: 2 };
     items.sort((a, b) => SLOTS.findIndex(s => s.id === a.slot) - SLOTS.findIndex(s => s.id === b.slot) || order[a.status] - order[b.status]);
@@ -602,11 +609,13 @@
     const qs = []; const seen = new Set();
     const push = (q, pri, why, slot, cite, loc) => { if (seen.has(q)) return; seen.add(q); qs.push({ q, pri, why, slot, cite, loc: loc || locAll(l => QL[l][slot]) }); };
     for (const c of ctx.conflicts || []) push(conflictQ(c, 'en'), 1, 'Contradiction: ' + c.label, c.slot, c.mentions[0].quote.text, locAll(l => conflictQ(c, l)));
-    for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri === 1) push(s.q, 1, 'Missing: ' + s.label, s.id);
+    const ex = ctx.excluded || [], exHas = re => ex.some(e => re.test(e.name));
+    const slotQ = s => { if (s.id !== 'features' || !ex.length) return s.q; const eg = [['contact form', /contact|form/], ['booking', /book|appoint/], ['payments', /pay/], ['login', /login|account/]].filter(x => !exHas(x[1])).map(x => x[0]); return 'Which features must work on day one' + (eg.length ? ' (e.g. ' + eg.join(', ') + ')' : '') + '? You have already said no to ' + ex.map(e => e.name).join(', ') + '.'; };
+    for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri === 1) push(slotQ(s), 1, 'Missing: ' + s.label, s.id);
     const gs = {}; for (const v of vague) (gs[v.g] = gs[v.g] || []).push(v.term);
-    for (const g in gs) { const v = vague.find(x => String(x.g) === g); const terms = gs[g].map(t => '"' + t + '"').join(' / '); push(v.q.replace('"simple"', terms), SLOT[v.slot].pri === 1 ? 1 : 2, 'Vague: ' + terms, v.slot, gs[g][0], locAll(l => (VQL[l][v.slot] || VQL[l].any || UQL[l].replace('"{q}"', '{t}')).replace('{t}', terms))); }
-    for (const it of items) if (it.status === 'unclear' && !it.conflict && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push(it.askQ || unclearQ(it), SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, locAll(l => UQL[l].replace('{q}', it.quote.text)));
-    for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri > 1) push(s.q, s.pri, 'Missing: ' + s.label, s.id);
+    for (const g in gs) { const v = vague.find(x => String(x.g) === g); const terms = gs[g].map(t => '"' + t + '"').join(' / '); push((v.slot === 'scope' && slotStatus.scope === 'confirmed' && /how many pages/.test(v.q) ? 'When you say "simple", which features and sections does that include, beyond the pages you listed?' : v.q).replace('"simple"', terms), SLOT[v.slot].pri === 1 ? 1 : 2, 'Vague: ' + terms, v.slot, gs[g][0], locAll(l => (VQL[l][v.slot] || VQL[l].any || UQL[l].replace('"{q}"', '{t}')).replace('{t}', terms))); }
+    for (const it of items) if (it.status === 'unclear' && !it.conflict && !(ctx.conflicts || []).some(c => c.slot === it.slot) && !vague.some(v => v.start >= it.quote.start && v.end <= it.quote.end)) push(it.askQ || unclearQ(it), SLOT[it.slot].pri, 'Unclear: ' + it.label, it.slot, it.quote.text, locAll(l => ((UQS[it.slot] || {})[l] || UQL[l]).replace('{q}', it.quote.text)));
+    for (const s of SLOTS) if (slotStatus[s.id] === 'missing' && s.pri > 1) push(slotQ(s), s.pri, 'Missing: ' + s.label, s.id);
     qs.sort((a, b) => a.pri - b.pri);
     // brief fields — ONLY confirmed values; everything else "To be confirmed"
     const brief = SLOTS.map(s => { const c = items.filter(i => i.slot === s.id && i.status === 'confirmed'); const u = items.filter(i => i.slot === s.id && i.status === 'unclear' && i.quote); return { slot: s.id, label: s.label, value: c.length ? c.map(i => i.value).join('; ') : 'To be confirmed', confirmed: c.length > 0, cites: c.map(i => i.quote.text), unclear: u.map(i => i.quote.text) }; });
@@ -615,7 +624,7 @@
     if (ctx.pages || (items.find(i => i.pages))) for (const p of (items.find(i => i.pages) || {}).pages || []) if (!checklist.some(c => c.text.toLowerCase().includes(p))) checklist.push({ text: p.replace(/^\w/, c => c.toUpperCase()) + ' page', cite: p, done: false });
     for (const s of SLOTS) if (slotStatus[s.id] !== 'confirmed' && s.pri === 1) checklist.push({ text: s.label + ' — To be confirmed', cite: null, tbc: true, done: false });
     return {
-      original: text, items, vague, questions: qs.slice(0, 12), brief, checklist, slotStatus, counts,
+      original: text, items, vague, questions: qs.slice(0, 12), brief, checklist, slotStatus, counts, excluded: ex,
       scores: { clarity, scopeRisk, timeRisk, moneyRisk, vaguePenalty, coverage: Math.round(got / tot * 100) },
       effort: { type: pt.name, p10, p50, p90, basis: 'heuristic: project-type base + pages + named features, widened by each unclear/missing decision' },
       timing, firewall: [], _ctx: ctx, version: 1,
@@ -641,6 +650,7 @@
     L.push('## Confirmed requirements'); const c = by('confirmed'); if (c.length) c.forEach(i => L.push('- **' + i.label + ':** ' + i.value + (i.quote ? ' — _"' + i.quote.text + '"_' : ''))); else L.push('- None yet: the request states no requirement clearly.');
     L.push('', '## Unclear wording (needs the client to clarify)'); const u = by('unclear'); if (u.length) u.forEach(i => L.push('- **' + i.label + ':** _"' + (i.quote ? i.quote.text : i.value) + '"_ — ' + (i.reason || 'not specific enough to build from'))); else L.push('- None found.');
     if (r.vague && r.vague.length) L.push('- Vague terms: ' + r.vague.map(v => '"' + v.term + '"').join(', '));
+    if (r.excluded && r.excluded.length) { L.push('', '## Not part of this project (the client said no)'); r.excluded.forEach(e => L.push('- ' + e.name + ' — _"' + e.quote + '"_')); }
     L.push('', '## Decisions still missing'); const m = by('missing'); if (m.length) m.forEach(i => L.push('- **' + i.label + ':** To be confirmed')); else L.push('- None: every decision is covered.');
     L.push('', '## Editable brief'); for (const f of r.brief) L.push('- **' + f.label + ':** ' + f.value + (f.cites && f.cites.length ? ' — _quote:_ "' + f.cites.join('" · "') + '"' : ''));
     L.push('', '## Deliverables checklist'); for (const ck of r.checklist) L.push('- [' + (ck.done ? 'x' : ' ') + '] ' + ck.text);
@@ -662,11 +672,11 @@
   };
   // a suggested default the client can just accept: answering becomes one word ("ok") instead of a decision
   const DEF = {
-    en: { revisions: 'we plan for 2 rounds of changes', support: 'we include 30 days of fixes after launch', content: 'you send the text, logo and photos, and we place them', done: 'it is finished when the agreed pages are live and you have approved them', approver: 'you give the final yes', design: 'a clean look in your logo colours', tech: 'we pick what fits best and explain why', audience: 'it works on phones first, then on computers', platform: 'it works on phones and computer browsers' },
-    hi: { revisions: 'बदलाव के 2 दौर', support: 'लॉन्च के बाद 30 दिन तक सुधार', content: 'टेक्स्ट, लोगो और फ़ोटो आप भेजेंगे, हम लगाएँगे', done: 'तय किए गए पेज लाइव होने और आपकी मंज़ूरी के बाद काम पूरा', approver: 'आख़िरी हाँ आप देंगे', design: 'आपके लोगो के रंगों में साफ़-सुथरा डिज़ाइन', tech: 'जो सही रहेगा हम चुनेंगे और वजह बताएँगे', audience: 'पहले मोबाइल पर, फिर कंप्यूटर पर ठीक चले', platform: 'मोबाइल और कंप्यूटर ब्राउज़र दोनों पर चले' },
-    mr: { revisions: 'बदलांच्या 2 फेऱ्या', support: 'लाँचनंतर 30 दिवस दुरुस्त्या', content: 'मजकूर, लोगो आणि फोटो तुम्ही पाठवाल, आम्ही लावू', done: 'ठरलेली पानं लाइव्ह होऊन तुमची मंजुरी मिळाल्यावर काम पूर्ण', approver: 'शेवटचा होकार तुम्ही द्याल', design: 'तुमच्या लोगोच्या रंगांत स्वच्छ डिझाइन', tech: 'जे योग्य ते आम्ही निवडू आणि कारण सांगू', audience: 'आधी मोबाईलवर, मग कॉम्प्युटरवर नीट चालेल', platform: 'मोबाईल आणि कॉम्प्युटर ब्राउझर दोन्हीवर चालेल' } };
+    en: { revisions: 'we plan for 2 rounds of changes', support: 'we include 30 days of fixes after launch', content: 'you send the text, logo and photos, and we place them', done: 'it is finished when the agreed pages are live and you have approved them', approver: 'you give the final yes', design: 'a clean look in your logo colours', tech: 'we pick what fits best and explain why', platform: 'it works on phones and computer browsers' },
+    hi: { revisions: 'बदलाव के 2 दौर', support: 'लॉन्च के बाद 30 दिन तक सुधार', content: 'टेक्स्ट, लोगो और फ़ोटो आप भेजेंगे, हम लगाएँगे', done: 'तय किए गए पेज लाइव होने और आपकी मंज़ूरी के बाद काम पूरा', approver: 'आख़िरी हाँ आप देंगे', design: 'आपके लोगो के रंगों में साफ़-सुथरा डिज़ाइन', tech: 'जो सही रहेगा हम चुनेंगे और वजह बताएँगे', platform: 'मोबाइल और कंप्यूटर ब्राउज़र दोनों पर चले' },
+    mr: { revisions: 'बदलांच्या 2 फेऱ्या', support: 'लाँचनंतर 30 दिवस दुरुस्त्या', content: 'मजकूर, लोगो आणि फोटो तुम्ही पाठवाल, आम्ही लावू', done: 'ठरलेली पानं लाइव्ह होऊन तुमची मंजुरी मिळाल्यावर काम पूर्ण', approver: 'शेवटचा होकार तुम्ही द्याल', design: 'तुमच्या लोगोच्या रंगांत स्वच्छ डिझाइन', tech: 'जे योग्य ते आम्ही निवडू आणि कारण सांगू', platform: 'मोबाईल आणि कॉम्प्युटर ब्राउझर दोन्हीवर चालेल' } };
   const DEFLEAD = { en: 'If we don’t hear otherwise: ', hi: 'अगर आप कुछ और न कहें तो: ', mr: 'तुम्ही वेगळं काही सांगितलं नाही तर: ' };
-  function suggestDefault(q, lang) { const L = DEF[lang] ? lang : 'en', d = q && q.slot && DEF[L][q.slot]; return d ? DEFLEAD[L] + d : ''; }
+  function suggestDefault(q, lang) { const L = DEF[lang] ? lang : 'en', d = q && q.slot && (!q.why || /^Missing/.test(q.why)) && DEF[L][q.slot];   /* a default only for a decision nobody mentioned, never to settle the client's own vague wording */ return d ? DEFLEAD[L] + d : ''; }
   function questionsMessage(r, tone, name, lang, opts) {
     const qs = r.questions.slice(0, tone === 'short' ? 5 : 8).map(q => opts && opts.defaults && suggestDefault(q, lang) ? Object.assign({}, q, { q: q.q + ' (' + suggestDefault(q, 'en') + ')', loc: Object.fromEntries(Object.entries(q.loc || {}).map(([k, v]) => [k, v + ' (' + suggestDefault(q, k) + ')'])) }) : q);
     if (MSG[lang]) { const M = MSG[lang], list = qs.map((q, i) => (i + 1) + (tone === 'short' ? ') ' : '. ') + ((q.loc && q.loc[lang]) || q.q)).join('\n'); return (M[tone] || M.friendly).replace('{n}', name || M.you).replace('{l}', list); }

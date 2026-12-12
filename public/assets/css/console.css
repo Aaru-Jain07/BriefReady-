@@ -460,3 +460,14 @@ body>.jl{position:fixed;left:14px;bottom:14px;z-index:80;width:min(340px,calc(10
 .qs .qdef::before{content:'↳ '}
 .qdefsw{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;cursor:pointer;font-size:13.5px}
 .qdefsw input{margin-top:3px;accent-color:#ffe45c;width:16px;height:16px;flex:none}
+/* phone: the closed feature checklist is one slim bar, so it never covers a fifth of the screen */
+@media(max-width:760px){
+  html,body{overflow-x:clip}
+  .jl.shut .jl-head{padding:7px 12px;gap:2px 10px}
+  .jl.shut .jl-head .kicker{display:none}
+  .jl.shut .jl-head b{font-size:13px}
+  .jl.shut .jl-next{margin:0 10px 8px;padding:7px 10px;font-size:13px;min-height:0}
+  body:has(.jl.shut) .volt{bottom:104px!important;width:44px;height:56px}
+  body:has(.jl.shut) .toasts{bottom:104px}
+  body:has(.jl.shut) #pane{padding-bottom:96px}
+}
