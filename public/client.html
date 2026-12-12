@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BriefReady · Your project workspace</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=56">
+<link rel="stylesheet" href="assets/css/common.css?v=57">
 <style>
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 60%)}
 body,textarea,button{font-family:var(--script-font,) "Space Grotesk","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gurmukhi",system-ui,sans-serif}
@@ -99,10 +99,10 @@ section.card{margin-top:16px}
 <div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
 <main id="app"><p class="dim">Loading your workspace…</p></main>
 <p class="mono" style="text-align:center;font-size:11px;color:var(--mute);padding:0 16px 24px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a> · nothing in this workspace is shared with anyone but you and your freelancer</p>
-<script src="assets/js/i18n.js?v=56"></script>
-<script src="assets/js/icons.js?v=56"></script>
-<script src="assets/js/tx.js?v=56"></script>
-<script src="assets/js/fx.js?v=56"></script>
+<script src="assets/js/i18n.js?v=57"></script>
+<script src="assets/js/icons.js?v=57"></script>
+<script src="assets/js/tx.js?v=57"></script>
+<script src="assets/js/fx.js?v=57"></script>
 <script>
 {
   const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));
@@ -217,18 +217,18 @@ section.card{margin-top:16px}
     const RW = { hi: 'राउंड', bn: 'রাউন্ড', te: 'రౌండ్', mr: 'फेरी', ta: 'சுற்று', gu: 'રાઉન્ડ', kn: 'ಸುತ್ತು', ml: 'റൗണ്ട്', pa: 'ਗੇੜ', ur: 'مرحلہ', or: 'ରାଉଣ୍ଡ', as: 'পৰ্যায়' }[lc] || 'Round', rn = J.round || 1;
     if (J.questions.length) { const form = el('form', { class: 'stack' }); const sec = el('section', { class: 'card', 'data-k': 's1' }, el('h2', null, L.s1, rn > 1 ? el('span', { class: 'roundtag', text: RW + ' ' + rn }) : null), el('p', { class: 'dim', text: L.s1help }), form);
       if ((J.past || []).length) sec.insertBefore(el('details', { class: 'pastr' }, el('summary', { text: '✓ ' + J.past.map(r => RW + ' ' + r.n).join(', ') + ' · ' + J.past.reduce((a, r) => a + r.answers.length, 0) }), el('ul', null, J.past.flatMap(r => r.answers.map(a => el('li', null, el('b', { text: RW + ' ' + r.n + ' · ' + a.q }), el('span', { class: 'notranslate', text: a.a })))))), form);
-      J.questions.forEach((q, i) => { const id = 'a' + i, dk = 'r' + rn + id, ta = el('textarea', { id, name: id }); ta.value = draft[dk] || ''; ta.addEventListener('input', () => { draft[dk] = ta.value; });
+      J.questions.forEach((q, i) => { const id = 'a' + i, dk = 'r' + rn + id, ta = el('textarea', { id, name: id, 'aria-label': q }); const sentA = (J.sent || []).filter(x => x.q === q).map(x => x.a).pop() || ''; ta.value = draft[dk] || sentA;   /* what was already sent stays visible after a refresh */ ta.addEventListener('input', () => { draft[dk] = ta.value; });
         const mic = el('button', { class: 'chip', type: 'button', text: L.mic, hidden: !SR }); mic.addEventListener('click', () => dictate(mic, ta));
         const files = el('ul', { class: 'files' }, J.files.filter(f => f.q === q).map(fileItem)); const ferr = el('p', { class: 'err', role: 'alert' });
         const pick = el('input', { type: 'file', accept: 'image/*,application/pdf,audio/*,text/plain', hidden: true }); pick.addEventListener('change', () => { const f = pick.files[0]; if (f) upload(f, f.name, f.type, q, false, files, ferr); pick.value = ''; });
         const rec = el('button', { class: 'chip', type: 'button', text: L.record, hidden: !window.MediaRecorder }); rec.addEventListener('click', () => voice(rec, q, files, ferr));
         form.appendChild(el('div', { class: 'q' }, el('span', { class: 'n', text: 'Q' + (i + 1) }), el('label', { for: id, text: q }), ta, el('div', { class: 'qrow' }, el('button', { class: 'chip', type: 'button', text: L.idk, onclick: () => { ta.value = L.idkText; draft[dk] = ta.value; } }), mic, el('button', { class: 'chip', type: 'button', text: L.attach, onclick: () => pick.click() }), rec, pick), files, ferr)); });
       const err = el('p', { class: 'err', role: 'alert' }), okm = el('p', { class: 'okmsg', role: 'status', text: flash.answers || '' });
-      form.append(err, okm, el('button', { class: 'btn pri', type: 'submit', text: L.send }));
+      form.append(err, okm, J.answered && !flash.answers ? el('p', { class: 'dim', text: ({ hi: '✓ आपके जवाब भेजे जा चुके हैं — कोई जवाब बदलकर फिर भेज सकते हैं।', mr: '✓ तुमची उत्तरं पाठवली आहेत — उत्तर बदलून पुन्हा पाठवू शकता.' }[lc]) || '✓ Your answers were sent — you can change one and send again.' }) : null, el('button', { class: 'btn pri', type: 'submit', text: L.send }));
       form.addEventListener('submit', async e => { e.preventDefault(); err.textContent = ''; const answers = J.questions.map((q, i) => ({ q, a: (form.elements['a' + i].value || '').trim() })).filter(x => x.a);
         if (!answers.length) return (err.textContent = L.atLeastOne);
         if (form.dataset.busy) return; form.dataset.busy = '1'; const sb = form.querySelector('button[type=submit]'); if (sb) sb.disabled = true;   // a double click sends the answers once
-        try { const j = await api('answers', { answers }); J.stage = j.stage || J.stage; J.answered = answers.length; flash = { answers: L.sent }; render(); } catch (x) { err.textContent = L.couldNot + x.message; } finally { delete form.dataset.busy; if (sb) sb.disabled = false; } });
+        try { const j = await api('answers', { answers }); J.stage = j.stage || J.stage; J.answered = answers.length; J.sent = (J.sent || []).concat(answers); flash = { answers: L.sent }; render(); } catch (x) { err.textContent = L.couldNot + x.message; } finally { delete form.dataset.busy; if (sb) sb.disabled = false; } });
       app.appendChild(sec); }
     // 2 · review the brief line by line
     const rev = el('section', { class: 'card' }, el('h2', { text: L.s2 }), el('p', { class: 'dim', text: L.s2help }));
@@ -237,7 +237,7 @@ section.card{margin-top:16px}
     J.lines.forEach(l => { const r = J.reviews[l.slot]; const box = el('div', { class: 'ln' + (r ? ' v-' + r.v : '') }); const note = el('textarea', { 'aria-label': (LAB[lc] || {})[l.slot] || l.label, hidden: !r || r.v === 'agree', placeholder: r && r.v !== 'agree' ? L.ph[r.v] : '' }); note.value = r && r.note || '';
       const acts = el('div', { class: 'acts' }, ['agree', 'question', 'change'].map(v => { const b = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!r && r.v === v), text: L[v] }); b.addEventListener('click', () => { pend[l.slot] = { v, note: note.value }; box.className = 'ln v-' + v; acts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); note.hidden = v === 'agree'; note.placeholder = L.ph[v] || ''; if (v !== 'agree') note.focus(); }); return b; }));
       note.addEventListener('input', () => { if (pend[l.slot]) pend[l.slot].note = note.value; else if (r) pend[l.slot] = { v: r.v, note: note.value }; });
-      box.append(el('div', { class: 'lab', text: (LAB[lc] || {})[l.slot] || l.label }), el('div', { class: 'val' }, l.value, l.status === 'unclear' ? el('span', { class: 'tag', text: '· ' + L.unsettled }) : null), l.quote ? el('span', { class: 'qt', text: L.youWrote + ': “' + l.quote + '”' }) : null, acts, note);
+      box.append(el('div', { class: 'lab', text: (LAB[lc] || {})[l.slot] || l.label }), el('div', { class: 'val' }, l.value, l.status === 'unclear' ? el('span', { class: 'tag', text: '· ' + L.unsettled }) : null), l.by === 'freelancer' ? el('span', { class: 'qt', text: ({ hi: 'आपके freelancer ने बदला', mr: 'तुमच्या freelancer ने बदललं' }[lc] || 'changed by your freelancer') }) : l.quote ? el('span', { class: 'qt', text: L.youWrote + ': “' + l.quote + '”' }) : null, acts, note);
       rev.appendChild(box); });
     if (J.lines.length) { const err = el('p', { class: 'err', role: 'alert' }), okm = el('p', { class: 'okmsg', role: 'status', text: flash.review || '' }); const c = J.lines.filter(l => (J.reviews[l.slot] || {}).v === 'agree').length;
       if (c === J.lines.length && !flash.review) okm.textContent = L.allAgreed;
@@ -247,7 +247,7 @@ section.card{margin-top:16px}
     // 3 · change requests
     const cta = el('textarea', { placeholder: L.changePh, 'aria-label': L.s3 }); const cerr = el('p', { class: 'err', role: 'alert' });
     const list = el('ul', { class: 'chg' }, J.changes.slice().reverse().map(c => el('li', { class: c.status }, el('span', { text: c.text }), el('small', { text: L.st[c.status] + (c.status !== 'declined' ? ' · ' + L.extra.replace('{h}', c.hrs) : '') + (c.note ? ' · “' + c.note + '”' : '') }))));
-    app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s3 }), el('p', { class: 'dim', text: L.s3help }), cta, cerr, el('button', { class: 'btn', type: 'button', text: L.sendChange, onclick: async () => { cerr.textContent = ''; const text = cta.value.trim(); if (text.length < 4) return;
+    app.appendChild(el('section', { class: 'card' }, el('h2', { text: L.s3 }), el('p', { class: 'dim', text: L.s3help }), cta, cerr, el('button', { class: 'btn', type: 'button', text: L.sendChange, onclick: async () => { cerr.textContent = ''; const text = cta.value.trim(); if (text.length < 4) { cerr.textContent = ({ hi: 'कृपया बताइए आपको क्या नया या अलग चाहिए।', mr: 'कृपया काय नवीन किंवा वेगळं हवं ते लिहा.' }[lc]) || 'Please describe what you would like added or changed.'; cta.focus(); return; }
       try { const j = await api('change', { text }); try { J = await api('?poll=1'); } catch (e) { J.changes.push(j.change); } render(); } catch (x) { cerr.textContent = L.couldNot + x.message; } } }), list));
     // points the brief has not settled yet: shown before signing, so a signature is never mistaken for agreeing to them
     function openT() { return ({ hi: ['{n} बातें अभी तय नहीं हुई हैं — ये आपके हस्ताक्षर में शामिल नहीं हैं:', 'आप ऊपर की लाइनों पर अभी हस्ताक्षर कर सकते हैं, या पहले इन्हें freelancer के साथ तय कर लें। बाद में बदलाव होने पर दोबारा हस्ताक्षर माँगा जाएगा।'], mr: ['{n} गोष्टी अजून ठरलेल्या नाहीत — त्या तुमच्या सहीत समाविष्ट नाहीत:', 'तुम्ही वरच्या ओळींवर आत्ता सही करू शकता, किंवा आधी freelancer सोबत त्या ठरवा. नंतर बदल झाल्यास पुन्हा सही मागितली जाईल.'] }[lc]) || ['{n} points are not decided yet — they are not part of what you sign:', 'You can sign the lines above now, or settle these with your freelancer first. If anything changes later, you will be asked to sign again.']; }

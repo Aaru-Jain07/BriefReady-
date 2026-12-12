@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('assert'), path = require('path'), crypto = require('crypto'), fs = require('fs');
 process.env.PORT = '0';
-const DATA = path.join(__dirname, '..', 'data'); fs.rmSync(path.join(DATA, 'db.json'), { force: true });
+const DATA = fs.mkdtempSync(path.join(require('os').tmpdir(), 'briefready-test-')); process.env.DATA_DIR = DATA;   // tests use their own empty data folder; your local data/db.json is never touched
 const E = require('../public/assets/js/engine.js');
 let pass = 0; const ok = (name, f) => Promise.resolve().then(f).then(() => { pass++; console.log('  [  OK  ]', name); }, e => { console.log('  [ FAIL ]', name, '\n', e); process.exitCode = 1; });
 

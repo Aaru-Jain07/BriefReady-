@@ -1,7 +1,7 @@
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 55%)}
 #lattice{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .dim{color:var(--mute)}
-.bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px 16px;background:#0f0e0ce6;border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px 16px;background:#0f0e0c;border-bottom:1px solid var(--line)}
 .bar .brand{display:flex;gap:8px;align-items:center;color:var(--ink);text-decoration:none;font:700 17px var(--disp)}
 .pal{flex:0 1 360px;margin-inline:auto;min-height:38px;border:1px solid var(--line2);background:#171512;color:var(--mute);text-align:start;padding:0 12px;cursor:pointer}
 .barr{display:flex;gap:8px;align-items:center}

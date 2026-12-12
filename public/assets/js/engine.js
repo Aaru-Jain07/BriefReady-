@@ -64,7 +64,7 @@
   ];
   const PAGE_NAMES = ['home', 'homepage', 'about', 'about us', 'contact', 'contact us', 'services', 'pricing', 'blog', 'gallery', 'portfolio', 'faq', 'shop', 'store', 'checkout', 'cart', 'careers', 'team', 'testimonials', 'menu', 'products', 'product page', 'login', 'signup', 'dashboard', 'privacy policy', 'terms'];
   const FEATURES = [
-    ['contact form', /\b(contact|enquiry|inquiry|lead) form\b/i, 3], ['online ordering', /\b(online orders?|order online|ordering|order food)\b/i, 14], ['booking / appointments', /\b(bookings?|book (?:a |an |your )?(?:table|appointment|slot|session|classes|class|room|ticket|demo|consultation)s?|(?:can|to|and) book\b|appointments?|reservations?|scheduling)\b/i, 14],
+    ['contact form', /\b(contact|enquiry|inquiry|lead) form\b/i, 3], ['online ordering', /\b(online orders?|order online|ordering|order food|order kar(?:na|ne|e|ein)?(?: sak(?:e|ein|en))?|orders? le sak(?:e|ein)|(?:customers?|people|users?) can (?:place an )?order|place (?:an )?orders?|home delivery)\b/i, 14], ['booking / appointments', /\b(bookings?|book (?:a |an |your )?(?:table|appointment|slot|session|classes|class|room|ticket|demo|consultation)s?|(?:can|to|and) book\b|appointments?|reservations?|scheduling)\b/i, 14],
     ['online payments', /\b(payments?(?!\s+(?:after|on|upon|in|terms|will|once|when|is|of|by|before|\d))|razorpay|stripe|paypal|upi|checkout|pay (?:monthly|online|by card|a membership|for (?:classes|sessions|the membership))|monthly (?:membership|subscription|plans?)|subscriptions?)\b/i, 14], ['user login / accounts', /\b(log ?in|sign ?up|sign ?in|accounts?|registration|otp)\b/i, 12],
     ['search', /\bsearch\b/i, 6], ['live chat / WhatsApp', /\b(live chat|chatbot|whatsapp)\b/i, 5], ['newsletter', /\b(newsletter|mailing list|subscribe)\b/i, 3],
     ['photo gallery', /\bgallery\b/i, 4], ['map / location', /\b(google maps?|map|location)\b/i, 2], ['blog / CMS', /\b(blog|cms|edit (the )?content)\b/i, 8],
@@ -188,8 +188,11 @@
     if (pr && +pr[2] > +pr[1]) { pageCount = +pr[2]; add('scope', pr[1] + '–' + pr[2] + ' ' + pr[3].toLowerCase().replace(/s$/, '') + 's', quote(text, pr.index, pr.index + pr[0].length), 'unclear', 'A range, not a number — which one?', { askQ: 'You wrote "' + pr[0] + '" — which pages exactly? Naming them settles the number.' }); }
     else if (pc) { pageCount = /\d/.test(pc[1]) ? +pc[1] : NUMWORDS[pc[1].toLowerCase()]; add('scope', pageCount + ' ' + pc[2].toLowerCase().replace(/s$/, '') + (pageCount > 1 ? 's' : ''), quote(text, pc.index, pc.index + pc[0].length), 'confirmed', 'Explicit count.'); }
     // a labelled list ("Pages: Home, Classes, Trainers and Contact") names every page, even names we have never seen
-    const pl = text.match(/\b(?:pages?|screens?)[ \t]*[:\-–][ \t]*([^\n.;]{3,160})/i) || text.match(/\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)[ \t-]*(?:pages?|screens?)\b[^(\n.]{0,24}\(([^)\n]{3,160})\)/i); let listed = null;
-    if (pl) { const names = pl[1].replace(/\b(pages?|screens?|sections?)\b/gi, '').split(/,|\band\b|&|\/|\+/).map(x => x.trim()).filter(x => x && x.length <= 30 && x.split(/\s+/).length <= 3 && !/\d/.test(x));
+    const pl = text.match(/\b(?:pages?|screens?)[ \t]*[:\-–][ \t]*([^\n.;]{3,160})/i) || text.match(/\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)[ \t-]*(?:pages?|screens?)\b[^(\n.]{0,24}\(([^)\n]{3,160})\)/i)
+      || text.match(/\b(?:with|need|want|has|have|include|including)\s+(?:a\s+|the\s+)?((?:[A-Z][\w'&-]*(?:\s[A-Z][\w'&-]*)?\s*,\s*){1,8}[A-Z][\w'&-]*(?:\s[A-Z][\w'&-]*)?\s*,?\s*(?:and|&)\s+[A-Z][\w'&-]*(?:\s[A-Z][\w'&-]*)?)\s+(?:pages?|screens?|sections?)\b/)   // "with Home, Classes, Pricing and Contact pages"
+      || text.match(/((?:[\u0900-\u097F]+\s*,\s*){1,8}[\u0900-\u097F]+\s*(?:और|व|आणि|तथा)\s*[\u0900-\u097F]+)\s*(?:पेज|पेजेस|पन्ने|पान|पृष्ठ)/u)
+      || text.match(/((?:[\u0B80-\u0BFF]+\s*,\s*){1,8}[\u0B80-\u0BFF]+(?:\s*மற்றும்\s*[\u0B80-\u0BFF]+)?)\s*(?:பக்கங்கள்|பக்கம்|பேஜ்)/u); let listed = null;   /* Tamil: "முகப்பு, சேவைகள், தொடர்பு பக்கங்கள்" */   // "होम, कोर्स, फीस और संपर्क पेज"
+    if (pl) { const names = pl[1].replace(/\b(pages?|screens?|sections?)\b/gi, '').split(/,|\band\b|&|\/|\+|\s(?:और|व|आणि|तथा|மற்றும்)\s/).map(x => x.trim()).filter(x => x && x.length <= 30 && x.split(/\s+/).length <= 3 && !/\d/.test(x));
       if (names.length >= 2) { const st = pl.index + pl[0].indexOf(pl[1]); listed = names; add('scope', 'Named pages: ' + names.map(n => n.replace(/^\w/, c => c.toUpperCase())).join(', '), quote(text, st, st + pl[1].replace(/\s+$/, '').length), hedged(sentenceAt(sentences(text), st).text) ? 'unclear' : 'confirmed', 'Pages listed by name.'); if (!pageCount) pageCount = names.length; } }
     const named = [];
     for (const p of PAGE_NAMES) { for (const m of text.matchAll(new RegExp('\\b' + esc(p) + '(\\s+(page|section|screen))?\\b(?!\\s+(form|forms|details|number|no\\.?|info|information|email|button|delivery|made|based|us form|site|website|web site|app))' + (p === 'about' ? '(?!\\s+(\\d|(a|an|the|our|my|your|it|this|that|how|what|which|who|when|why|\\w+ing)\\b))' : ''), 'gi'))) if (!named.some(n => n.q.start <= m.index && n.q.end >= m.index + m[0].length)) named.push({ p, q: quote(text, m.index, m.index + m[0].length) }); }
@@ -208,8 +211,16 @@
 
     // features
     const feats = [];
+    // a feature the client says NO to is not a feature: "no online payments", "without login", "payment nahi chahiye", "ऑनलाइन पेमेंट नहीं"
+    const NEG_BEFORE = /(?:\b(?:no|not|don'?t|do not|doesn'?t|without|never|skip|avoid|nahi|nahin|mat)\b|नहीं|मत|बिना)[^.,;!?\n]{0,28}$/i;
+    const NEG_AFTER = /^[^.,;!?\n]{0,18}?(?:\b(?:not needed|not required|no need|not now|nahi|nahin|mat)\b|नहीं|नको|வேண்டாம்)/i;
+    const negated = (m) => NEG_BEFORE.test(text.slice(Math.max(0, m.index - 60), m.index)) || NEG_AFTER.test(text.slice(m.index + m[0].length, m.index + m[0].length + 40));
     for (const [name, re, hrs] of FEATURES) {
-      const m = text.match(re); if (!m) continue;
+      const all = [...text.matchAll(new RegExp(re.source, re.flags.replace('g', '') + 'g'))]; if (!all.length) continue;
+      const pos = all.filter(x => !negated(x)), neg = all.filter(negated);
+      if (!pos.length) continue;   // only ever mentioned with a "no": not part of the project
+      const m = pos[0];
+      if (neg.length) { const nq = neg[0]; add('features', name, quote(text, nq.index, nq.index + nq[0].length), 'unclear', 'The client says both no and yes to this — which is it?', { hrs, askQ: 'You wrote "' + text.slice(Math.max(0, nq.index - 20), nq.index + nq[0].length).trim() + '" but also mention ' + m[0] + ' — should ' + name + ' be part of the project or not?' }); continue; }
       if (name === 'map / location' && /\blocation\b/i.test(m[0]) && !/map|address|directions/i.test(sentenceAt(sents, m.index).text)) continue;
       if (name === 'blog / CMS' && ptype && ptype.name === 'blog') continue;
       if (name === 'shopping cart' && !ptype) continue;
@@ -235,7 +246,7 @@
     let bRange = false;
     if (!bm) { const br = text.match(/\b(budget|cost|price|pay|spend|kharcha)\b[^.?!\d\n]{0,25}?(\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac)?\s?(?:-|–|to)\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand)?)/i);
       if (br) { const st = br.index + br[0].length - br[2].length; bm = [br[2]]; bm.index = st; bRange = true; } }
-    if (!bm) { const bw = text.match(/\b(budget|cost|price|pay|spend|kharcha)\b[^.?!\d\n]{0,25}?(\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand)\b|\d{4,}[\d,]*)/i);
+    if (!bm) { const bw = text.match(/\b(budget|cost|price|pay|spend|kharcha)\b[^.?!\d\n]{0,25}?(\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand)\b|\d{1,3}(?:,\d{2,3})+(?![\d,])|\d{4,}[\d,]*)/i);
       if (bw) { const st = bw.index + bw[0].length - bw[2].length; bm = [bw[2]]; bm.index = st; } }
     if (!bm) { const bh = text.match(/\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac)\b(?=\s*(?:budget|me|mein|main|tak|chalega|ka budget|max|total)\b)/i);   // "10k budget", "15k me ho jaye"
       if (bh) { bm = [bh[0]]; bm.index = bh.index; } }
@@ -295,9 +306,16 @@
     if (appr) add('approver', appr[0], quote(text, appr.index, appr.index + appr[0].length), 'confirmed', 'Approver named.');
     if (!appr && !appr2) { const an = text.match(/\b(?!(?:The|This|That|We|You|They|It|He|She|Our|My|Your|Please|Who|Someone|Somebody)\b)([A-Z][a-z]{2,15}(?: [A-Z][a-z]{2,15})?) (?:will |would |should |can )?(?:approves?|sign(?:s)? off|decides?|has the final say|gives? (?:the )?final approval)\b[^.,\n]{0,30}/);
       if (an) add('approver', an[0].trim(), quote(text, an.index, an.index + an[0].length), 'confirmed', 'Approver named.'); }
+    // a style the client describes ("calm and minimal", "modern, clean look") is a design direction, not yet a design: kept Unclear until there are examples
+    if (!items.some(i => i.slot === 'design')) { const STY = '(?:calm|minimal(?:ist)?|modern|clean|elegant|bold|playful|colou?rful|premium|luxur(?:y|ious)|classy|simple and clean|earthy|pastel|dark|bright|professional|corporate|vintage|rustic|traditional|ethnic|sage green|warm|cozy|cosy|sleek|fun)';
+      const ds = text.match(new RegExp('\\b(?:look|feel|design|style|theme|vibe|colou?rs?|it)\\b[^.?!\\n]{0,25}?\\b(' + STY + '(?:\\s*(?:,|and|&)\\s*' + STY + ')*)\\b|\\b(' + STY + '\\s*(?:,|and|&)\\s*' + STY + ')\\b', 'i'));
+      if (ds) { const w = (ds[1] || ds[2]).trim(), st0 = ds.index + ds[0].lastIndexOf(w); add('design', w, quote(text, st0, st0 + w.length), 'unclear', 'A style is described, not a design — ask for 2–3 examples they like.', { askQ: 'You described the look as "' + w + '" — could you share 2–3 websites or apps whose look you like?' }); for (let k = vague.length - 1; k >= 0; k--) if (vague[k].start >= st0 && vague[k].end <= st0 + w.length && vague[k].slot !== 'design') vague.splice(k, 1); } }   /* the style words belong to design, not to scope */
+    if (!items.some(i => i.slot === 'content')) { const cm = text.match(/\b(?:we|i)\s+(?:already\s+)?(?:have|has|will\s+(?:send|provide|give|share))\s+(?:the\s+|our\s+|a\s+|all\s+)?(logo|photos?|images?|pictures?|content|text|copy|menu)\b|\b(logo|photos?|images?|pictures?|content|text|copy)\b[^.?!\n]{0,12}?\b(?:we|i)\s+(?:already\s+)?(?:have|has)\b/i);
+      if (cm) add('content', 'Client provides: ' + (cm[1] || cm[2]).toLowerCase(), quote(text, cm.index, cm.index + cm[0].length), 'confirmed', 'The client says they already have it / will send it.'); }
     if (!items.some(i => i.slot === 'budget')) { const bu = text.match(/\b(budget|price|cost)\b[^.?!\n]{0,20}?\b(not (?:yet )?(?:decided|fixed|final(?:ised|ized)?|sure)|undecided|tbd|to be decided|open|flexible)\b/i);
       if (bu) add('budget', bu[0], quote(text, bu.index, bu.index + bu[0].length), 'unclear', 'The client says the budget is not decided yet.'); }
-    if (!items.some(i => i.slot === 'deadline')) { const wd = text.match(/\b(by|before|on|this|next|till|until)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|month end|end of (?:the )?(?:week|month))\b/i);
+    if (!items.some(i => i.slot === 'deadline')) { const FEST = '(?:diwali|deepavali|holi|eid|christmas|xmas|new year|navratri|pongal|onam|ganesh chaturthi|durga puja|raksha ?bandhan|dussehra|दिवाली|दीवाली|होली|ईद|नवरात्रि|दशहरा|गणेश चतुर्थी|क्रिसमस|नए साल|नया साल)';
+      const wd = text.match(new RegExp('\\b(?:by|before|on|this|next|till|until)\\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|month end|end of (?:the )?(?:week|month)|' + FEST.slice(3, -1) + ')\\b|' + FEST + '\\s*(?:se pehle|se pahle|tak|ke pehle|से पहले|तक|के पहले|पर)', 'i'));
       if (wd) add('deadline', wd[0], quote(text, wd.index, wd.index + wd[0].length), 'unclear', 'A day is named but not a date — which week?', { askQ: 'You wrote "' + wd[0] + '" — which date exactly, and is it a hard launch date?' }); }
     // revisions
     const rev = text.match(/\b(\d+|one|two|three|four|five|unlimited)\s+(rounds? of )?(revisions?|changes|iterations)\b/i);
@@ -330,10 +348,10 @@
       if (!items.some(i => i.slot === 'scope' && /products|items/.test(i.value))) { const m = text.match(new RegExp('(?<![\\d,.])(\\d{1,4})(?:\\s*(?:-|–|से|ते)\\s*(\\d{1,4}))?\\s*(?:प्रोडक्ट|प्रोडक्ट्स|प्रॉडक्ट|प्रॉडक्ट्स|उत्पाद|आइटम|आइटम्स|वस्तू|डिश|प्रॉपर्टी|लिस्टिंग)[\\u0900-\\u0963\\u0971-\\u097F]*', 'u'));
         if (m) ADD('scope', (m[2] ? m[1] + '–' + m[2] : m[1]) + ' products', m, m[2] ? 'unclear' : 'confirmed', m[2] ? 'A range — the final number changes the effort.' : 'Item count stated.'); }
       // features
-      for (const [name, src] of [['contact form', '(?:संपर्क|कॉन्टैक्ट|कांटेक्ट|कॉन्टॅक्ट)\\s*(?:फ़ॉर्म|फॉर्म)'], ['online ordering', 'ऑनलाइन\\s*ऑर्डर|ऑर्डर'], ['booking / appointments', 'बुकिंग|अपॉइंटमेंट|अपॉइंटमेंट्स|अपॉईंटमेंट|आरक्षण'], ['online payments', 'ऑनलाइन\\s*(?:पेमेंट|भुगतान)|यूपीआई|यूपीआय|पेमेंट\\s*गेटवे|डोनेशन|देणगी|दान|पेमेंट(?!\\s*(?:काम|के\\s*बाद|बाद|पूरा|डिलीवरी|मिलने|झाल्यावर|नंतर))'], ['user login / accounts', 'लॉगिन|लॉग\\s*इन|लॉगइन|साइन\\s*अप|अकाउंट|ओटीपी|मेंबरशिप|सदस्यता'], ['search', 'सर्च|खोज'], ['live chat / WhatsApp', 'व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|व्हॉट्सअ‍ॅप|व्हाट्सअप|लाइव\\s*चैट|चैटबॉट'], ['newsletter', 'न्यूज़लेटर|न्यूजलेटर'], ['photo gallery', 'गैलरी|गॅलरी'], ['map / location', 'मैप|मॅप|नक्शा|नकाशा'], ['blog / CMS', 'ब्लॉग'], ['admin panel', 'एडमिन|ॲडमिन'], ['analytics', 'एनालिटिक्स'], ['multilingual', '(?:हिंदी|मराठी)\\s*(?:और|आणि)\\s*(?:अंग्रेज़ी|अंग्रेजी|इंग्लिश|इंग्रजी)[\\u0900-\\u0963\\u0971-\\u097F]*|दो\\s*भाषा|दोन\\s*भाषा'], ['notifications', 'नोटिफिकेशन|अलर्ट|एसएमएस'], ['shopping cart', 'कार्ट'], ['reviews / testimonials', 'रिव्यू|रिव्यूज़|रिव्ह्यू|समीक्षा|रेटिंग'], ['online form', 'फ़ॉर्म|फॉर्म'], ['social media links', 'इंस्टाग्राम|इन्स्टाग्राम|फेसबुक|सोशल\\s*मीडिया'], ['inventory', 'इन्वेंटरी|स्टॉक'], ['invoices / billing', 'इनवॉइस|बिलिंग'], ['dark mode', 'डार्क\\s*मोड']]) {
+      for (const [name, src] of [['contact form', '(?:संपर्क|कॉन्टैक्ट|कांटेक्ट|कॉन्टॅक्ट)\\s*(?:फ़ॉर्म|फॉर्म)'], ['online ordering', 'ऑनलाइन\\s*ऑर्डर|ऑर्डर'], ['booking / appointments', 'बुकिंग|अपॉइंटमेंट|अपॉइंटमेंट्स|अपॉईंटमेंट|आरक्षण'], ['online payments', 'ऑनलाइन\\s*(?:पेमेंट|भुगतान|फीस|फ़ीस|पैसे)|यूपीआई|यूपीआय|पेमेंट\\s*गेटवे|डोनेशन|देणगी|दान|पेमेंट(?!\\s*(?:काम|के\\s*बाद|बाद|पूरा|डिलीवरी|मिलने|झाल्यावर|नंतर))'], ['user login / accounts', 'लॉगिन|लॉग\\s*इन|लॉगइन|साइन\\s*अप|अकाउंट|ओटीपी|मेंबरशिप|सदस्यता'], ['search', 'सर्च|खोज'], ['live chat / WhatsApp', 'व्हाट्सएप|व्हाट्सऐप|वॉट्सऐप|व्हॉट्सअ‍ॅप|व्हाट्सअप|लाइव\\s*चैट|चैटबॉट'], ['newsletter', 'न्यूज़लेटर|न्यूजलेटर'], ['photo gallery', 'गैलरी|गॅलरी'], ['map / location', 'मैप|मॅप|नक्शा|नकाशा'], ['blog / CMS', 'ब्लॉग'], ['admin panel', 'एडमिन|ॲडमिन'], ['analytics', 'एनालिटिक्स'], ['multilingual', '(?:हिंदी|मराठी)\\s*(?:और|आणि)\\s*(?:अंग्रेज़ी|अंग्रेजी|इंग्लिश|इंग्रजी)[\\u0900-\\u0963\\u0971-\\u097F]*|दो\\s*भाषा|दोन\\s*भाषा'], ['notifications', 'नोटिफिकेशन|अलर्ट|एसएमएस'], ['shopping cart', 'कार्ट'], ['reviews / testimonials', 'रिव्यू|रिव्यूज़|रिव्ह्यू|समीक्षा|रेटिंग'], ['online form', 'फ़ॉर्म|फॉर्म'], ['social media links', 'इंस्टाग्राम|इन्स्टाग्राम|फेसबुक|सोशल\\s*मीडिया'], ['inventory', 'इन्वेंटरी|स्टॉक'], ['invoices / billing', 'इनवॉइस|बिलिंग'], ['dark mode', 'डार्क\\s*मोड']]) {
         if (feats.some(f => f.name === name) || (name === 'online form' && feats.some(f => f.name === 'contact form'))) continue; const m = first(src); if (!m) continue;
         if (name === 'blog / CMS' && ptype && ptype.name === 'blog') continue;
-        const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
+        if (negated(m)) continue; const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
       // deadline: a Hindi/Marathi date ("15 मार्च 2027 तक"), else a relative one ("अगले शुक्रवार तक")
       if (!has('deadline')) {
         const MON = { 'जनवरी': 0, 'जानेवारी': 0, 'फ़रवरी': 1, 'फरवरी': 1, 'फेब्रुवारी': 1, 'मार्च': 2, 'अप्रैल': 3, 'एप्रिल': 3, 'मई': 4, 'मे': 4, 'जून': 5, 'जुलाई': 6, 'जुलै': 6, 'अगस्त': 7, 'ऑगस्ट': 7, 'सितंबर': 8, 'सितम्बर': 8, 'सप्टेंबर': 8, 'अक्टूबर': 9, 'ऑक्टोबर': 9, 'नवंबर': 10, 'नवम्बर': 10, 'नोव्हेंबर': 10, 'दिसंबर': 11, 'दिसम्बर': 11, 'डिसेंबर': 11 };
@@ -389,7 +407,7 @@
         if (m) { pageCount = +m[1]; ADD('scope', pageCount + (pageCount > 1 ? ' pages' : ' page'), m, 'confirmed', 'Explicit count.'); } }
       if (SP.items && !items.some(i => i.slot === 'scope' && /products/.test(i.value))) { const m = text.match(new RegExp('(?<![\\d,.])(\\d{1,4})\\s*(?:টা|টি)?\\s*(?:' + SP.items + ')', 'u')); if (m) ADD('scope', m[1] + ' products', m, 'confirmed', 'Item count stated.'); }
       for (const [name, src] of SP.features) { if (feats.some(f => f.name === name)) continue; const m = text.match(new RegExp(L + '(?:' + src + ')', 'iu')); if (!m) continue;
-        const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
+        if (negated(m)) continue; const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
       if (!has('deadline')) {
         const dm = text.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*(' + Object.keys(SP.months).join('|') + ')(?:,?\\s*(\\d{4}))?', 'u'));
         if (dm) { const d = roll(new Date(dm[3] ? +dm[3] : now.getFullYear(), SP.months[dm[2]], +dm[1]), !dm[3], now); const ok = new RegExp(SP.until, 'u').test(sentenceAt(sents, dm.index).text);
@@ -418,7 +436,7 @@
     {
       const mentions = { budget: [], deadline: [], scope: [] };
       // money: needs a currency mark or a k/lakh/हज़ार unit; ranges and hosting/monthly costs are not the project budget
-      const MRE = /(?:₹|rs\.?|inr|\$|usd|रु\.?|रुपये|रुपए)\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand|हज़ार|हजार|लाख)?(?![\da-z])|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:(?:k|lakhs?|lac|crore|thousand)(?![a-z])|(?:हज़ार|हजार|लाख)[\u0900-\u0963\u0971-\u097F]*)(?:\s?(?:rupees|rs\.?|inr|रुपये|रुपए))?|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:rupees|रुपये|रुपए)|(?<![\d.,₹$])\d[\d,]*\s?(?:ஆயிர(?:ம்|த்)|லட்ச(?:ம்|த்)|হাজার|লাখ|હજાર|લાખ|వేలు|వేల|వెయ్యి|లక్షల|లక్షలు|లక్ష|ಸಾವಿರ|ಲಕ್ಷ|ആയിരം|ലക്ഷം|ਹਜ਼ਾਰ|ਹਜਾਰ|ਲੱਖ)|(?<![\d.,₹$])\d[\d,]*\s?(?:రూపాయలు|రూపాయల|ರೂಪಾಯಿ|രൂപ|ਰੁਪਏ)/gi;
+      const MRE = /(?:₹|rs\.?|inr|\$|usd|रु\.?|रुपये|रुपए)\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lac|crore|thousand|हज़ार|हजार|लाख)?(?![\da-z])|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:(?:k|lakhs?|lac|crore|thousand)(?![a-z])|(?:हज़ार|हजार|लाख)[\u0900-\u0963\u0971-\u097F]*)(?:\s?(?:rupees|rs\.?|inr|रुपये|रुपए))?|(?<![\d.,₹$])\d[\d,]*(?:\.\d+)?\s?(?:rupees|रुपये|रुपए)|(?<![\d.,₹$])\d[\d,]*\s?(?:ஆயிர(?:ம்|த்)|லட்ச(?:ம்|த்)|হাজার|লাখ|હજાર|લાખ|వేలు|వేల|వెయ్యి|లక్షల|లక్షలు|లక్ష|ಸಾವಿರ|ಲಕ್ಷ|ആയിരം|ലക്ഷം|ਹਜ਼ਾਰ|ਹਜਾਰ|ਲੱਖ)|(?<![\d.,₹$])\d[\d,]*\s?(?:రూపాయలు|రూపాయల|ರೂಪಾಯಿ|രൂപ|ਰੁਪਏ)|(?<![\d.,₹$])\d{1,3}(?:,\d{2,3})+(?![\d,])/gi;
       for (const m of findAll(text, MRE)) { const a = m.index, b = a + m[0].length; const near = text.slice(Math.max(0, a - 6), b + 8);
         if (/\d\s*(?:-|–|to|से|ते)\s*$/i.test(text.slice(Math.max(0, a - 8), a)) || /^\s*(?:-|–|to|से|ते)\s*\d/i.test(text.slice(b, b + 6))) continue;
         const ctx = sentenceAt(sents, a).text; if (/\b(hosting|domain|per month|monthly|a month|\/month|per year|yearly|salary|emi|rent|advance)\b|महीना|प्रति|किराया|एडवांस/i.test(ctx)) continue;
@@ -429,12 +447,16 @@
         const v = parseMoney(m[0]); if (v.value >= 500 || v.currency !== 'INR') mentions.budget.push({ key: v.currency + Math.round(v.value), show: m[0].trim(), q: quote(text, a, b), amount: v }); }
       // absolute dates in a delivery sentence
       for (const m of findAll(text, new RegExp(dateRe.source, 'gi'))) { const d = parseDate(m[0], now); if (!d) continue; const ctx = sentenceAt(sents, m.index).text;
-        if (!/\b(by|before|deadline|due|launch|live|deliver|ready|until|till|on|complete|date)\b|तक|पहले|पर्यंत|आधी|डेडलाइन|लॉन्च/i.test(ctx)) continue; mentions.deadline.push({ key: ymd(d), show: m[0], q: quote(text, m.index, m.index + m[0].length), date: d }); }
+        if (!/\b(by|before|deadline|due|launch|live|deliver|ready|until|till|on|complete|date|make it|change it|instead|actually|rather|move it|push it|postpone|prepone|shift)\b|तक|पहले|पर्यंत|आधी|डेडलाइन|लॉन्च|असल में/i.test(ctx)) continue; mentions.deadline.push({ key: ymd(d), show: m[0], q: quote(text, m.index, m.index + m[0].length), date: d }); }
       for (const m of findAll(text, /(?<!\d)\d{1,2}\s*(?:जनवरी|जानेवारी|फ़रवरी|फरवरी|फेब्रुवारी|मार्च|अप्रैल|एप्रिल|मई|जून|जुलाई|जुलै|अगस्त|ऑगस्ट|सितंबर|सितम्बर|सप्टेंबर|अक्टूबर|ऑक्टोबर|नवंबर|नवम्बर|नोव्हेंबर|दिसंबर|दिसम्बर|डिसेंबर)(?:,?\s*\d{4})?/gu)) { const d = parseDate(m[0], now); if (!d) continue;
         if (!mentions.deadline.some(x => x.q.start === m.index)) mentions.deadline.push({ key: ymd(d), show: m[0], q: quote(text, m.index, m.index + m[0].length), date: d }); }
       // page counts
       for (const m of findAll(text, new RegExp('(?<![\\d,.])\\b(\\d{1,3}|' + Object.keys(NUMWORDS).join('|') + ')[ \\t]*(?:-[ \\t]*)?(pages?|screens?)\\b|(?<![\\d,.])(\\d{1,3})\\s*(?:पेज|पेजेस|पन्ने|पृष्ठ|पानं|पाने)(?:ची|चे|चा)?(?![\\u0900-\\u0963\\u0971-\\u097F])', 'gi'))) {
         const n = m[3] ? +m[3] : /\d/.test(m[1]) ? +m[1] : NUMWORDS[m[1].toLowerCase()]; mentions.scope.push({ key: String(n), show: n + ' pages', q: quote(text, m.index, m.index + m[0].length), n }); }
+      // "a 3 page website: Home, About, Services, Gallery, Contact" names five pages: the count and the list disagree
+      { const cnt = items.find(i => i.slot === 'scope' && /^\d+ (page|screen)s?$/.test(i.value) && i.status === 'confirmed'), lst = items.find(i => i.slot === 'scope' && /^Named (pages|screens):/.test(i.value));
+        if (cnt && lst && !mentions.scope.some(x => isAns(x.q))) { const n = parseInt(cnt.value, 10), named = lst.value.replace(/^Named (pages|screens):\s*/, '').split(/,\s*/).filter(Boolean).length;
+          if (named > n && named - n >= 2) { conflicts.push({ slot: 'scope', label: SLOT.scope.label, mentions: [{ value: cnt.value, quote: cnt.quote, fromAnswers: false }, { value: named + ' pages named', quote: lst.quote, fromAnswers: false }] }); cnt.status = 'unclear'; cnt.reason = 'The client says ' + n + ' pages but names ' + named + ' — which is it?'; } } }
       for (const slot of ['budget', 'deadline', 'scope']) {
         const ms = mentions[slot]; const keys = [...new Set(ms.map(x => x.key))]; if (keys.length < 2) continue;
         const req = ms.filter(x => !isAns(x.q)), ans = ms.filter(x => isAns(x.q)); const ansKeys = [...new Set(ans.map(x => x.key))];
@@ -964,6 +986,6 @@
       bad.map((b, k) => (k + 1) + '. ' + b.label + ' — you wrote: “' + b.line.replace(/^\s*[^:]{2,40}:\s*/, '') + '”\n   ' + b.ask).join('\n\n') + '\n\nThank you!';
   }
 
-  const api = { detectLang, normDigits, QL, randomRequest, redFlags, hiddenReqs, scopeCreep, SLOTS, VAGUE, HEDGES, analyze, gate, mergeProposals, applyAnswers, diff, toMarkdown, questionsMessage, benchmark, CORPUS, SAMPLES, workingDays, parseDate, ymd, checkAnswers, followUp };
+  const api = { detectLang, normDigits, QL, randomRequest, redFlags, hiddenReqs, scopeCreep, SLOTS, VAGUE, HEDGES, analyze, gate, mergeProposals, applyAnswers, diff, toMarkdown, questionsMessage, benchmark, CORPUS, SAMPLES, workingDays, parseDate, parseMoney, ymd, checkAnswers, followUp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SpecEngine = api;
 })(typeof self !== 'undefined' ? self : globalThis);
