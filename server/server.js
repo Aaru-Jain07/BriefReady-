@@ -322,6 +322,8 @@ async function api(req, res, url) {
     let rzpCheck = null; if (rzpOn()) { const t = Date.now(); try { await rzp('orders?count=1'); rzpCheck = { ok: true, ms: Date.now() - t }; } catch (e) { rzpCheck = { ok: false, error: String(e.message || e).slice(0, 160) }; } }
     let kvMs = null; if (KV_URL) { const t = Date.now(); try { await kv(['PING']); kvMs = Date.now() - t; } catch (e) { kvMs = 'error'; } }
     const out = { geminiModels: gmCache.list, storeKB: Math.round(JSON.stringify(db).length / 1024), region: process.env.VERCEL_REGION || 'local', kvMs, kvHost: KV_URL ? (KV_URL.match(/^https:\/\/([a-z0-9-]+)/) || [])[1] : null, ai, aiConfigured: PROV.map(pv => ({ id: pv.id, set: !!env(pv.key) })), email: smtpConfigured(), razorpayKeysAccepted: rzpCheck, payments: rzpOn(), paymentsMode: rzpOn() ? (env('RAZORPAY_KEY_ID').startsWith('rzp_test') ? 'test' : 'live') : null };
+    // ?mail=self sends one test message to the sending Gmail itself (never to anyone else) and reports whether Gmail accepted it
+    if (url.searchParams.get('mail') === 'self') { if (!smtpConfigured()) out.mail = 'email not configured'; else if (limited('mailself', 3, 3600e3)) out.mail = 'test already sent recently'; else { try { await sendMail(env('SMTP_USER'), 'BriefReady email test', 'This is a test from BriefReady. If you can read this, email sending from the live site works.'); out.mail = 'sent to the sender address'; } catch (e) { out.mail = 'error: ' + String(e.message).slice(0, 120); } } }
     if (url.searchParams.get('mail') === '1') { if (!user) out.mail = 'sign in to send a test email to yourself'; else if (!smtpConfigured()) out.mail = 'email not configured';
       else { try { await sendMail(user.email, 'BriefReady test email', 'This is a test from BriefReady. If you can read this, email sending works.'); out.mail = 'sent to ' + user.email.replace(/^(.).*(@.*)$/, '$1…$2'); } catch (e) { out.mail = 'failed: ' + String(e.message || e).slice(0, 200); } } }
     return send(res, 200, out);
@@ -360,7 +362,7 @@ async function api(req, res, url) {
   if (p === 'auth/forgot' && m === 'POST') {
     const b = await body(req); const email = String(b.email || '').trim().toLowerCase(); if (limited('forgot' + email, 3, 900e3)) return send(res, 429, { error: 'Too many codes requested. Try again in 15 minutes.' });
     const out = { ok: true, message: 'If an account exists, a code was sent.' }; const u = db.users[db.byEmail[email]];
-    if (u) { const c = code6(); db.codes['reset:' + email] = { h: sha(c), exp: Date.now() + 600e3, tries: 0 }; save(); if (smtpConfigured()) sendMail(email, 'Your BriefReady reset code', 'Your code is ' + c + '. It expires in 10 minutes and works once.').catch(e => console.warn('mail', e.message)); else out.demoCode = c; }
+    if (u) { const c = code6(); db.codes['reset:' + email] = { h: sha(c), exp: Date.now() + 600e3, tries: 0 }; save(); if (smtpConfigured()) { try { await sendMail(email, 'Your BriefReady reset code', 'Your code is ' + c + '. It expires in 10 minutes and works once.'); } catch (e) { console.warn('mail', e.message); } } else out.demoCode = c; }   // awaited: on Vercel the function may stop as soon as the reply is sent
     else if (!smtpConfigured()) out.demoCode = code6(); // same response shape whether or not the account exists
     return send(res, 200, out);
   }
