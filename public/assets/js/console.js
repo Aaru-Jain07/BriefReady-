@@ -26,9 +26,24 @@
     async list() { if (acct) { try { return (await api('briefs')).briefs; } catch (e) {} } return store.get('briefs_' + sess.email, []); },
     async save(b) { if (!SEEDED.has(b)) b.updated = Date.now();   // demo projects keep their set order
       if (b._owner) { if (teamRole === 'viewer') return; try { await api('team/briefs/' + b._owner + '/' + b.id, b, 'PUT'); } catch (e) { toast('Could not save the team brief: ' + e.message, 'warn'); } return; }   // a teammate's brief goes back to its owner
-      if (acct) { try { await api('briefs/' + b.id, b, 'PUT'); return; } catch (e) { toast('Server save failed — kept on this device', 'warn'); } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
+      if (acct) { for (let attempt = 0; attempt < 2; attempt++) { try { const j = await api('briefs/' + b.id, b, 'PUT'); if (j && typeof j.rev === 'number') b.rev = j.rev; setBase(b); return; } catch (e) { if (e.status === 409 && e.data && e.data.brief && attempt === 0) { if (mergeStale(b, e.data.brief)) continue; return; } toast('Server save failed — kept on this device', 'warn'); break; } } } const all = store.get('briefs_' + sess.email, []).filter(x => x.id !== b.id); all.unshift(b); store.set('briefs_' + sess.email, all.slice(0, 60)); },
     async del(id) { if (acct) { try { await api('briefs/' + id, null, 'DELETE'); return; } catch (e) {} } store.set('briefs_' + sess.email, store.get('briefs_' + sess.email, []).filter(x => x.id !== id)); }
   };
+  /* two tabs on one brief: what each tab changed is merged; only a decision changed differently in both is taken from the newer copy, and this tab says so */
+  const BASE = new WeakMap(); const jcopy = o => JSON.parse(JSON.stringify(o)); function setBase(b) { try { BASE.set(b, jcopy(b)); } catch (e) {} }
+  function mergeStale(mine, theirs) { const base = BASE.get(mine) || {}, S = JSON.stringify, out = jcopy(theirs), clash = [];
+    const skip = { rev: 1, updated: 1 };
+    new Set(Object.keys(mine).concat(Object.keys(base))).forEach(k => { if (skip[k] || S(mine[k]) === S(base[k])) return;   // this tab did not change it: keep theirs
+      const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+      if (plain(mine[k]) && plain(base[k] || {}) && plain(theirs[k] || {})) { const o = out[k] = Object.assign({}, theirs[k] || {}); new Set(Object.keys(mine[k]).concat(Object.keys(base[k] || {}))).forEach(sk => { const mv = mine[k][sk], bv = (base[k] || {})[sk], tv = (theirs[k] || {})[sk]; if (S(mv) === S(bv)) return; if (S(tv) !== S(bv) && S(tv) !== S(mv)) { clash.push(k + '.' + sk); return; } if (mv === undefined) delete o[sk]; else o[sk] = mv; }); return; }
+      if (S(theirs[k]) !== S(base[k]) && S(theirs[k]) !== S(mine[k])) { clash.push(k); return; }
+      if (mine[k] === undefined) delete out[k]; else out[k] = mine[k]; });
+    out.rev = theirs.rev; Object.keys(mine).forEach(k => { if (!(k in out)) delete mine[k]; }); Object.assign(mine, out); setBase(Object.assign({}, theirs)); BASE.set(mine, jcopy(theirs));
+    if (clash.length) toast('This brief was also changed in another tab or device. Both sets of changes are kept, except ' + clash.length + ' place(s) changed differently in both — the other tab\'s version is kept there.', 'warn');
+    if (cur === mine) { res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); } else renderList(); return true; }
+  /* two tabs on one brief: the newer saved copy wins and this tab says so, instead of silently overwriting it */
+  function staleCopy(mine, theirs) { const i = briefs.findIndex(x => x.id === mine.id); if (i < 0) return; const was = cur === mine; Object.keys(mine).forEach(k => { if (!(k in theirs)) delete mine[k]; }); Object.assign(mine, theirs); if (was) { open(mine); } else renderList();
+    toast('This brief was changed in another tab or device. The latest version is loaded here — your last change in this tab was not saved; please make it again.', 'warn'); }
   const dirty = new Map(); let saveT = 0;
   const flush = () => { clearTimeout(saveT); const list = [...dirty.values()]; dirty.clear(); return Promise.all(list.map(b => DB.save(b))).then(renderList); };
   function persist() { if (!cur || SEEDED.has(cur)) return;   // demo projects being set up are saved in one go, not one change at a time
@@ -171,6 +186,9 @@
   let lastAI = null;
   async function analyze(opts) {
     if (!cur) return; if (!cur.original.trim()) { toast('Paste a client request first (or pick a sample).', 'warn'); const ta = $('reqIn'); if (ta) ta.focus(); return; }
+    /* the client's city named in the request becomes the client place, unless you chose one yourself */
+    if (!cur.placeSet) { const AL = { Bangalore: 'Bengaluru', Bombay: 'Mumbai', 'New Delhi': 'Delhi', Gurgaon: 'Gurugram', Calcutta: 'Kolkata', Madras: 'Chennai', Poona: 'Pune' }; const txt = cur.original; let hit = null, at = 1e9;
+      allPlaces().forEach(p => { [p.name].concat(Object.keys(AL).filter(k => AL[k] === p.name)).forEach(n => { const m = txt.search(new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i')); if (m >= 0 && m < at) { at = m; hit = p; } }); }); if (hit) cur.client.place = hit.name; }
     // only answers that pass the check can confirm anything; unusual ones are held back and shown to you with a follow-up
     const chk = E.checkAnswers ? E.checkAnswers(cur.answers || '') : (cur.answers || '').split(/\n+/).filter(Boolean).map(line => ({ line, ok: true })); cur.answerIssues = chk.filter(x => !x.ok); const okAns = chk.filter(x => x.ok).map(x => x.line).join('\n');
     // every answer the client gave stays in the record (nothing dropped); a vague one is kept but cannot confirm anything (see below)
@@ -191,6 +209,9 @@
     const ansS = Object.entries(cur.ansSlots || {}).filter(([sl, v]) => v && allAns.includes(v.slice(0, 60))), idk = Object.keys(cur.ansIdk || {}).filter(sl => !(cur.ansSlots || {})[sl]);
     const vagueSlots = (cur.answerIssues || []).filter(x => x.slot && !ansS.some(([sl]) => sl === x.slot)).map(x => x.slot);
     if (ansS.length || idk.length || vagueSlots.length) { const cut = cur.original.length, fw = res.firewall || [], own = sl => ansS.some(([s2]) => s2 === sl) || idk.includes(sl) || vagueSlots.includes(sl), base = Object.assign({}, res, { items: res.items.filter(i => !(own(i.slot) && i.quote && i.quote.start != null && i.quote.start >= cut)) });
+      /* an answer that also talks about another decision ("…support please. Budget can stretch to ₹35,000") keeps only its own part on this line; the rest is read for that other decision */
+      const focus = (sl, v) => { const ss = v.split(/(?<=[.!?।])\s+/); if (ss.length < 2) return v; const other = x => (sl !== 'budget' && /₹|\brs\.?\s*\d|\binr\b|\bbudget\b|बजट|बजेट|\b\d+\s*k\b|\d{2,3},\d{3}/i.test(x)) || (sl !== 'deadline' && /\b(deadline|launch|go live)\b|\b\d{1,2}\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(x)); const k = ss.filter(x => !other(x)); return k.length ? k.join(' ') : v; };
+      ansS.forEach(a => { a[1] = focus(a[0], a[1]); });
       res = E.mergeProposals(base, ansS.map(([sl, v]) => { const q = v.length > 230 ? v.slice(0, 230) : v, vg = vagueOf(v); return { slot: sl, value: q.length > 160 ? q.slice(0, 157) + '…' : q, status: vg ? 'unclear' : 'confirmed', quote: q }; }));
       res.firewall = fw.concat(res.firewall.slice(fw.length)); res.items.forEach(i => { if (i.source === 'ai' && ansS.some(([sl, v]) => sl === i.slot && v.startsWith(i.quote.text))) { i.source = 'client answer'; i.reason = 'The client answered this question directly.'; } }); }
     if (before && opts && opts.version) { const d = E.diff(before, res), pv = cur.versions[cur.versions.length - 1] || {}, pa = pv.ans || ''; cur.versions.push({ at: Date.now(), clarity: res.scores.clarity, changes: d.changes, label: opts.version, snap: snap(res), ans: okAns, said: (okAns.indexOf(pa) === 0 ? okAns.slice(pa.length) : okAns).trim().slice(0, 1500) }); if (d.changes.length) notify('Brief updated', d.changes.length + ' decision(s) changed — clarity ' + before.scores.clarity + ' → ' + res.scores.clarity); }
@@ -295,6 +316,8 @@
   /* the resolved brief: every tool reads this, so an edit, a client answer or an accepted change shows the same everywhere */
   function moneyAll(v) { const out = []; String(v || '').replace(/(?:₹|rs\.?\s*|inr\s*|\$|€|£)?\s*\d[\d,]*(?:\.\d+)?\s*(?:k\b|thousand|lakhs?|lacs?|l\b|crores?|cr\b)?/gi, a => { try { const m = E.parseMoney(a); if (m && m.value >= 100) out.push(m); } catch (e) {} return a; }); return out; }
   function budgetOf(r) { const it = (r || resolved() || { items: [] }).items.find(i => i.slot === 'budget' && (i.amount || moneyAll(i.value).length)); if (!it) return null; const all = moneyAll(it.value); const a = it.amount || all[0]; const same = all.filter(x => !a || x.currency === a.currency); const cap = same.length ? same.reduce((m, x) => x.value > m.value ? x : m) : a; return Object.assign({}, it, { amount: a, cap: cap || a, range: same.length > 1 }); }
+  /* who the client is: the name typed in, else the decision maker the client named */
+  function clientName() { if (cur && cur.client && cur.client.name) return cur.client.name; const a = res && res.items.find(i => i.slot === 'approver' && i.status === 'confirmed'); const n = a && (String((cur.edits || {}).approver || a.value).match(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\b/) || [])[1]; return n && !/^(The|I|We|My|Our|Agreed|Me)$/.test(n) ? n : ''; }
   function resolved() { if (!res || !cur) return res; const ed = cur.edits || {};
     const label = sl => { const f = res.brief.find(b => b.slot === sl); return f ? f.label : sl; };
     const ch = (cur.agreedChanges || []).map((c, i) => ({ slot: 'chg' + (i + 1), label: 'Agreed change ' + (i + 1), value: c.text + (c.hrs ? ' (about ' + c.hrs + ' h, agreed with the client)' : ' (agreed with the client)'), status: 'confirmed', confirmed: true, agreed: true, cites: [c.text], reason: 'Change accepted after sign-off.' }));
@@ -304,7 +327,7 @@
     Object.keys(ed).forEach(sl => { if (!seen[sl] && ed[sl] != null && String(ed[sl]).trim()) items.push({ slot: sl, label: label(sl), value: String(ed[sl]) + ' (edited by you)', status: 'confirmed', quote: null, edited: true, amount: sl === 'budget' ? moneyAll(ed[sl])[0] || null : undefined }); });
     ch.forEach(c => items.push(c));
     const planned = cur.quote || res.effort.p50; let timing = res.timing;
-    if (timing && timing.date) { const now = new Date(), dl = new Date(timing.date + 'T00:00:00'), cc = placeOf(cur.client.place).cc; const hol = [now.getFullYear(), dl.getFullYear()].reduce((a, y) => a.concat(Object.keys((live.hol[cc + y] || {}).map || {})), []); const wd = E.workingDays(now, dl, hol); timing = Object.assign({}, timing, { workingDays: wd, capacityHours: wd * 6, fits: wd * 6 >= planned, past: dl < now }); }
+    if (timing && timing.date) { const now = new Date(), dl = new Date(timing.date + 'T00:00:00'), cc = placeOf(cur.client.place).cc; const hol = [...new Set([now.getFullYear(), dl.getFullYear()])].reduce((a, y) => { const h = live.hol[cc + y]; if (!h) { holidays(cc, y).catch(() => {}); if (cc === 'IN' && window.SS_IN_HOLIDAYS) return a.concat(Object.keys(window.SS_IN_HOLIDAYS).filter(d => d.startsWith(y))); } return a.concat(Object.keys((h || {}).map || {})); }, []);   /* the same public holidays the Timeline tab uses */ const wd = E.workingDays(now, dl, hol); timing = Object.assign({}, timing, { workingDays: wd, capacityHours: wd * 6, fits: wd * 6 >= planned, past: dl < now }); }
     const counts = { confirmed: items.filter(i => i.status === 'confirmed').length, unclear: items.filter(i => i.status === 'unclear').length, missing: items.filter(i => i.status === 'missing').length };
     return Object.assign({}, res, { brief, items, timing, counts: Object.assign({}, res.counts, counts), effort: Object.assign({}, res.effort, { planned }), signed: cur.signed ? { by: cur.signed.by || cur.signed.name || 'you', stale: signedStale() } : null, clientSign: cur.clientSign || null, agreed: ch.map(c => c.value) }); }
   function render() { currentValues(); clearTimeout(render.jl); render.jl = setTimeout(() => jlDraw && jlDraw(), 450); renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('div', { class: 'card startcard' }, el('h2', { text: 'No brief open' }), el('p', { class: 'dim', text: 'Create a brief to begin.' }), el('button', { class: 'btn pri', type: 'button', text: '+ New brief', onclick: () => $('newBrief').click() })));
@@ -329,7 +352,7 @@
     ta.addEventListener('paste', () => setTimeout(() => { cur.original = ta.value; if (cur.original.trim().length > 10) { analyze({ version: 'pasted request' }); toast('Analyzed automatically — results below', 'ok'); } }, 60));
     const mic = el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Dictate the request', title: 'Dictate (any language)' }, '🎙'); mic.addEventListener('click', () => dictate(mic, txt => { ta.value += (ta.value ? ' ' : '') + txt; cur.original = ta.value; persist(); }));
     const cname = el('input', { class: 'inp', placeholder: 'Client name', 'aria-label': 'Client name', value: cur.client.name || '' }); cname.addEventListener('input', () => { cur.client.name = cname.value; persist(); });
-    const place = placeSelect(cur.client.place, v => { cur.client.place = v; persist(); });
+    const place = placeSelect(cur.client.place, v => { cur.client.place = v; cur.placeSet = true; persist(); });
     const samples = el('div', { class: 'row' }, el('span', { class: 'mono dim', text: 'samples:' }), Object.keys(E.SAMPLES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => loadSample(k) })));
     // the three improvements promised in Round 2, one click each (they open in the Sharma Sweets demo)
     if (!res && !cur.original.trim() && briefs.some(b => b.demo && /Sharma/.test(b.title))) p.appendChild(el('div', { class: 'card newcard' },
@@ -520,7 +543,7 @@
     const box = el('div', { class: 'stack' }, el('p', { class: 'kicker', text: 'Client workspace · the client answers, reviews every line and asks for changes on one link' }));
     if (!acct) { box.appendChild(el('p', { class: 'note warn', text: GUEST ? 'Sign in (the demo account works) to give the client their own workspace link. For now, copy the message above.' : 'The client workspace needs the server so the client can open a link. Copy the message instead.' })); return box; }
     const info = el('div', { class: 'stack' });
-    const make = async () => { if (make.busy || cur.portal) return; make.busy = true; setTimeout(() => { make.busy = false; }, 3000); try { const j = await api('portal', { briefId: cur.id, title: clientTitle(), client: cur.client.name, questions: qs.map(sentQ), lang: cur.qlang && cur.qlang !== 'en' ? cur.qlang : I.lang, lines: portalLines(), open: portalOpen(), pay: portalPay() }); cur.portal = { token: j.token, at: Date.now() }; persist(); render(); toast('Client workspace link ready', 'ok'); } catch (e) { toast('Could not create the link: ' + e.message, 'bad'); } };
+    const make = async () => { if (make.busy || cur.portal) return; make.busy = true; setTimeout(() => { make.busy = false; }, 3000); try { const j = await api('portal', { briefId: cur.id, title: clientTitle(), client: clientName(), questions: qs.map(sentQ), lang: cur.qlang && cur.qlang !== 'en' ? cur.qlang : I.lang, lines: portalLines(), open: portalOpen(), pay: portalPay() }); cur.portal = { token: j.token, at: Date.now() }; persist(); render(); toast('Client workspace link ready', 'ok'); } catch (e) { toast('Could not create the link: ' + e.message, 'bad'); } };
     const share = async () => { try { await api('portal/' + cur.portal.token + '/lines', { lines: portalLines(), open: portalOpen(), pay: portalPay(), questions: qs.map(sentQ) }); toast('The client now sees the latest brief and questions', 'ok'); portalStatus(stat); } catch (e) { toast(e.message, 'bad'); } };
     const stat = el('div', { class: 'pstat' });
     if (cur.portal) { const url = location.origin + location.pathname.replace(/console\.html$/, '') + 'client.html?t=' + cur.portal.token;
@@ -635,7 +658,7 @@
     num.addEventListener('input', () => setQ(num.value)); rng.addEventListener('input', () => setQ(rng.value));
     const right = el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'How many hours to quote · use − / + or the slider' }),
       el('p', { class: 'dim', text: 'An estimate, not a promise. It starts from the project type, pages and features, and every unclear or missing decision makes the range wider. Lean = best case, Plan = most likely, Safe = with a buffer.' }), band,
-      el('div', { class: 'qty' }, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Less', text: '−', onclick: () => setQ(cur.quote - 1) }), num, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'More', text: '+', onclick: () => setQ(cur.quote + 1) }), el('span', { class: 'mono dim', text: 'hours' })), rng,
+      el('div', { class: 'qty', 'data-repeat': '' }, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Less', text: '−', onclick: () => setQ(cur.quote - 1) }), num, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'More', text: '+', onclick: () => setQ(cur.quote + 1) }), el('span', { class: 'mono dim', text: 'hours' })), rng,
       el('div', { class: 'chiprow' }, [['Lean (best case)', ef.p10], ['Plan (most likely)', ef.p50], ['Safe (with buffer)', ef.p90], ['+5% per open decision', rule]].map(([l, v]) => el('button', { class: 'chip', type: 'button', text: l + ' · ' + v + 'h', title: l === "Today's rule" ? 'plan + 5% per missing decision (' + r.counts.missing + ')' : '', onclick: () => setQ(v) }))), noteEl);
     setQ(q);
     // budget with live FX
@@ -653,7 +676,7 @@
   function progress(r) { r = r || res; if (!r || !cur) return { done: 0, total: 0, pct: 0 }; const items = r.checklist.filter(c => !c.tbc); const done = items.filter(c => cur.checks[c.text]).length; return { done, total: items.length, pct: items.length ? Math.round(done / items.length * 100) : 0 }; }
   function propCalc() {
     const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', bank: '', name: sess.name || '' }, cur.proposal || {});
-    const hours = cur.quote || res.effort.p50, sub = hours * pr.rate * (1 - pr.discount / 100), tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0, total = sub + tax;
+    const hours = cur.quote || res.effort.p50, sub = hours * Math.max(0, +pr.rate || 0) * (1 - Math.min(100, Math.max(0, +pr.discount || 0)) / 100), tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0, total = sub + tax;
     const ms = milestones(); const paid = cur.paid || {}; const received = ms.reduce((a, m) => a + (paid[m[0]] ? total * m[1] : 0), 0);
     return { pr, hours, sub, tax, total, ms, paid, received };
   }
@@ -664,7 +687,7 @@
       if (c.pr.upi && c.pr.currency === 'INR') { const q2 = qrcode(0, 'M'); q2.addData(upiURL(c.pr, c.total * c.ms[0][1])); q2.make(); upiQR = q2.createSvgTag({ cellSize: 3, margin: 1, scalable: true }); } } catch (e) {}
     let chain = 'no entries'; if (cur.ledger.length) { const v = await verifyChain(); chain = v.ok ? 'intact (' + cur.ledger.length + ' entries)' : 'BROKEN at entry ' + v.at; }
     const pl = placeOf(cur.client.place);
-    return { title: cur.title, client: cur.client.name, place: pl.name + ', ' + pl.cc, by: sess.name || sess.email, lang: I.lang, res: resolved(), edits: cur.edits, checks: cur.checks, progress: progress(), questions: allQ, answered: cur.answered || {},
+    return { title: cur.title, client: clientName(), place: pl.name + ', ' + pl.cc, by: sess.name || sess.email, lang: I.lang, res: resolved(), edits: cur.edits, checks: cur.checks, progress: progress(), questions: allQ, answered: cur.answered || {},
       prop: { from: c.pr.name || sess.name, hours: c.hours, rate: money(c.pr.rate, c.pr.currency) + '/h', sub: money(c.sub, c.pr.currency), tax: c.tax ? money(c.tax, c.pr.currency) : '', total: money(c.total, c.pr.currency), discount: c.pr.discount, upi: c.pr.currency === 'INR' ? c.pr.upi : '', qr: upiQR,
         milestones: c.ms.map(m => ({ name: m[0], pct: Math.round(m[1] * 100), amount: money(c.total * m[1], c.pr.currency), due: E.ymd(m[2]), paid: c.paid[m[0]] || '' })) },
       ledger: cur.ledger, chain, signed: cur.signed, fpQR, flags: E.redFlags(res.original), hidden: E.hiddenReqs(res, pl.cc), handled: cur.handled || {}, versionsList: cur.versions, versions: cur.versions.length };
@@ -716,15 +739,15 @@
   function paneProposal(p) {
     if (!res) return p.appendChild(el('p', { class: 'note', text: 'Analyze a request first.' }));
     const bc = (res.items.find(i => i.slot === 'budget' && i.amount) || { amount: { currency: 'INR' } }).amount.currency; const pr = cur.proposal = Object.assign({ rate: bc === 'INR' ? 800 : 40, currency: bc, gst: bc === 'INR', discount: 0, upi: '', bank: '', name: sess.name || '' }, cur.proposal || {});
-    const hours = cur.quote || res.effort.p50; const sub = hours * pr.rate * (1 - pr.discount / 100); const tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0; const total = sub + tax;
+    pr.rate = Math.max(0, +pr.rate || 0); pr.discount = Math.min(50, Math.max(0, +pr.discount || 0)); const hours = cur.quote || res.effort.p50; const sub = hours * pr.rate * (1 - pr.discount / 100); const tax = pr.gst && pr.currency === 'INR' ? sub * .18 : 0; const total = sub + tax;
     const ms = milestones(); const bItem = budgetOf(); const R = resolved();
-    const inp = (k, attrs, lab) => { const i = el('input', Object.assign({ class: 'inp', value: pr[k], 'aria-label': lab }, attrs)); i.addEventListener('change', () => { pr[k] = attrs.type === 'number' ? +i.value : i.value; persist(); render(); }); return el('label', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'mono dim', text: lab }), i); };
+    const inp = (k, attrs, lab) => { const i = el('input', Object.assign({ class: 'inp', value: pr[k], 'aria-label': lab }, attrs)); i.addEventListener('change', () => { if (attrs.type === 'number') { let v = +i.value; const lo = attrs.min != null ? +attrs.min : 0, hi = attrs.max != null ? +attrs.max : 1e7; if (!isFinite(v) || v < lo || v > hi) { v = Math.min(hi, Math.max(lo, isFinite(v) ? v : lo)); toast(lab + ' must be between ' + lo + ' and ' + hi + ' — set to ' + v, 'warn'); } pr[k] = v; } else pr[k] = i.value; persist(); render(); });   /* no negative rates or 150% discounts reach a client */ return el('label', { class: 'stack', style: 'gap:4px' }, el('span', { class: 'mono dim', text: lab }), i); };
     const curSel = el('select', { class: 'lang', 'aria-label': 'Currency' }); Object.keys(CUR).forEach(c => curSel.appendChild(el('option', { value: c, text: c }))); curSel.value = pr.currency; curSel.addEventListener('change', () => { pr.currency = curSel.value; persist(); render(); });
     const gst = el('input', { type: 'checkbox', id: 'gstCk' }); gst.checked = pr.gst; gst.addEventListener('change', () => { pr.gst = gst.checked; persist(); render(); });
     const upiLink = amt => 'upi://pay?pa=' + encodeURIComponent(pr.upi) + '&pn=' + encodeURIComponent(pr.name || 'Freelancer') + '&am=' + Math.round(amt) + '&cu=INR&tn=' + encodeURIComponent(cur.title.slice(0, 40));
     const qrBox = el('div', { class: 'qr' });
     if (pr.upi && pr.currency === 'INR') loadQR().then(qrcode => { try { const q = qrcode(0, 'M'); q.addData(upiLink(total * ms[0][1])); q.make(); qrBox.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) {} }).catch(() => { qrBox.textContent = 'QR library unavailable offline — the UPI link still works.'; });
-    const doc = () => ['PROPOSAL — ' + cur.title, 'For: ' + (cur.client.name || 'Client') + ' · From: ' + (pr.name || sess.name), '', 'Agreed scope (confirmed in the brief):', ...R.brief.filter(f => f.confirmed).map(f => '• ' + f.label + ': ' + f.value), '', 'Not included until confirmed:', ...R.brief.filter(f => !f.confirmed).map(f => '• ' + f.label), ...((R.excluded || []).length ? ['', 'Not part of this project (the client said no):', ...R.excluded.map(e => '• ' + e.name + ' (“' + e.quote + '”)')] : []), '', 'Effort: ' + hours + ' h × ' + money(pr.rate, pr.currency) + '/h' + (pr.discount ? ' − ' + pr.discount + '%' : '') + ' = ' + money(sub, pr.currency), tax ? 'GST 18%: ' + money(tax, pr.currency) : '', 'TOTAL: ' + money(total, pr.currency), '', 'Payment milestones:', ...ms.map(m => '• ' + m[0] + ' — ' + Math.round(m[1] * 100) + '% = ' + money(total * m[1], pr.currency) + ' · due ' + E.ymd(m[2])), pr.upi ? '\nPay by UPI: ' + pr.upi : ''].filter(x => x !== '').join('\n');
+    const doc = () => ['PROPOSAL — ' + cur.title, 'For: ' + (clientName() || 'Client') + ' · From: ' + (pr.name || sess.name), '', 'Agreed scope (confirmed in the brief):', ...R.brief.filter(f => f.confirmed).map(f => '• ' + f.label + ': ' + f.value), '', 'Not included until confirmed:', ...R.brief.filter(f => !f.confirmed).map(f => '• ' + f.label), ...((R.excluded || []).length ? ['', 'Not part of this project (the client said no):', ...R.excluded.map(e => '• ' + e.name + ' (“' + e.quote + '”)')] : []), '', 'Effort: ' + hours + ' h × ' + money(pr.rate, pr.currency) + '/h' + (pr.discount ? ' − ' + pr.discount + '%' : '') + ' = ' + money(sub, pr.currency), tax ? 'GST 18%: ' + money(tax, pr.currency) : '', 'TOTAL: ' + money(total, pr.currency), '', 'Payment milestones:', ...ms.map(m => '• ' + m[0] + ' — ' + Math.round(m[1] * 100) + '% = ' + money(total * m[1], pr.currency) + ' · due ' + E.ymd(m[2])), pr.upi ? '\nPay by UPI: ' + pr.upi : ''].filter(x => x !== '').join('\n');
     const events = ms.map(m => ({ title: cur.title + ' — ' + m[0], start: m[2], allDay: true, desc: Math.round(m[1] * 100) + '% payment · ' + money(total * m[1], pr.currency) }));
     p.append(el('div', { class: 'grid2' },
       el('div', { class: 'card stack' }, el('p', { class: 'kicker', text: 'Price it · from the effort band you chose' }),
@@ -810,13 +833,13 @@
       if (r.pl.name === cur.client.place) { add('circle', { cx: x, cy: y, r: 12, fill: 'none', stroke: '#fffbe6', 'stroke-width': 1.2, class: 'pulse' }); }
       const show = () => { tip.classList.remove('hidden'); tip.textContent = r.pl.name + ' · ' + r.local + ' · ' + TX.str('overlap') + ' ' + r.ov.toFixed(1) + 'h · ' + TX.str('score') + ' ' + r.s + (r.weekend ? ' · ' + TX.str('weekend') : '') + (r.hol ? ' · ' + r.hol : ''); const b = mapBox.getBoundingClientRect(), cb = c.getBoundingClientRect(); tip.style.left = (cb.left - b.left + cb.width / 2) + 'px'; tip.style.top = (cb.top - b.top) + 'px'; };
       c.addEventListener('pointerenter', show); c.addEventListener('focus', show); c.addEventListener('pointerleave', () => tip.classList.add('hidden'));
-      c.addEventListener('click', () => { cur.client.place = r.pl.name; persist(); toast(TX.str('Client location set to') + ' ' + r.pl.name, 'ok'); render(); });
+      c.addEventListener('click', () => { cur.client.place = r.pl.name; cur.placeSet = true; persist(); toast(TX.str('Client location set to') + ' ' + r.pl.name, 'ok'); render(); });
     });
     // zoom + pan
     sv.addEventListener('wheel', e => { e.preventDefault(); const b = sv.getBoundingClientRect(); const fx = (e.clientX - b.left) / b.width, fy = (e.clientY - b.top) / b.height; const k2 = Math.max(1, Math.min(8, zoom.k * (e.deltaY < 0 ? 1.25 : .8))); const w1 = 1000 / zoom.k, w2 = 1000 / k2; zoom.x = Math.max(0, Math.min(1000 - w2, zoom.x + fx * (w1 - w2))); zoom.y = Math.max(0, Math.min(500 - w2 / 2, zoom.y + fy * (w1 - w2) / 2)); zoom.k = k2; vb(); }, { passive: false });
     let drag = null; sv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, zoom.x, zoom.y]; }); addEventListener('pointerup', () => drag = null);
     sv.addEventListener('pointermove', e => { if (!drag) return; const b = sv.getBoundingClientRect(); const w = 1000 / zoom.k; zoom.x = Math.max(0, Math.min(1000 - w, drag[2] - (e.clientX - drag[0]) / b.width * w)); zoom.y = Math.max(0, Math.min(500 - w / 2, drag[3] - (e.clientY - drag[1]) / b.height * w / 2)); vb(); });
-    mapBox.append(sv, tip, el('div', { class: 'mapzoom' }, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Zoom in', text: '+', onclick: () => { zoom.k = Math.min(8, zoom.k * 1.5); vb(); } }), el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Zoom out', text: '−', onclick: () => { zoom = { k: 1, x: 0, y: 0 }; vb(); } })));
+    mapBox.append(sv, tip, el('div', { class: 'mapzoom', 'data-repeat': '' }, el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Zoom in', text: '+', onclick: () => { zoom.k = Math.min(8, zoom.k * 1.5); vb(); } }), el('button', { class: 'ibtn', type: 'button', 'aria-label': 'Zoom out', text: '−', onclick: () => { zoom = { k: 1, x: 0, y: 0 }; vb(); } })));
     const conts = ['All', 'Asia', 'Europe', 'Africa', 'North America', 'South America', 'Oceania'];
     const chips = el('div', { class: 'chiprow' }, conts.map(c => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(c === mapCont), text: c + (c === 'All' ? '' : ' · ' + ps.filter(x => x.cont === c).length), onclick: () => { mapCont = c; render(); } })));
     const movers = rows.slice().sort((a, b) => (b.s - b.y) - (a.s - a.y) || b.s - a.s).slice(0, 8);
@@ -946,7 +969,7 @@
         el('div', { class: 'srow' }, el('span', { text: TX.str('Delivered') }), el('b', { text: pg.done + '/' + pg.total })), el('div', { class: 'pbar' }, el('i', { style: 'width:' + pg.pct + '%' })),
         el('div', { class: 'srow' }, el('span', { text: TX.str('Paid') }), el('b', { text: money(c.received, c.pr.currency) })), el('div', { class: 'pbar' }, el('i', { style: 'width:' + Math.round(c.received / Math.max(1, c.total) * 100) + '%' })),
         el('div', { class: 'srow' }, el('span', { text: TX.str('Questions answered') }), el('b', { text: ansN })), el('div', { class: 'srow' }, el('span', { text: TX.str('Warnings dealt with') }), el('b', { text: handledN })),
-        el('div', { class: 'srow' }, el('span', { text: TX.str('Signed') }), el('b', { class: cur.signed ? (signedStale() ? 'warn' : 'ok') : 'dim', text: cur.signed ? (signedStale() ? '⚠ changed since' : '✓') : '—' })))); }
+        el('div', { class: 'srow' }, el('span', { text: 'You approved' }), el('b', { class: cur.signed ? (signedStale() ? 'warn' : 'ok') : 'dim', text: cur.signed ? (signedStale() ? '⚠ changed since' : '✓') : '—' })), el('div', { class: 'srow' }, el('span', { text: 'Client signed' }), el('b', { class: cur.clientSign ? (cur.clientSign.stale ? 'warn' : 'ok') : 'dim', text: cur.clientSign ? (cur.clientSign.stale ? '⚠ earlier version' : '✓ ' + (cur.clientSign.name || '')) : cur.portal ? 'not yet' : '—' })))); }
     // contact window for the current client
     if (cur) { const pl = placeOf(cur.client.place), sc = scoreFor(pl, new Date()); box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Client\'s local time' }), el('div', { class: 'srow' }, el('span', { text: pl.name + ' · ' + sc.local }), el('b', { class: sc.open ? 'ok' : 'dim', text: sc.open ? TX.str('working hours') : TX.str('outside working hours') })), el('small', { class: 'dim', text: sc.ov.toFixed(1) + ' h ' + TX.str('shared working hours today') }))); }
     // quick actions
@@ -1296,7 +1319,7 @@
     ];
     for (let k = DEMOS.length - 1; k >= 0; k--) await mk(DEMOS[k], k);   // listing order is set by orderDemos(): furthest on the board first
     // one write for all five demos (falls back to one-by-one on an older server), then the two client links in the background
-    if (acct && out.length) { try { await api('briefs/bulk', { briefs: out }, 'PUT'); } catch (e) { await Promise.all(out.map(b => DB.save(b))); } } else await Promise.all(out.map(b => DB.save(b)));
+    if (acct && out.length) { try { const j = await api('briefs/bulk', { briefs: out }, 'PUT'); out.forEach(b => { if (j && j.revs && j.revs[b.id]) b.rev = j.revs[b.id]; setBase(b); }); } catch (e) { await Promise.all(out.map(b => DB.save(b))); } } else await Promise.all(out.map(b => DB.save(b)));
     out.forEach(b => SEEDED.delete(b));
     if (later.length) (async () => { seedBusy = true; for (const job of later) { try { const b = await job(); SEEDED.add(b); await DB.save(b); SEEDED.delete(b); if (cur === b) render(); } catch (e) { console.warn('demo client link', e); } } seedBusy = false; setTimeout(() => { quietBoot = false; }, 3000); })();
     out.reverse();
@@ -1325,7 +1348,7 @@
       const openES = () => { if (es || document.hidden) return; try { es = new EventSource('api/events?token=' + encodeURIComponent(sess.token) + '&since=' + lastAt); es.onmessage = onMsg; } catch (e) { es = null; } };
       const closeES = () => { if (es) { es.close(); es = null; } };
       document.addEventListener('visibilitychange', () => { if (document.hidden) closeES(); else { openES(); pollClient(); } }); openES(); }
-    briefs = acct && srvBriefs ? srvBriefs : await DB.list();
+    briefs = acct && srvBriefs ? srvBriefs : await DB.list(); briefs.forEach(setBase);
     try { const added = await seedDemos(briefs); if (added.length) briefs = added.concat(briefs.filter(b => !added.some(a => a.id === b.id))); } catch (e) { console.warn('demo briefs', e); }
     briefs.sort((x, y) => (y.updated || 0) - (x.updated || 0)); setTimeout(() => { if (!seedBusy) quietBoot = false; }, 6000);
     { // never show the same brief twice: same id, or the same title with the same request (keep the newest, delete the rest)

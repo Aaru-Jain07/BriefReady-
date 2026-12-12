@@ -80,7 +80,7 @@
   const SCRIPT_PACKS = {
     ta: { letters: '஀-௥௰-௿',
       type: [['e-commerce store', 'ஆன்லைன்\\s*(?:கடை|ஸ்டோர்|ஷாப்)'], ['mobile app', 'மொபைல்\\s*(?:ஆப்|செயலி)'], ['landing page', 'லேண்டிங்\\s*பேஜ்'], ['website', 'இணையதளம்|இணையதள|இணையத்தளம்|வலைத்தளம்|வெப்சைட்'], ['app (platform not stated)', 'ஆப்|செயலி|அப்ளிகேஷன்']],
-      pages: 'பக்கங்கள்|பக்கம்|பேஜ்', items: 'பொருட்கள்|பொருள்கள்|தயாரிப்புகள்|ப்ராடக்ட்', features: [['contact form', 'தொடர்பு\\s*படிவம்|காண்டாக்ட்\\s*ஃபார்ம்'], ['booking / appointments', 'முன்பதிவு|புக்கிங்|அப்பாயின்ட்மென்ட்'], ['online payments', 'ஆன்லைன்\\s*பேமென்ட்|பணம்\\s*செலுத்த|யுபிஐ|பேமென்ட்'], ['user login / accounts', 'லாகின்|உள்நுழைவு'], ['live chat / WhatsApp', 'வாட்ஸ்அப்|வாட்ஸ்ஆப்'], ['photo gallery', 'கேலரி|படத்தொகுப்பு'], ['online ordering', 'ஆர்டர்'], ['map / location', 'வரைபடம்|மேப்']],
+      pages: 'பக்கங்கள்|பக்கம்|பேஜ்', items: 'பொருட்கள்|பொருள்கள்|தயாரிப்புகள்|ப்ராடக்ட்', features: [['contact form', 'தொடர்பு\\s*படிவம்|காண்டாக்ட்\\s*ஃபார்ம்'], ['booking / appointments', 'முன்பதிவு|புக்கிங்|அப்பாயின்ட்மென்ட்'], ['online payments', 'ஆன்லைன்\\s*பேமெ(?:ண்|ன்)ட்|பணம்\\s*செலுத்த|யுபிஐ|பேமெ(?:ண்|ன்)ட்'], ['user login / accounts', 'லாகின்|உள்நுழைவு'], ['live chat / WhatsApp', 'வாட்ஸ்அப்|வாட்ஸ்ஆப்'], ['photo gallery', 'கேலரி|படத்தொகுப்பு'], ['online ordering', 'ஆர்டர்'], ['map / location', 'வரைபடம்|மேப்']],
       months: { 'ஜனவரி': 0, 'பிப்ரவரி': 1, 'மார்ச்': 2, 'ஏப்ரல்': 3, 'மே': 4, 'ஜூன்': 5, 'ஜூலை': 6, 'ஆகஸ்ட்': 7, 'செப்டம்பர்': 8, 'அக்டோபர்': 9, 'நவம்பர்': 10, 'டிசம்பர்': 11 },
       until: 'க்குள்|குள்|வரை|முன்|தேவை|வேண்டும்', relative: '(?:அடுத்த|இந்த)\\s*(?:வாரம்|வாரத்திற்குள்|மாதம்|மாதத்திற்குள்|வெள்ளிக்கிழமை)[\\u0B80-\\u0BE5]*|\\d+\\s*(?:நாட்களில்|நாளில்|வாரங்களில்|வாரத்தில்|மாதத்தில்)',
       units: [['ஆயிர(?:ம்|த்)', 1e3], ['லட்ச(?:ம்|த்)', 1e5]], currency: 'ரூபாய்', budget: 'பட்ஜெட்|செலவு', contentWords: 'புகைப்படங்கள்|படங்கள்|உள்ளடக்கம்|டெக்ஸ்ட்|லோகோ|விவரங்கள்', we: 'நாங்கள்|நான்', give: 'தருவோம்|தருகிறோம்|அனுப்புவோம்|தருவேன்|கொடுப்போம்',
@@ -169,7 +169,9 @@
         const s = m.index + m[1].length, e = s + m[2].length;
         if (vague.some(x => s < x.end && e > x.start)) continue;
         if (/^(best|अच्छा|अच्छी|बढ़िया|छान|ভালো|સારું|સારી|நல்ல)$/i.test(m[2]) && /(?:^|\s)(to|toh|तो|तर|হলে|তো|તો|என்றால்)\s*$/i.test(text.slice(Math.max(0, s - 9), s))) continue;   // "…ho jaye to best" = would be nice, not a requirement
+        if (/^latest$/i.test(m[2]) && (/\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|tomorrow|week|month|at the\s*$/i.test(text.slice(Math.max(0, s - 22), s)) || /^\s*by\b/i.test(text.slice(e, e + 5)))) continue;   // "by 1 Feb latest" is a time word, not a design style
         if (/^(साधारण|around)$/i.test(m[2]) && /^\s*\d/.test(text.slice(e, e + 3))) continue;   // "साधारण 40" = about 40
+        if (/^like apple$/i.test(m[2])) { vague.push({ term: m[2], start: s, end: e, slot: 'design', why: 'A famous brand as a look reference — which parts of it?', q: 'When you say "like Apple", which parts do you mean — the clean look, the big product photos, the animations? Please send 2–3 pages you like.', g: VAGUE.indexOf(v) }); continue; }
         vague.push({ term: m[2], start: s, end: e, slot: v.slot, why: v.why, q: v.q, g: VAGUE.indexOf(v) });
       }
     }
@@ -212,7 +214,7 @@
     // features
     const feats = [], excluded = [];
     // what the client said NO to is recorded with its quote, so questions and the brief can respect it
-    const excl = (name, m) => { if (excluded.some(e => e.name === name)) return; const st = Math.max(0, m.index - 40), en = Math.min(text.length, m.index + m[0].length + 30); let a = text.slice(st, m.index), b = text.slice(m.index + m[0].length, en); a = a.split(/[.;!?\n]/).pop(); b = b.split(/[.,;!?\n]/)[0]; excluded.push({ name, quote: (a + m[0] + b).trim() }); };
+    const excl = (name, m) => { if (excluded.some(e => e.name === name)) return; const st = Math.max(0, m.index - 40), en = Math.min(text.length, m.index + m[0].length + 30); let a = text.slice(st, m.index), b = text.slice(m.index + m[0].length, en); a = a.split(/[.;!?\n,]|\b(?:and|but|aur|lekin)\b/).pop(); if (st > 0 && a === text.slice(st, m.index) && /\S/.test(text[st - 1] || '')) a = a.replace(/^\S*\s*/, ''); b = b.split(/[.,;!?\n]|\b(?:and|but|aur|lekin)\b/)[0];   /* never start a quote mid-word */ excluded.push({ name, quote: (a + m[0] + b).trim() }); };
     // a feature the client says NO to is not a feature: "no online payments", "without login", "payment nahi chahiye", "ऑनलाइन पेमेंट नहीं"
     const NEG_BEFORE = /(?:\b(?:no|not|don'?t|do not|doesn'?t|without|never|skip|avoid|nahi|nahin|mat)\b|नहीं|मत|बिना)[^.,;!?\n]{0,28}$/i;
     const NEG_AFTER = /^[^.,;!?\n]{0,18}?(?:\b(?:not needed|not required|no need|not now|nahi|nahin|mat)\b|नहीं|नको|வேண்டாம்)/i;
@@ -232,7 +234,10 @@
 
     // deadline
     const dateRe = /\b(\d{4}-\d{2}-\d{2}|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?(?:,?\s*\d{4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4})\b/i;
-    const dm = text.match(dateRe); let deadline = null;
+    // "not before 10 Jan", "starting 3 Feb" are start dates, not the delivery date
+    const START_RE = /(?:not before|no earlier than|after|from|starting|start(?:s|ing)?(?: on)?|begin(?:s|ning)?(?: on)?|se shuru|के बाद|से)\s*(?:the\s*)?$/i;
+    const isStart = i => START_RE.test(text.slice(Math.max(0, i - 24), i));
+    const dm = findAll(text, new RegExp(dateRe.source, 'gi')).find(m => !isStart(m.index)) || null; let deadline = null;
     if (dm) {
       const d = parseDate(dm[0], now); const ctx = sentenceAt(sents, dm.index).text;
       const isDeadline = /\b(by|before|deadline|due|launch|live|deliver|ready|until|till|on|ends?|complete)\b/i.test(ctx);
@@ -274,6 +279,11 @@
       if (items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index)) continue;
       const what = (m[1] || m[2]).toLowerCase(); const later = /\b(baad|later|phir)\b/i.test(m[0]);
       add('content', 'Client provides: ' + what + (later ? ' later' : ''), quote(text, m.index, m.index + m[0].length), 'confirmed', 'Responsibility stated — client side.', { owner: 'client' });
+    }
+    // Hinglish: "logo mere paas hai", "hamare paas photos hain" = the client already has it
+    for (const m of findAll(text, /\b(?:(logo|photos?|images?|pics?|content|text|videos?)\s+(?:mere|hamare|humare|apne|hum(?:are)?)\s+paas\s+(?:already\s+)?(?:hai|hain|he|h)|(?:mere|hamare|humare)\s+paas\s+(?:already\s+)?(logo|photos?|images?|pics?|content|text|videos?)\s+(?:hai|hain|he|h))\b/gi)) {
+      if (items.some(i => i.slot === 'content' && i.quote.start <= m.index && i.quote.end >= m.index)) continue;
+      add('content', 'Client already has: ' + (m[1] || m[2]).toLowerCase(), quote(text, m.index, m.index + m[0].length), 'confirmed', 'The client says they already have it.', { owner: 'client' });
     }
     // products / items to list (a count is scope; a range or "maybe" stays unclear)
     const prod = text.match(/\b(\d{1,4})(?:\s*(?:-|–|to)\s*(\d{1,4}))?\s+(products|items|listings|skus|dishes)\b/i);
@@ -411,7 +421,8 @@
       for (const [name, src] of SP.features) { if (feats.some(f => f.name === name)) continue; const m = text.match(new RegExp(L + '(?:' + src + ')', 'iu')); if (!m) continue;
         if (negated(m)) { excl(name, m); continue; } const f = FEATURES.find(x => x[0] === name); const hrs = f ? f[2] : 4; feats.push({ name, hrs }); ADD('features', name, m, 'confirmed', 'Feature named in the request.', { hrs }); }
       if (!has('deadline')) {
-        const dm = text.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*(' + Object.keys(SP.months).join('|') + ')(?:,?\\s*(\\d{4}))?', 'u'));
+        let dm = text.match(new RegExp('(?<!\\d)(\\d{1,2})\\s*(' + Object.keys(SP.months).join('|') + ')(?:,?\\s*(\\d{4}))?', 'u'));
+        /* month first: "ஜனவரி 31க்குள்", "জানুয়ারি ৩১" */ let dm2 = null; if (!dm) { dm2 = text.match(new RegExp('(' + Object.keys(SP.months).join('|') + ')\\s*(\\d{1,2})(?!\\d)(?:,?\\s*(\\d{4}))?', 'u')); if (dm2) { const x = [dm2[0], dm2[2], dm2[1], dm2[3]]; x.index = dm2.index; dm = x; } }
         if (dm) { const d = roll(new Date(dm[3] ? +dm[3] : now.getFullYear(), SP.months[dm[2]], +dm[1]), !dm[3], now); const ok = new RegExp(SP.until, 'u').test(sentenceAt(sents, dm.index).text);
           const ny = ok && noYear(d, dm[0]); deadline = d; ADD('deadline', ymd(d) + ' (' + d.toDateString().slice(0, 3) + ')', dm, ok && !ny ? 'confirmed' : 'unclear', ny ? ny.reason : ok ? 'Absolute date given.' : 'A date appears, but it is not clear it is the delivery date.', { date: ymd(d), askQ: ny ? ny.askQ : undefined }); }
         else { const rm = text.match(new RegExp(SP.relative, 'u')); if (rm) ADD('deadline', rm[0], rm, 'unclear', 'Relative timeframe — the exact date depends on when work starts.'); } }
@@ -448,7 +459,7 @@
         if (/^\s*(?:%|percent|प्रतिशत)/i.test(text.slice(b, b + 9))) continue;
         const v = parseMoney(m[0]); if (v.value >= 500 || v.currency !== 'INR') mentions.budget.push({ key: v.currency + Math.round(v.value), show: m[0].trim(), q: quote(text, a, b), amount: v }); }
       // absolute dates in a delivery sentence
-      for (const m of findAll(text, new RegExp(dateRe.source, 'gi'))) { const d = parseDate(m[0], now); if (!d) continue; const ctx = sentenceAt(sents, m.index).text;
+      for (const m of findAll(text, new RegExp(dateRe.source, 'gi'))) { if (isStart(m.index)) continue; const d = parseDate(m[0], now); if (!d) continue; const ctx = sentenceAt(sents, m.index).text;
         if (!/\b(by|before|deadline|due|launch|live|deliver|ready|until|till|on|complete|date|make it|change it|instead|actually|rather|move it|push it|postpone|prepone|shift)\b|तक|पहले|पर्यंत|आधी|डेडलाइन|लॉन्च|असल में/i.test(ctx)) continue; mentions.deadline.push({ key: ymd(d), show: m[0], q: quote(text, m.index, m.index + m[0].length), date: d }); }
       for (const m of findAll(text, /(?<!\d)\d{1,2}\s*(?:जनवरी|जानेवारी|फ़रवरी|फरवरी|फेब्रुवारी|मार्च|अप्रैल|एप्रिल|मई|जून|जुलाई|जुलै|अगस्त|ऑगस्ट|सितंबर|सितम्बर|सप्टेंबर|अक्टूबर|ऑक्टोबर|नवंबर|नवम्बर|नोव्हेंबर|दिसंबर|दिसम्बर|डिसेंबर)(?:,?\s*\d{4})?/gu)) { const d = parseDate(m[0], now); if (!d) continue;
         if (!mentions.deadline.some(x => x.q.start === m.index)) mentions.deadline.push({ key: ymd(d), show: m[0], q: quote(text, m.index, m.index + m[0].length), date: d }); }
@@ -467,6 +478,9 @@
         if (ans.length && ansKeys.length === 1 && req.some(x => x.key !== ansKeys[0])) { // the client's answer replaces what the request said
           const nw = ans[ans.length - 1], old = req.filter(x => x.key !== nw.key);
           const val = slot === 'deadline' ? ymd(nw.date) + ' (' + nw.date.toDateString().slice(0, 3) + ')' : nw.show;
+          /* "can stretch to 35k if needed" is a maybe, not a new decision: keep it open and show both */
+          const cond = /\b(if needed|if required|if necessary|can stretch|could stretch|stretch(?:es)? to|maybe|possibly|might|if (?:it|that) helps|in case)\b|agar (?:zarurat|zaroorat)|ज़रूरत हो तो|गरज असल्यास/i.test(sentenceAt(sents, nw.q.start).text);
+          if (cond) { const it = carrier || items.find(i => i.slot === slot && i.status !== 'missing'); if (it) Object.assign(it, { status: 'unclear', conflict: true, reason: 'The client said "' + nw.q.text + '" only as a possibility ("' + sentenceAt(sents, nw.q.start).text.trim().slice(0, 90) + '"). The request said "' + old.map(o => o.q.text).join('", "') + '". Agree the final figure.' }); conflicts.push({ slot, label: SLOT[slot].label, mentions: old.map(o => ({ value: o.show, quote: o.q, fromAnswers: false })).concat([{ value: nw.show, quote: nw.q, fromAnswers: true }]) }); continue; }
           if (carrier) Object.assign(carrier, { value: val, quote: nw.q, status: 'confirmed', source: 'client', reason: 'Updated by the client\'s answer. The request first said "' + old.map(o => o.q.text).join('", "') + '".' }, slot === 'deadline' ? { date: ymd(nw.date) } : slot === 'budget' ? { amount: nw.amount } : {});
           else add(slot, val, nw.q, 'confirmed', 'Given in the client\'s answer.');
           if (slot === 'deadline') deadline = nw.date; if (slot === 'scope') pageCount = nw.n;
@@ -629,7 +643,7 @@
       effort: { type: pt.name, p10, p50, p90, basis: 'heuristic: project-type base + pages + named features, widened by each unclear/missing decision' },
       timing, firewall: [], _ctx: ctx, version: 1,
       // nothing project-like found and hardly any real words: say so instead of pretending it is a brief
-      notRequest: !items.some(i => i.status !== 'missing') && !vague.length && (text.match(/[A-Za-z\u0900-\u0DFF\u0A00-\u0AFF]{3,}/g) || []).filter(w => /[aeiouyअ-औा-ौ]/i.test(w)).length < 4
+      notRequest: (!items.some(i => ['type', 'scope', 'features', 'budget', 'design', 'platform', 'content', 'tech'].includes(i.slot) && i.status !== 'missing') && !vague.length && !/\b(website|web ?site|site|app|application|store|shop|portal|page|pages|landing|design|logo|dashboard|software|platform|project|build|develop|redesign|ecommerce|e-commerce|blog|booking|crm|bot)\b|वेबसाइट|वेबसाईट|ऐप|अ‍ॅप|ॲप|डिज़ाइन|दुकान|इणையதள|இணையதள|செயலி|ওয়েবসাইট|অ্যাপ|વેબસાઇટ|એપ/i.test(text)) || (!items.some(i => i.status !== 'missing') && !vague.length && (text.match(/[A-Za-z\u0900-\u0DFF\u0A00-\u0AFF]{3,}/g) || []).filter(w => /[aeiouyअ-औा-ौ]/i.test(w)).length < 4)
     };
   }
 
@@ -651,7 +665,7 @@
     L.push('', '## Unclear wording (needs the client to clarify)'); const u = by('unclear'); if (u.length) u.forEach(i => L.push('- **' + i.label + ':** _"' + (i.quote ? i.quote.text : i.value) + '"_ — ' + (i.reason || 'not specific enough to build from'))); else L.push('- None found.');
     if (r.vague && r.vague.length) L.push('- Vague terms: ' + r.vague.map(v => '"' + v.term + '"').join(', '));
     if (r.excluded && r.excluded.length) { L.push('', '## Not part of this project (the client said no)'); r.excluded.forEach(e => L.push('- ' + e.name + ' — _"' + e.quote + '"_')); }
-    L.push('', '## Decisions still missing'); const m = by('missing'); if (m.length) m.forEach(i => L.push('- **' + i.label + ':** To be confirmed')); else L.push('- None: every decision is covered.');
+    L.push('', '## Decisions still missing'); const m = by('missing'); if (m.length) m.forEach(i => L.push('- **' + i.label + ':** To be confirmed')); else { const u = [...new Set(r.items.filter(i => i.status === 'unclear').map(i => i.label))]; L.push(u.length ? '- None is missing outright. Still to be confirmed: ' + u.join(', ') + '.' : '- None: every decision is settled.'); }
     L.push('', '## Editable brief'); for (const f of r.brief) L.push('- **' + f.label + ':** ' + f.value + (f.cites && f.cites.length ? ' — _quote:_ "' + f.cites.join('" · "') + '"' : ''));
     L.push('', '## Deliverables checklist'); for (const ck of r.checklist) L.push('- [' + (ck.done ? 'x' : ' ') + '] ' + ck.text);
     L.push('', '## Questions for the client'); r.questions.forEach((q, i) => L.push((i + 1) + '. ' + q.q + ' _(P' + q.pri + ')_'));

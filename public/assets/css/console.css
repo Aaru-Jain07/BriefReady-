@@ -471,3 +471,13 @@ body>.jl{position:fixed;left:14px;bottom:14px;z-index:80;width:min(340px,calc(10
   body:has(.jl.shut) .toasts{bottom:104px}
   body:has(.jl.shut) #pane{padding-bottom:96px}
 }
+/* phone, closed checklist: one 52px row — progress on the left, the next feature on the right */
+@media(max-width:760px){
+  body>.jl.shut{flex-direction:row;align-items:center;gap:8px;padding:6px 8px;left:8px;bottom:8px;width:calc(100vw - 16px)}
+  body>.jl.shut .jl-head{border:0;padding:4px 6px;flex:none;width:auto;grid-template-columns:auto auto}
+  body>.jl.shut .jl-bar{width:64px}
+  body>.jl.shut .jl-next{flex:1;min-width:0;margin:0;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:12.5px}
+  body:has(.jl.shut) .volt{bottom:72px!important;transform:scale(.8);transform-origin:bottom right}
+  body:has(.jl.shut) .toasts{bottom:auto!important;top:76px}
+  body:has(.jl.shut) #pane{padding-bottom:70px}
+}

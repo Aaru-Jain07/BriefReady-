@@ -7,7 +7,7 @@
   const t = k => root.I18N.t(k);
   const R = {
     en: { score: (r) => `Clarity is ${r.scores.clarity}/100: ${r.counts.confirmed} decisions confirmed, ${r.counts.unclear} unclear, ${r.counts.missing} missing, ${r.vague.length} vague terms.`,
-      missing: r => r.items.filter(i => i.status === 'missing').length ? 'Still missing: ' + r.items.filter(i => i.status === 'missing').map(i => i.label).join(', ') + '.' : 'Nothing is missing — every decision slot has at least an unclear mention.',
+      missing: r => { const lab = st => [...new Set(r.items.filter(i => i.status === st).map(i => i.label))], m = lab('missing'), u = lab('unclear').filter(x => !m.includes(x)); return (m.length ? 'Not mentioned at all: ' + m.join(', ') + '.' : 'Every decision is at least mentioned.') + (u.length ? ' Still to be confirmed: ' + u.join(', ') + '.' : m.length ? '' : ' Nothing is left to confirm.'); },
       vague: r => r.vague.length ? 'Vague terms I flagged: ' + r.vague.map(v => '"' + v.term + '"').join(', ') + '. Each one has a question in the Client questions tab.' : 'No vague terms found.',
       q: r => 'Top question to send first: ' + (r.questions[0] ? r.questions[0].q : 'none — this brief is clear.'),
       effort: r => `Effort band (a heuristic, not a quote): ${r.effort.p10}–${r.effort.p90} hours, likely ${r.effort.p50}.` + (r.effort.planned && r.effort.planned !== r.effort.p50 ? ` You are planning ${r.effort.planned} h` + ((r.agreed || []).length ? ', including the accepted change' + (r.agreed.length > 1 ? 's' : '') : '') + '.' : ' It widens with every unclear or missing decision.'),
@@ -23,7 +23,7 @@
       none: 'Paste a client request first — then ask me about clarity, missing items, vague words, questions, effort, budget, sign-off or the deadline.',
       help: 'Try: "what is missing?", "budget?", "has the client signed?", "is online ordering in scope?", "deadline?", "first question?". I only answer with numbers the engine computed.' },
     hi: { score: r => `स्पष्टता ${r.scores.clarity}/100 है: ${r.counts.confirmed} पक्के, ${r.counts.unclear} अस्पष्ट, ${r.counts.missing} छूटे निर्णय, ${r.vague.length} अस्पष्ट शब्द।`,
-      missing: r => 'अभी छूटा है: ' + r.items.filter(i => i.status === 'missing').map(i => i.label).join(', ') + '।',
+      missing: r => { const lab = st => [...new Set(r.items.filter(i => i.status === st).map(i => i.label))], m = lab('missing'), u = lab('unclear').filter(x => !m.includes(x)); return (m.length ? 'बिल्कुल नहीं बताया: ' + m.join(', ') + '।' : 'हर निर्णय का ज़िक्र है।') + (u.length ? ' अभी तय होना बाकी: ' + u.join(', ') + '।' : ''); },
       vague: r => 'अस्पष्ट शब्द: ' + r.vague.map(v => '"' + v.term + '"').join(', ') + '।',
       q: r => 'पहले यह सवाल भेजें: ' + (r.questions[0] ? r.questions[0].q : '—'),
       effort: r => `मेहनत का अनुमान (कोटेशन नहीं): ${r.effort.p10}–${r.effort.p90} घंटे, संभावित ${r.effort.p50}।`,

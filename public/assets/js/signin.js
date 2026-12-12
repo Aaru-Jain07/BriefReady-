@@ -189,10 +189,10 @@
     function step2(em, demo) {
       const e2 = err(); const f2 = el('form', { novalidate: true }, el('p', { class: 'okmsg', text: 'If an account exists for ' + em + ', a 6-digit code is on its way. It expires in 10 minutes and works once.' }), demo ? el('p', { class: 'demo', text: 'DEMO CODE (no email service configured): ' + demo }) : null,
         field('code', 'si_password', 'text', { attrs: { inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code' } }), field('npw', 'si_password', 'password', { ac: 'new-password', meter: true }), e2, el('button', { class: 'btn pri go', type: 'submit', text: 'Set new password' }));
-      f2.querySelector('label[for=code]').textContent = '6-digit code'; f2.querySelector('label[for=npw]').textContent = 'New password';
+      [['code', '6-digit code'], ['npw', 'New password']].forEach(([id, tx]) => { const l = f2.querySelector('label[for=' + id + ']'); l.removeAttribute('data-i18n'); l.textContent = tx; });   /* own labels, not the translated "Password" one */
       f2.addEventListener('submit', async ev => { ev.preventDefault(); const c = f2.code.value.trim(), np = f2.npw.value; if (np.length < 8) return (e2.textContent = 'Password must be at least 8 characters.');
         try { if (server) await api('auth/reset', { email: em, code: c, password: np }); else { const k = codes[em]; if (!k || Date.now() > k.exp) throw new Error('Code expired — request a new one.'); if (++k.tries > 5) { delete codes[em]; throw new Error('Too many tries — request a new code.'); } if (k.code !== c) throw new Error('Wrong code.'); delete codes[em]; await local.reset(em, np); }
-          view([el('p', { class: 'okmsg', text: 'Password updated. Sign in with your new password.' }), el('button', { class: 'btn pri go', type: 'button', 'data-i18n': 'si_signin', onclick: () => main('in') })]); } catch (x) { e2.textContent = x.message; } });
+          main('in'); const f = V.querySelector('form'); if (f) { f.email.value = em; f.prepend(el('p', { class: 'okmsg', role: 'status', text: 'Password updated. Sign in with your new password.' })); f.pw.focus(); } }   /* straight back to sign-in with the email filled in */ catch (x) { e2.textContent = x.message; } });
       view([backBtn(), f2]);
     }
     view([backBtn(), el('p', { text: 'We will send a 6-digit code to reset your password.' }), f1]);
@@ -202,7 +202,7 @@
     f1.addEventListener('submit', async ev => { ev.preventDefault(); const ph = f1.ph.value.replace(/[^\d+]/g, ''); if (ph.replace(/\D/g, '').length < 10) return (e.textContent = 'Enter a full phone number with country code.');
       let demo; if (server) { try { const j = await api('auth/phone/start', { phone: ph }); demo = j.demoCode; } catch (x) { return (e.textContent = x.message); } } else { demo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000); codes[ph] = { code: demo, exp: Date.now() + 600000, tries: 0 }; }
       const e2 = err(); const f2 = el('form', { novalidate: true }, demo ? el('p', { class: 'demo', text: 'DEMO CODE (no SMS provider configured): ' + demo }) : el('p', { class: 'okmsg', text: 'Code sent to ' + ph }), field('otp', 'si_phone', 'text', { attrs: { inputmode: 'numeric', maxlength: 6, autocomplete: 'one-time-code' } }), e2, el('button', { class: 'btn pri go', type: 'submit', text: 'Verify' }));
-      f2.querySelector('label[for=otp]').textContent = '6-digit code';
+      { const l = f2.querySelector('label[for=otp]'); l.removeAttribute('data-i18n'); l.textContent = '6-digit code'; }
       f2.addEventListener('submit', async ev2 => { ev2.preventDefault(); const c = f2.otp.value.trim();
         try { let s; if (server) { const j = await api('auth/phone/verify', { phone: ph, code: c }); s = Object.assign(j.user, { token: j.token, isNew: j.isNew, mode: 'server' }); } else { const k = codes[ph]; if (!k || Date.now() > k.exp) throw new Error('Code expired.'); if (++k.tries > 5) { delete codes[ph]; throw new Error('Too many tries.'); } if (k.code !== c) throw new Error('Wrong code.'); delete codes[ph]; s = { name: 'Phone user', email: ph + '@phone.local', token: 'local-ph-' + ph.slice(-4), isNew: !store.get('tour_seen_' + ph + '@phone.local', false), mode: 'device' }; } enter(s); } catch (x) { e2.textContent = x.message; } });
       view([backBtn(), f2]); });

@@ -6,6 +6,8 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LITE = (navigator.hardwareConcurrency || 8) <= 4;
   // append(a, null, b) would print the word "null": optional parts of a screen are skipped instead
+  // a double click on an action button counts once: the second click within 0.7 s is dropped (steppers and toggles marked data-repeat are exempt)
+  document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button, input[type=submit], a.btn'); if (!b || b.closest('[data-repeat]') || b.matches('[data-repeat]')) return; const n = Date.now(), t = +b.dataset.lc || 0; if (n - t < 700) { e.stopImmediatePropagation(); e.preventDefault(); return; } b.dataset.lc = n; }, true);
   ['append', 'prepend'].forEach(fn => { const orig = Element.prototype[fn]; if (orig && !orig.__br) { const f = function (...a) { return orig.apply(this, a.filter(x => x != null && x !== false)); }; f.__br = true; Element.prototype[fn] = f; } });
 
   function el(tag, attrs, ...kids) {

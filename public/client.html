@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BriefReady · Your project workspace</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=59">
+<link rel="stylesheet" href="assets/css/common.css?v=60">
 <style>
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 60%)}
 body,textarea,button{font-family:var(--script-font,) "Space Grotesk","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gurmukhi",system-ui,sans-serif}
@@ -99,10 +99,10 @@ section.card{margin-top:16px}
 <div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
 <main id="app"><p class="dim">Loading your workspace…</p></main>
 <p class="mono" style="text-align:center;font-size:11px;color:var(--mute);padding:0 16px 24px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a> · nothing in this workspace is shared with anyone but you and your freelancer</p>
-<script src="assets/js/i18n.js?v=59"></script>
-<script src="assets/js/icons.js?v=59"></script>
-<script src="assets/js/tx.js?v=59"></script>
-<script src="assets/js/fx.js?v=59"></script>
+<script src="assets/js/i18n.js?v=60"></script>
+<script src="assets/js/icons.js?v=60"></script>
+<script src="assets/js/tx.js?v=60"></script>
+<script src="assets/js/fx.js?v=60"></script>
 <script>
 {
   const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));
@@ -180,7 +180,10 @@ section.card{margin-top:16px}
   let step = null, afterAct = false;   // after Send / Sign, stay on the same step and bring its confirmation into view
   const STAGES = ['needs_answers', 'in_review', 'agreed', 'in_progress', 'delivered'];
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let J = null, L = S.en, lc = 'en', flash = {}; const draft = {};
+  let J = null, L = S.en, lc = 'en', flash = {};
+  /* what the client has typed survives a refresh: drafts are kept in this browser until they are sent */
+  const DK = 'br_draft_' + (new URLSearchParams(location.search).get('t') || '').slice(0, 24); let draftT = 0;
+  const draft = new Proxy((() => { try { return JSON.parse(localStorage.getItem(DK) || '{}'); } catch (e) { return {}; } })(), { set(o, k, v) { o[k] = v; clearTimeout(draftT); draftT = setTimeout(() => { try { localStorage.setItem(DK, JSON.stringify(o)); } catch (e) {} }, 250); return true; }, deleteProperty(o, k) { delete o[k]; try { localStorage.setItem(DK, JSON.stringify(o)); } catch (e) {} return true; } });
   const pickLang = () => { lc = S[I18N.lang] ? I18N.lang : S[J.lang] ? J.lang : 'en'; L = Object.assign({}, S[lc], S2[lc]); };
   const api = (path, data) => fetch('api/portal/' + encodeURIComponent(tok) + (path ? (path[0] === '?' ? path : '/' + path) : ''), data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : undefined).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
   const fail = m => { app.textContent = ''; app.appendChild(el('p', { class: 'note bad', text: m })); };
@@ -228,7 +231,7 @@ section.card{margin-top:16px}
       form.addEventListener('submit', async e => { e.preventDefault(); err.textContent = ''; const answers = J.questions.map((q, i) => ({ q, a: (form.elements['a' + i].value || '').trim() })).filter(x => x.a);
         if (!answers.length) return (err.textContent = L.atLeastOne);
         if (form.dataset.busy) return; form.dataset.busy = '1'; const sb = form.querySelector('button[type=submit]'); if (sb) sb.disabled = true;   // a double click sends the answers once
-        try { const j = await api('answers', { answers }); J.stage = j.stage || J.stage; J.answered = answers.length; J.sent = (J.sent || []).concat(answers); flash = { answers: L.sent }; afterAct = true; render(); } catch (x) { err.textContent = L.couldNot + x.message; } finally { delete form.dataset.busy; if (sb) sb.disabled = false; } });
+        try { const j = await api('answers', { answers }); J.stage = j.stage || J.stage; J.answered = answers.length; J.sent = (J.sent || []).concat(answers); Object.keys(draft).filter(k => /^r.*a\d+$/.test(k)).forEach(k => { delete draft[k]; }); flash = { answers: L.sent }; afterAct = true; render(); } catch (x) { err.textContent = L.couldNot + x.message; } finally { delete form.dataset.busy; if (sb) sb.disabled = false; } });
       app.appendChild(sec); }
     // 2 · review the brief line by line
     const rev = el('section', { class: 'card', 'data-k': 's2' }, el('h2', { text: L.s2 }), el('p', { class: 'dim', text: L.s2help }));
@@ -237,7 +240,7 @@ section.card{margin-top:16px}
     J.lines.forEach(l => { const r = J.reviews[l.slot]; const box = el('div', { class: 'ln' + (r ? ' v-' + r.v : '') }); const note = el('textarea', { 'aria-label': (LAB[lc] || {})[l.slot] || l.label, hidden: !r || r.v === 'agree', placeholder: r && r.v !== 'agree' ? L.ph[r.v] : '' }); note.value = r && r.note || '';
       const acts = el('div', { class: 'acts' }, ['agree', 'question', 'change'].map(v => { const b = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!r && r.v === v), text: L[v] }); b.addEventListener('click', () => { pend[l.slot] = { v, note: note.value }; box.className = 'ln v-' + v; acts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); note.hidden = v === 'agree'; note.placeholder = L.ph[v] || ''; if (v !== 'agree') note.focus(); }); return b; }));
       note.addEventListener('input', () => { if (pend[l.slot]) pend[l.slot].note = note.value; else if (r) pend[l.slot] = { v: r.v, note: note.value }; });
-      box.append(el('div', { class: 'lab', text: (LAB[lc] || {})[l.slot] || l.label }), el('div', { class: 'val' }, l.value, l.status === 'unclear' ? el('span', { class: 'tag', text: '· ' + L.unsettled }) : null), l.by === 'freelancer' ? el('span', { class: 'qt', text: ({ hi: 'आपके freelancer ने बदला', mr: 'तुमच्या freelancer ने बदललं' }[lc] || 'changed by your freelancer') }) : l.quote ? el('span', { class: 'qt', text: L.youWrote + ': “' + l.quote + '”' }) : null, acts, note);
+      box.append(el('div', { class: 'lab', text: (LAB[lc] || {})[l.slot] || l.label }), el('div', { class: 'val' }, l.value, l.status === 'unclear' ? el('span', { class: 'tag', text: '· ' + L.unsettled }) : null), l.by === 'freelancer' ? el('span', { class: 'qt', text: ({ hi: 'आपके freelancer ने बदला', mr: 'तुमच्या freelancer ने बदललं' }[lc] || 'changed by your freelancer') }) : l.quote ? el('span', { class: 'qt', text: /^Agreed to the suggestion/.test(l.quote) ? ({ hi: 'आपने सुझाव माना', mr: 'तुम्ही सूचना मान्य केली' }[lc] || 'you agreed to the suggestion') + ': “' + l.quote.replace(/^Agreed to the suggestion:\s*/, '').replace(/^[“"]|[”"]$/g, '') + '”' : L.youWrote + ': “' + l.quote + '”' }) : null, acts, note);
       rev.appendChild(box); });
     if (J.lines.length) { const err = el('p', { class: 'err', role: 'alert' }), okm = el('p', { class: 'okmsg', role: 'status', text: flash.review || '' }); const c = J.lines.filter(l => (J.reviews[l.slot] || {}).v === 'agree').length;
       if (c === J.lines.length && !flash.review) okm.textContent = L.allAgreed;
@@ -245,17 +248,17 @@ section.card{margin-top:16px}
         try { await api('review', { reviews: pend }); try { J = await api('?poll=1'); } catch (e) { for (const k in pend) J.reviews[k] = pend[k]; } flash = { review: L.reviewSent }; afterAct = true; render(); } catch (x) { err.textContent = L.couldNot + x.message; } } })); }
     app.appendChild(rev);
     // 3 · change requests
-    const cta = el('textarea', { placeholder: L.changePh, 'aria-label': L.s3 }); const cerr = el('p', { class: 'err', role: 'alert' }); cta.addEventListener('input', () => { cerr.textContent = ''; });
+    const cta = el('textarea', { placeholder: L.changePh, 'aria-label': L.s3 }); const cerr = el('p', { class: 'err', role: 'alert' }); cta.value = draft.chg || ''; cta.addEventListener('input', () => { cerr.textContent = ''; draft.chg = cta.value; });
     const list = el('ul', { class: 'chg' }, J.changes.slice().reverse().map(c => el('li', { class: c.status }, el('span', { text: c.text }), el('small', { text: L.st[c.status] + (c.status !== 'declined' ? ' · ' + L.extra.replace('{h}', c.hrs) : '') + (c.note ? ' · “' + c.note + '”' : '') }))));
     app.appendChild(el('section', { class: 'card', 'data-k': 's3' }, el('h2', { text: L.s3 }), el('p', { class: 'dim', text: L.s3help }), cta, cerr, el('button', { class: 'btn', type: 'button', text: L.sendChange, onclick: async () => { cerr.textContent = ''; const text = cta.value.trim(); if (text.length < 4) { cerr.textContent = ({ hi: 'कृपया बताइए आपको क्या नया या अलग चाहिए।', mr: 'कृपया काय नवीन किंवा वेगळं हवं ते लिहा.' }[lc]) || 'Please describe what you would like added or changed.'; cta.focus(); return; }
-      try { const j = await api('change', { text }); try { J = await api('?poll=1'); } catch (e) { J.changes.push(j.change); } afterAct = true; render(); } catch (x) { cerr.textContent = L.couldNot + x.message; } } }), list));
+      try { const j = await api('change', { text }); draft.chg = ''; try { J = await api('?poll=1'); } catch (e) { J.changes.push(j.change); } afterAct = true; render(); } catch (x) { cerr.textContent = L.couldNot + x.message; } } }), list));
     // points the brief has not settled yet: shown before signing, so a signature is never mistaken for agreeing to them
-    function openT() { return ({ hi: ['{n} बातें अभी तय नहीं हुई हैं — ये आपके हस्ताक्षर में शामिल नहीं हैं:', 'आप ऊपर की लाइनों पर अभी हस्ताक्षर कर सकते हैं, या पहले इन्हें freelancer के साथ तय कर लें। बाद में बदलाव होने पर दोबारा हस्ताक्षर माँगा जाएगा।'], mr: ['{n} गोष्टी अजून ठरलेल्या नाहीत — त्या तुमच्या सहीत समाविष्ट नाहीत:', 'तुम्ही वरच्या ओळींवर आत्ता सही करू शकता, किंवा आधी freelancer सोबत त्या ठरवा. नंतर बदल झाल्यास पुन्हा सही मागितली जाईल.'] }[lc]) || ['{n} points are not decided yet — they are not part of what you sign:', 'You can sign the lines above now, or settle these with your freelancer first. If anything changes later, you will be asked to sign again.']; }
+    function openT() { return ({ hi: ['{n} बातें अभी तय नहीं हुई हैं — ये आपके हस्ताक्षर में शामिल नहीं हैं:', 'आप ऊपर की लाइनों पर अभी हस्ताक्षर कर सकते हैं, या पहले इन्हें freelancer के साथ तय कर लें। बाद में बदलाव होने पर दोबारा हस्ताक्षर माँगा जाएगा।'], mr: ['{n} गोष्टी अजून ठरलेल्या नाहीत — त्या तुमच्या सहीत समाविष्ट नाहीत:', 'तुम्ही वरच्या ओळींवर आत्ता सही करू शकता, किंवा आधी freelancer सोबत त्या ठरवा. नंतर बदल झाल्यास पुन्हा सही मागितली जाईल.'] }[lc]) || ['{n} points are not decided yet — they are not part of what you sign:'.replace('{n} points are', '{n} {pts}'), 'You can sign the lines above now, or settle these with your freelancer first. If anything changes later, you will be asked to sign again.']; }
     // 4 · sign
     const sig = el('section', { class: 'card', 'data-k': 's4' }, el('h2', { text: L.s4 }), el('p', { class: 'dim', text: L.s4help }));
     if (J.signed && !J.signed.stale) sig.appendChild(el('div', { class: 'signed' }, el('b', { text: '✓ ' + L.signedAs.replace('{n}', J.signed.name).replace('{d}', new Date(J.signed.at).toLocaleString()) }), el('code', { text: L.fp + ': ' + J.signed.fp.slice(0, 32) + '…' })));
     else if (J.ready) { const nm = el('input', { class: 'inp', 'aria-label': L.fullName, placeholder: L.fullName }), ck = el('input', { type: 'checkbox', id: 'agreeCk' }), serr = el('p', { class: 'err', role: 'alert' });
-      if ((J.open || []).length) { const o = openT(); sig.appendChild(el('div', { class: 'note warn openpts' }, el('b', { text: o[0].replace('{n}', J.open.length) }), el('ul', null, J.open.map(x => el('li', { text: x }))), el('p', { text: o[1] }))); }
+      if ((J.open || []).length) { const o = openT(); sig.appendChild(el('div', { class: 'note warn openpts' }, el('b', { text: o[0].replace('{n}', J.open.length).replace('{pts}', J.open.length === 1 ? 'point is' : 'points are') }), el('ul', null, J.open.map(x => el('li', { text: x }))), el('p', { text: o[1] }))); }
       if (J.signed && J.signed.stale) sig.appendChild(el('p', { class: 'note warn', text: L.stale }));
       sig.append(nm, el('label', { for: 'agreeCk', class: 'ckl' }, ck, ' ' + L.agreeBox), serr, el('button', { class: 'btn pri', type: 'button', text: L.signBtn, onclick: async () => { serr.textContent = ''; try { const j = await api('sign', { name: nm.value, agree: ck.checked }); J.signed = j.signed; J.stage = j.stage || J.stage; step = 's4'; afterAct = true; render(); } catch (x) { serr.textContent = L.couldNot + x.message; } } })); }
     else sig.appendChild(el('p', { class: 'note', text: (J.signed && J.signed.stale ? L.stale + ' ' : '') + L.notReady }));
