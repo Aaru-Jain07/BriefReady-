@@ -456,3 +456,7 @@ body>.jl{position:fixed;left:14px;bottom:14px;z-index:80;width:min(340px,calc(10
 .jl-ex{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline;margin:4px 0 0;font-size:12px}
 .jl-ex .linkish{all:unset;cursor:pointer;color:#ffe45c;font-size:12px;text-decoration:underline;text-underline-offset:2px}
 .jl-proj li.on .jl-pn{color:#ffe45c}
+.qs .qdef{display:block;margin-top:3px;color:#d9c98a;font-size:12.5px}
+.qs .qdef::before{content:'↳ '}
+.qdefsw{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;cursor:pointer;font-size:13.5px}
+.qdefsw input{margin-top:3px;accent-color:#ffe45c;width:16px;height:16px;flex:none}

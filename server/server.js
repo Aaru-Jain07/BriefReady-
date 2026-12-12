@@ -218,7 +218,10 @@ async function oaCompat(url, key, model, sys, user, json) { const r = await fetc
 const pstat = {}; PROV.forEach((p, i) => { pstat[p.id] = { ok: i === 0 ? 6 : 1, fail: 1, until: 0 }; });   // the first provider starts with a head start; real successes and failures take over from there
 function beta(a, b) { const g = k => { let s = 0; for (let i = 0; i < k; i++) s -= Math.log(Math.random()); return s; }; const x = g(Math.min(a, 50)), y = g(Math.min(b, 50)); return x / (x + y); }
 const activeProviders = () => PROV.filter(p => env(p.key));
+// privacy: phone numbers and email addresses in a client's message are masked before any text leaves for an AI provider
+function maskPII(t) { return String(t || '').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]').replace(/(?:\+?\d{1,3}[\s-]?)?(?:\(?\d{2,5}\)?[\s-]?)?\d{3,5}[\s-]?\d{4,5}\b/g, m => (m.replace(/\D/g, '').length >= 10 ? '[phone]' : m)); }
 async function llm(sys, user, json) {
+  user = maskPII(user);
   const order = activeProviders().filter(p => pstat[p.id].until < Date.now()).map(p => [p, beta(pstat[p.id].ok, pstat[p.id].fail)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   if (!order.length) throw new Error(activeProviders().length ? 'all providers cooling down' : 'no LLM keys');
   let last; for (const p of order) {

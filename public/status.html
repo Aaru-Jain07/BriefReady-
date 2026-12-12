@@ -6,7 +6,7 @@
 <title>BriefReady · System status</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 57 17v30L32 61 7 47V17z' fill='%2305030c' stroke='%239b4dff' stroke-width='4'/%3E%3Cpath d='M36 12 22 36h10l-4 16 16-26H34z' fill='%2322e5ff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=57">
+<link rel="stylesheet" href="assets/css/common.css?v=58">
 <style>
 body{background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 55%)}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px max(4vw,14px);border-bottom:1px solid var(--line)}
@@ -47,7 +47,7 @@ a{color:var(--c2)}
 <h2>Services</h2><ul class="rows" id="stRows"><li><span>Loading…</span></li></ul>
 <h2>Engine, tested live in your browser</h2><p>These numbers are computed right now on this device from the hand-labelled test set — not copied from a slide.</p><div class="grid" id="stBench"></div>
 </main>
-<script src="assets/js/engine.js?v=57"></script>
+<script src="assets/js/engine.js?v=58"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id), row = (name, st, note) => '<li><span><i class="dot ' + st + '"></i>' + name + '</span><em>' + note + '</em></li>';
@@ -58,12 +58,12 @@ a{color:var(--c2)}
   const rows = [['Web app and API', up ? 'ok' : 'bad', up ? 'Up · ' + ms + ' ms' : 'Unreachable'], ['Accounts and briefs storage', /NOT|temporary/.test(store) ? 'warn' : up ? 'ok' : 'bad', store || '—'],
     ['Rules engine (in your browser)', 'ok', 'Always on, works offline'], ['AI second opinion and CLARA', ...(c && c.llm ? ['ok', 'On · ' + c.llm] : ['', 'Off — rules engine only'])], ['Email (codes, receipts, invites)', ...on(c && c.email)], ['Payments (Razorpay)', ...on(c && c.payments)], ['Voice notes → text (Groq Whisper)', ...(c && c.llm && /groq/.test(c.llm) ? ['ok', 'On'] : ['', 'Off — voice notes are kept as audio'])], ['SMS', ...on(c && c.sms)], ['Push alerts', ...(c && c.push ? ['ok', 'On'] : ['', 'Off'])]];
   $('stRows').innerHTML = rows.map(r => row(r[0], r[1], r[2])).join('');
-  $('stTiles').innerHTML = [[up ? 'Up' : 'Down', 'API'], [ms + ' ms', 'response'], [(c && c.llm) ? 'On' : 'Off', 'AI'], ['v57', 'release']].map(x => '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('');
+  $('stTiles').innerHTML = [[up ? 'Up' : 'Down', 'API'], [ms + ' ms', 'response'], [(c && c.llm) ? 'On' : 'Off', 'AI'], ['v58', 'release']].map(x => '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('');
   const b = SpecEngine.benchmark();
   $('stBench').innerHTML = [[b.n, 'test messages'], [Object.keys(b.langs).length, 'languages'], [b.missingRecall + '%', 'missing details caught'], [b.statedFound + '%', 'stated details found'], [b.conflictRecall + '%', 'contradictions caught'], [b.conflictFalseAlarms, 'false alarms'], [b.unseen.missingRecall + '%', 'missing, unseen batch'], [b.ms + ' ms', 'to run all']].map(x => '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('');
 })();
 </script>
 <footer>BriefReady is built by Team Table For Two (Aaradhya Jain and Aaditya Kore). Questions about this page: <a href="mailto:aarusjain07@gmail.com">aarusjain07@gmail.com</a>.</footer>
-<script src="assets/js/icons.js?v=57"></script>
+<script src="assets/js/icons.js?v=58"></script>
 </body>
 </html>
