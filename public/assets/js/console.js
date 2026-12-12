@@ -43,7 +43,7 @@
   function threadMsg(text, who, src) { const m = el('div', { class: 'msg ' + who }, text); if (src) m.appendChild(el('span', { class: 'src', text: src })); tlog.appendChild(m); tlog.scrollTop = tlog.scrollHeight; SFX.tone(who === 'me' ? 1 : 4, .15); }
   const volt = window.CLARA.mount({ getResult: () => res, onLog: threadMsg, onSample: () => loadSample('vague'), onTour: () => tour(true), speak: false });
   $('voltOpen').addEventListener('click', () => volt.toggle(true));
-  const cIn = $('cIn'); const askThread = () => { const v = cIn.value.trim(); if (!v) return; cIn.value = ''; volt.ask(v); };
+  const cIn = $('cIn'); const askThread = () => { const v = cIn.value.trim(); if (!v) return; cIn.value = ''; if (sess) store.set('clara_used_' + sess.email, true); volt.ask(v); };
   $('cSend').addEventListener('click', askThread); cIn.addEventListener('keydown', e => { if (e.key === 'Enter') askThread(); });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   function dictate(btn, onText) { if (!SR) { toast('Voice input is not supported in this browser — please type.', 'warn'); return; } const r = new SR(); r.lang = I.voice(); r.interimResults = false; btn.classList.add('rec'); r.onresult = e => onText(e.results[0][0].transcript); r.onend = r.onerror = () => btn.classList.remove('rec'); try { r.start(); } catch (e) { btn.classList.remove('rec'); } }
@@ -280,7 +280,7 @@
   let moreOpen = store.get('moreTools', false);
   function renderTabs() { const n = $('tabs'); n.textContent = ''; const showAll = moreOpen || (tab > 2 && tab !== 9);
     [0, 1, 2, 9, 3, 4, 5, 6, 7, 8].forEach(i => { const [k, d] = TABS[i]; if (i > 2 && i !== 9 && !showAll) return; if (i === 9) { n.appendChild(el('button', { role: 'tab', type: 'button', class: 'ctab', 'aria-selected': String(tab === 9), onclick: () => go(9) }, el('i', { text: '◎' }), 'Client', clientBadge ? el('b', { class: 'tbadge', 'aria-label': clientBadge + ' new', text: String(clientBadge) }) : null)); } else n.appendChild(el('button', { role: 'tab', type: 'button', class: i > 2 ? 'xtra' : '', 'aria-selected': String(i === tab), onclick: () => go(i) }, el('i', { text: i + 1 }), k ? t(k) : d)); if (i === 9) n.appendChild(el('button', { type: 'button', class: 'moretabs', 'aria-expanded': String(showAll), onclick: () => { moreOpen = !showAll; store.set('moreTools', moreOpen); if (!moreOpen && tab > 2 && tab !== 9) tab = 0; render(); } }, showAll ? 'Fewer tools ▴' : 'More tools ▾ (' + (TABS.length - 4) + ')')); }); }
-  function go(i) { tab = i; setTimeout(() => jlDraw && jlDraw(), 350); store.set('tab', i); try { sessionStorage.setItem('br_tab', i); } catch (e) {} selIdx = -1; render(); SFX.tone(i, .12); }
+  function go(i) { tab = i; setTimeout(() => jlDraw && jlDraw(), 350); store.set('tab', i); try { sessionStorage.setItem('br_tab_' + sess.email, i); } catch (e) {} selIdx = -1; render(); SFX.tone(i, .12); }
   const WHAT = { 9: 'Everything your client does on their link, in one place: answers, line-by-line review, change requests, files and voice notes, their signature, payments and messages.', 3: 'Checks if the deadline is realistic (working days, weekends, public holidays) and lets you choose how many hours to quote.', 4: 'Turns the brief into a priced proposal with GST, payment milestones and a scan-to-pay UPI code.', 5: 'Shows where your client is and the best times for a call when you are both working.', 6: 'After the client signs, paste any new request here. It tells you if it is extra work and keeps a tamper-proof log of hours.', 7: 'Approve the agreed brief. The approval gets a fingerprint, so anyone can later check that nothing changed.', 8: 'Proof the engine works: ' + E.CORPUS.length + ' test requests in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati run live. Try typing a detail the client never said and watch it get blocked.' };
   function render() { clearTimeout(render.jl); render.jl = setTimeout(() => jlDraw && jlDraw(), 450); renderTabs(); const p = $('pane'); p.textContent = ''; p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; if (!cur) return p.appendChild(el('div', { class: 'card startcard' }, el('h2', { text: 'No brief open' }), el('p', { class: 'dim', text: 'Create a brief to begin.' }), el('button', { class: 'btn pri', type: 'button', text: '+ New brief', onclick: () => $('newBrief').click() })));
     if (WHAT[tab]) p.appendChild(el('p', { class: 'whatis', text: WHAT[tab] })); [paneAnalyze, paneBrief, paneQuestions, paneTimeline, paneProposal, paneMap, paneLedger, paneSign, paneLab, paneClient][tab](p); I.apply(p); renderSide(); }
@@ -943,7 +943,7 @@
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
   }
   $('briefSearch').addEventListener('input', renderList);
-  function open(b) { setTimeout(() => jlDraw && jlDraw(), 0); if (dirty.size) flush(); try { sessionStorage.setItem('br_cur', b.id); } catch (e) {} if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
+  function open(b) { setTimeout(() => jlDraw && jlDraw(), 0); if (dirty.size) flush(); try { sessionStorage.setItem('br_cur_' + sess.email, b.id); } catch (e) {} if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
   $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
 
   // ---------------- pipeline board: every brief by stage ----------------
@@ -1034,41 +1034,43 @@
 
   // ---------------- Guided tour for judges: the core workflow, one real action per step ----------------
   // A spotlight on the next thing to do; each step moves on by itself when you do it (or press "Do it for me").
-  // ---------------- feature checklist: one per project, with its own progress; the same for the demo login and every account ----------------
+  // ---------------- feature checklist: every feature, first to last; each step ticks itself when you do it ----------------
   let jlDraw = null;
   function judgeList() {
     if (!sess || document.querySelector('.jl')) return;
     const vis = e => e && e.offsetParent ? e : null;
+    const onScreen = e => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); return r.top < innerHeight - 60 && r.bottom > 60; };
     const inPane = (sel, re) => vis([...document.querySelectorAll(sel)].find(e => !re || re.test(e.textContent)));
     const card = re => () => vis([...document.querySelectorAll('#pane .kicker')].find(e => re.test(e.textContent.trim()))?.closest('.card'));
-    // each project lists what it shows best; your own briefs get the main journey
-    const P = [
-      { re: null, name: 'Your own request', S: [
-        { k: 'own1', tag: 'Step 1', t: 'Paste the client’s message', d: 'Any language, any mess: email, WhatsApp, a voice note. Or press a sample chip to try one.', tab: 0, at: () => inPane('#pane .samples, #reqIn'), tip: 'Then press “Analyze request”.' },
-        { k: 'own2', tag: 'Step 2', t: 'Read the result in seconds', d: 'Green = the client said it, amber = vague, red = never said. Clarity, scope, timeline and money risk are scored.', tab: 0, at: () => inPane('#pane .card.nextbar') || inPane('#pane .samples, #reqIn'), tip: 'Analyze a request first if this is empty.' },
-        { k: 'own3', tag: 'Step 3', t: 'Edit the brief line by line', d: 'Every line quotes the client’s exact words; click a line to see why it got its label, then fix or confirm it.', tab: 1, at: () => vis(document.querySelector('#pane .card')) },
-        { k: 'own4', tag: 'Step 4', t: 'Questions for the client, most important first', d: 'Ready to send in the client’s language and your tone (friendly, formal or a short WhatsApp).', tab: 2, at: () => vis(document.querySelector('#pane .card')) },
-        { k: 'own5', tag: 'Step 5', t: 'Send the client their own link', d: 'The client answers, reviews every line, signs and pays on one link; the brief updates itself.', tab: 9, at: () => inPane('#pane button', /Create client workspace link/) || vis(document.querySelector('#pane .card')) }] },
-      { re: /Chai Kona/, name: 'Chai Kona café', S: [
-        { k: 'chk', tag: 'Hand-over', t: 'Deliverables checklist, all ticked', d: 'What must be handed over, ticked one by one; a “?” marks anything the client never decided.', tab: 1, at: () => inPane('#pane .chk') },
-        { k: 'board', tag: 'Hand-over', t: 'Pipeline board: delivered and paid', d: 'Every project by stage. Chai Kona is in Delivered: signed, every deliverable ticked, all payments received.', board: true, at: () => vis(document.querySelector('.boardm .bcols')) }] },
-      { re: /Thread/, name: 'Thread & Wick', S: [
-        { k: 'sign', tag: 'Hand-over', t: 'Signed brief + certificate', d: 'The client signed every line. Download the sign-off certificate with the brief fingerprint (SHA-256).', tab: 7, at: () => inPane('#pane button', /Sign-off certificate/) },
-        { k: 'ledger', tag: 'Scope', t: 'Change log after sign-off', d: 'Every later change is logged with who asked, the cost and the time it adds, so scope creep is visible.', tab: 6, at: () => vis(document.querySelector('#pane .card')) }] },
-      { re: /Sharma/, name: 'Sharma Sweets', S: [
-        { k: 'i1', tag: 'Improvement 1', t: 'A contradiction is caught', d: 'The client gives two budgets. Both quotes are shown side by side and the budget goes back to Unclear.', tab: 0, at: () => inPane('#pane .card.conflicts') },
-        { k: 'i2', tag: 'Improvement 2', t: 'The client’s own workspace', d: 'Open the link as the client: answer by text or voice, review each line, sign, pay by UPI or Razorpay (test mode).', tab: 9, at: () => inPane('#pane a[target=_blank]', /Open as the client/), tip: 'Opens in a new tab. Try paying with test card 4111 1111 1111 1111.' },
-        { k: 'i3', tag: 'Improvement 3', t: 'A Hindi request, understood', d: 'Written in Hindi; every quote stays in Hindi. 9 Indian languages are supported.', tab: 0, at: () => inPane('#pane .card.langnote') },
-        { k: 'ai', tag: 'Round 3 extra', t: 'AI second opinion, fact-checked', d: 'The AI may only point at the client’s own words; a note with an invented quote or number is blocked.', tab: 0, at: card(/AI second opinion/), tip: 'Press “Get a second opinion”.' }] },
-      { re: /Sweet Crumbs/, name: 'Sweet Crumbs Bakery', S: [
-        { k: 'ver', tag: 'Round 3 extra', t: 'Client replies over rounds: v1 → v2 → v3', d: 'Each reply is a version. The clarity score climbs 22 → 35 → 52; click a step to see what changed.', tab: 2, at: () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /^History/.test(e.textContent.trim()))?.parentElement) },
-        { k: 'flags', tag: 'Protects you', t: 'Red flags in the request', d: '“Unlimited revisions” and similar terms that cost a freelancer money are flagged with a safer wording.', tab: 0, at: card(/^Red flags/) }] },
-      { re: /Mehta/, name: 'Dr. Mehta Clinic', S: [
-        { k: 'hidden', tag: 'Main journey', t: 'What the request never mentions', d: 'A booking app usually needs things the client did not say. They are suggestions to ask about, never marked Confirmed.', tab: 0, at: card(/^Usually needed/) },
-        { k: 'time', tag: 'Planning', t: 'Timeline and effort estimate', d: 'Hours per part, a realistic delivery date with holidays, and what is at risk.', tab: 3, at: () => vis(document.querySelector('#pane .card')) }] } ];
-    P.forEach(x => x.S.forEach(y => { y.proj = x; }));
-    const projOf = b => b && b.demo ? P.find(x => x.re && x.re.test(b.title)) || P[0] : P[0];
-    const briefFor = x => x.re ? briefs.find(b => b.demo && x.re.test(b.title)) : null;
+    const first = () => vis(document.querySelector('#pane .card'));
+    const own = () => !!(cur && !cur.demo && res && String(cur.original || '').trim());
+    // re = the demo that shows it best (null = the brief you have open, or Sweet Crumbs if it is empty)
+    const SEC = [
+      { name: 'The three improvements from Round 2', S: [
+        { k: 'i1', tag: 'Improvement 1', t: 'A contradiction is caught', d: 'Sharma Sweets gives two budgets. Both quotes are shown side by side and the budget goes back to Unclear — nothing is picked silently.', re: /Sharma/, tab: 0, at: () => inPane('#pane .card.conflicts') },
+        { k: 'i2', tag: 'Improvement 2', t: 'The client’s own workspace', d: 'One link for the client: answer by text or voice, review every line, sign, pay. Open it as the client.', re: /Sharma/, tab: 9, at: () => inPane('#pane a[target=_blank]', /Open as the client/), done: () => !!document.querySelector('.jl-opened') || own() && !!cur.portal, tip: 'Opens in a new tab. Try paying with test card 4111 1111 1111 1111.' },
+        { k: 'i3', tag: 'Improvement 3', t: 'A Hindi request, understood', d: 'Written in Hindi; every quote stays in Hindi. 9 Indian languages are supported.', re: /Sharma/, tab: 0, at: () => inPane('#pane .card.langnote') }] },
+      { name: 'Every feature, first to last', S: [
+        { k: 'f1', tag: '1 · Request', t: 'Paste a client request and analyse it', d: 'Any language, any mess. Or press a sample chip in an empty brief.', own: true, tab: 0, at: () => inPane('#pane .samples, #reqIn'), done: own, tip: 'Paste or pick a sample, then press “Analyze request”.' },
+        { k: 'f2', tag: '2 · Result', t: 'Confirmed, unclear, missing — with scores', d: 'Green = the client said it, amber = vague, red = never said. Clarity, scope, timeline and money risk.', tab: 0, at: () => inPane('#pane .gauges') },
+        { k: 'f3', tag: '3 · Protects you', t: 'Red flags in the request', d: '“Unlimited revisions” and similar terms that cost a freelancer money, each with a safer wording.', re: /Sweet Crumbs/, tab: 0, at: card(/^Red flags/) },
+        { k: 'f4', tag: '4 · Gaps', t: 'What the request never mentions', d: 'Things this kind of project usually needs. Suggestions to ask about — never marked Confirmed.', re: /Mehta/, tab: 0, at: card(/^Usually needed/) },
+        { k: 'f5', tag: '5 · Brief', t: 'Edit the brief line by line', d: 'Every line quotes the client’s words; click one to see why it got its label, then fix or confirm it.', tab: 1, at: first },
+        { k: 'f6', tag: '6 · Questions', t: 'Questions for the client, most important first', d: 'In the client’s language and your tone: friendly, formal or a short WhatsApp.', tab: 2, at: first },
+        { k: 'f7', tag: '7 · Replies', t: 'Client replies over rounds: v1 → v2 → v3', d: 'Each reply is a version; the clarity score climbs. Click a step to see what changed.', re: /Sweet Crumbs/, tab: 2, at: () => vis([...document.querySelectorAll('#pane .kicker')].find(e => /^History/.test(e.textContent.trim()))?.parentElement) },
+        { k: 'f8', tag: '8 · AI', t: 'AI second opinion, fact-checked', d: 'The AI may only point at the client’s own words; a note with an invented quote or number is blocked.', re: /Sharma/, tab: 0, at: card(/AI second opinion/), tip: 'Press “Get a second opinion”.' },
+        { k: 'f9', tag: '9 · Planning', t: 'Timeline and effort estimate', d: 'Hours per part, a realistic delivery date with holidays, and what is at risk.', re: /Mehta/, tab: 3, at: first },
+        { k: 'f10', tag: '10 · Money', t: 'Proposal, price and invoice', d: 'Rate, GST, payment plan and UPI; the client sees the price only when you choose to share it.', re: /Thread/, tab: 4, at: () => inPane('#pane .sharebox') || first() },
+        { k: 'f11', tag: '11 · Places', t: 'Client map, time zones and holidays', d: 'Where your clients are, their local time and the holidays that move a deadline.', tab: 5, at: first },
+        { k: 'f12', tag: '12 · Scope', t: 'Change log after sign-off', d: 'Every later change logged with who asked, the cost and the time it adds.', re: /Thread/, tab: 6, at: first },
+        { k: 'f13', tag: '13 · Sign-off', t: 'Signed brief + certificate', d: 'The client signed every line. Download the certificate with the brief fingerprint (SHA-256).', re: /Thread/, tab: 7, at: () => inPane('#pane button', /Sign-off certificate/) },
+        { k: 'f14', tag: '14 · Hand-over', t: 'Deliverables checklist, all ticked', d: 'What must be handed over, ticked one by one; a “?” marks anything never decided.', re: /Chai Kona/, tab: 1, at: () => inPane('#pane .chk') },
+        { k: 'f15', tag: '15 · Pipeline', t: 'Board: every project by stage', d: 'From Questions to ask to Delivered. Chai Kona is delivered and paid.', board: true, at: () => vis(document.querySelector('.boardm .bcols')) },
+        { k: 'f16', tag: '16 · Proof', t: 'Test lab: the accuracy benchmark', d: '148 real-style messages with known answers; the engine’s scores are measured, not claimed.', tab: 8, at: first },
+        { k: 'f17', tag: '17 · Assistant', t: 'Ask CLARA anything', d: 'Type or speak a question (“what is still open?”) in the box at the top of the right-hand column.', act: () => { const c = $('cIn'); if (c) { c.focus(); return c.closest('.composer') || c; } }, done: () => !!store.get('clara_used_' + sess.email, false) },
+        { k: 'f18', tag: '18 · Marketplace', t: 'Find work or a freelancer', d: 'Clients post projects (checked before they go live), freelancers apply; an accepted job lands here as a brief.', act: () => { window.open('market.html', '_blank', 'noopener'); return null; }, done: () => !!store.get('seen_market', false) }] } ];
+    const ALL = SEC.flatMap(x => x.S);
+    const briefFor = re => re ? briefs.find(b => b.demo && re.test(b.title)) : null;
     const KEY = 'judge_list_' + sess.email;
     let st = store.get(KEY, null) || { done: {}, open: innerWidth > 760 }; if (innerWidth > 760) st.open = st.open !== false;
     const save = () => store.set(KEY, st);
@@ -1088,45 +1090,51 @@
     const spot = t => { if (!t) return; t.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); t.classList.remove('jl-spot'); void t.offsetWidth; t.classList.add('jl-spot'); setTimeout(() => t.classList.remove('jl-spot'), 2600); };
     const show = x => {
       document.querySelector('.boardm')?.remove(); if (innerWidth <= 760) st.open = false;
-      const b = briefFor(x.proj); if (x.proj.re && b && (!cur || cur.id !== b.id)) open(b);
-      if (!x.proj.re && cur && cur.demo) { let nb = briefs.find(z => !z.demo && !String(z.original || '').trim()); if (!nb) { nb = newBrief(''); briefs.unshift(nb); renderList(); } open(nb); }
+      if (x.act) { const t = x.act(); if (t) spot(t); st.done[x.k] = true; save(); draw(); return; }
+      if (x.re) { const b = briefFor(x.re); if (b && cur !== b) open(b); }
+      else if (x.own) { if (!(cur && !cur.demo)) { let nb = briefs.find(z => !z.demo && !String(z.original || '').trim()); if (!nb) { nb = newBrief(''); briefs.unshift(nb); renderList(); } open(nb); } }
+      else if (!res) { const b = briefFor(/Sweet Crumbs/); if (b) open(b); }
       if (x.board) { board(); setTimeout(() => { const hd = document.querySelector('.boardm .bwrap .row'); if (hd && !hd.querySelector('.jl-cont')) hd.lastElementChild.before(el('button', { class: 'btn pri sm jl-cont', type: 'button', text: 'Back to the checklist →', onclick: () => { document.querySelector('.boardm')?.remove(); draw(); } })); }, 200); }
       else if (x.tab != null && tab !== x.tab) go(x.tab);
       let tries = 0;
       const keep = (t, n) => setTimeout(() => { if (t.isConnected && t.offsetParent) { if (n) keep(t, n - 1); return; } const t2 = x.at(); if (t2) { spot(t2); if (n) keep(t2, n - 1); } }, 450);   // the pane may redraw once the analysis lands
-      const look = () => { let t = x.at(); if (!t && tries >= 8) t = vis(document.querySelector('#pane .card')) || vis(document.querySelector('#pane p'));   // an empty brief: show the tab's first card
-        if (t) { spot(t); keep(t, 3); } if (t || ++tries >= 24) { st.done[x.k] = true; save(); draw(); if (x.tip) toast(x.tip, 'ok'); } else setTimeout(look, 150); };
+      const look = () => { let t = x.at(); if (!t && tries >= 8) t = first() || vis(document.querySelector('#pane p'));
+        if (t) { spot(t); keep(t, 3); } if (t || ++tries >= 24) { if (!x.own) { st.done[x.k] = true; save(); } draw(); if (x.tip) toast(x.tip, 'ok'); } else setTimeout(look, 150); };
       setTimeout(look, 120); };
+    // a step ticks itself when you do it yourself: its result is on screen, or its own condition is met
+    function autoTick() { let ch = false;
+      ALL.forEach(x => { if (st.done[x.k]) return; let ok = false;
+        if (x.done && x.done()) ok = true;
+        else if (x.board) ok = !!document.querySelector('.boardm .bcols');
+        else if (!x.act && !x.own && x.tab === tab && (res || x.re)) { const t = x.at(); ok = !!t && onScreen(t); }   // generic tabs count once a brief is analysed; a demo's own card counts wherever it appears
+        if (ok) { st.done[x.k] = true; ch = true; } });
+      if (ch) save(); return ch; }
     const row = (x, nx) => el('li', { class: st.done[x.k] ? 'on' : x === nx ? 'jl-now' : '' },
       el('input', { type: 'checkbox', checked: !!st.done[x.k], 'aria-label': 'Mark “' + x.t + '” as seen', onchange: e => { st.done[x.k] = e.target.checked; save(); draw(); } }),
       el('div', null, el('span', { class: 'mono jl-tag', text: x.tag }), el('b', { text: x.t }), el('p', { text: x.d }), x.tip ? el('p', { class: 'mono jl-tip', text: x.tip }) : null),
       el('button', { class: 'btn sm' + (st.done[x.k] ? ' ghost' : ' pri'), type: 'button', text: st.done[x.k] ? 'Again' : 'Show me', onclick: () => show(x) }));
-    // a step you have actually done (or are looking at) ticks itself
-    function autoTick(here) { let ch = false; const mark = k => { if (!st.done[k]) { st.done[k] = true; ch = true; } };
-      if (!here.re && cur) { if (String(cur.original || '').trim()) mark('own1'); if (res) mark('own2'); if (res && tab === 1) mark('own3'); if (res && tab === 2) mark('own4'); if (cur.portal) mark('own5'); }
-      else here.S.forEach(x => { if (x.board || x.tab !== tab) return; const t = x.at(); if (!t) return; const r = t.getBoundingClientRect(); if (r.top < innerHeight - 80 && r.bottom > 80) mark(x.k); });   // on screen, not just somewhere on the page
-      if (ch) save(); }
     function draw() {
-      autoTick(projOf(cur));
-      const here = projOf(cur), n = here.S.filter(x => st.done[x.k]).length, nx = here.S.find(x => !st.done[x.k]);
+      autoTick();
+      const n = ALL.filter(x => st.done[x.k]).length, nx = ALL.find(x => !st.done[x.k]);
       box.hidden = !!st.hidden; pill.hidden = !st.hidden; if (!pill.isConnected) document.body.appendChild(pill);
       head.textContent = ''; head.setAttribute('aria-expanded', String(st.open)); box.classList.toggle('shut', !st.open);
-      head.append(el('span', { class: 'kicker', text: 'Feature checklist · ' + here.name }), el('b', { text: n === here.S.length ? 'All ' + n + ' seen ✓' : n + ' / ' + here.S.length + ' seen' }), el('i', { class: 'jl-bar', style: '--p:' + (n / here.S.length) }), el('span', { class: 'jl-chev', 'aria-hidden': 'true', text: st.open ? '▾' : '▴' }));
-      // when this project is done, point to a demo that still has something to show
-      const other = !nx && P.find(x => x !== here && x.re && briefFor(x) && x.S.some(y => !st.done[y.k]));
-      next.hidden = !nx && !other;
-      if (nx) { next.textContent = 'Next: ' + nx.t + ' →'; next.onclick = () => show(nx); }
-      else if (other) { next.textContent = 'Done here ✓ · open ' + other.name + ' →'; next.onclick = () => open(briefFor(other)); }
-      body.textContent = ''; body.append(el('ol', { class: 'jl-list' }, here.S.map(x => row(x, nx))));
+      head.append(el('span', { class: 'kicker', text: 'Feature checklist · every feature' }), el('b', { text: n === ALL.length ? 'All ' + n + ' seen ✓' : n + ' / ' + ALL.length + ' seen · about 10 min' }), el('i', { class: 'jl-bar', style: '--p:' + (n / ALL.length) }), el('span', { class: 'jl-chev', 'aria-hidden': 'true', text: st.open ? '▾' : '▴' }));
+      next.hidden = !nx; if (nx) { next.textContent = 'Next: ' + nx.t + ' →'; next.onclick = () => show(nx); }
+      body.textContent = '';
+      SEC.forEach(sec => { const d = sec.S.filter(x => st.done[x.k]).length; body.append(el('p', { class: 'mono jl-sec', text: sec.name + ' · ' + d + '/' + sec.S.length }), el('ol', { class: 'jl-list' }, sec.S.map(x => row(x, nx)))); });
       const now = body.querySelector('.jl-now'); if (now && body.scrollHeight > body.clientHeight) body.scrollTop = Math.max(0, now.offsetTop - body.offsetTop - 60);
     }
     head.addEventListener('click', () => { st.open = !st.open; save(); draw(); });
+    // the client link opened from the Client tab counts as seeing the client's workspace
+    document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target=_blank]'); if (a && /Open as the client/.test(a.textContent) && !st.done.i2) { st.done.i2 = true; save(); setTimeout(draw, 50); } }, true);
+    // checked quietly in the background as you work (scrolling, switching tabs, opening the board, asking CLARA)
+    setInterval(() => { if (!document.hidden && autoTick()) draw(); }, 1500);
+    addEventListener('scroll', () => { clearTimeout(draw.sc); draw.sc = setTimeout(() => { if (autoTick()) draw(); }, 400); }, { passive: true });
     // under the CLARA thread on a wide screen; a bar at the bottom of the screen on a phone (re-placed when the window is resized)
     const th = document.querySelector('.thread'); let col = null;
     const place = () => { const wide = innerWidth > 760 && th; if (wide) { if (!col) { col = el('div', { class: 'rcol' }); th.before(col); col.append(th); } if (box.parentElement !== col) col.append(box); } else if (box.parentElement !== document.body) document.body.appendChild(box); };
-    addEventListener('scroll', () => { clearTimeout(draw.sc); draw.sc = setTimeout(() => { const n0 = JSON.stringify(st.done); autoTick(projOf(cur)); if (JSON.stringify(st.done) !== n0) draw(); }, 500); }, { passive: true });
     place(); addEventListener('resize', () => { clearTimeout(place.t); place.t = setTimeout(place, 150); });
-    jlDraw = draw; window.__jlShow = k => { const x = P.flatMap(q => q.S).find(y => y.k === k); if (x) show(x); }; draw();
+    jlDraw = draw; window.__jlShow = k => { const x = ALL.find(y => y.k === k); if (x) show(x); }; draw();
   }
   function guide() {
     if (document.querySelector('.gd')) return;
@@ -1285,17 +1293,19 @@
     // always open a fresh, empty "Untitled brief" first (reuse an empty one if there is one); the demos sit right below it
     let blank = briefs.find(b => !b.original.trim() && !b.demo); if (!blank) { blank = newBrief(''); } briefs = [blank].concat(briefs.filter(b => b !== blank)); blank.updated = Date.now();
     // a fresh tab opens the empty brief; a reload in the same tab returns to the brief you were working on
-    let firstInTab = true; try { firstInTab = !sessionStorage.getItem('br_opened'); sessionStorage.setItem('br_opened', '1'); } catch (e) {}
+    let firstInTab = true; try { firstInTab = !sessionStorage.getItem('br_opened_' + sess.email); sessionStorage.setItem('br_opened_' + sess.email, '1'); } catch (e) {}   // per account: switching accounts in one tab starts fresh
     const lastWorked = briefs.find(b => b !== blank && b.original.trim() && b.updated && !b.demo) || null;
     // a request handed over from the landing (#req=...) lands in the empty brief and is analysed straight away
     let handed = ''; try { const m = location.hash.match(/^#req=(.+)$/); if (m) handed = decodeURIComponent(m[1]).slice(0, 4000); } catch (e) {}
     if (handed) { blank.original = handed; history.replaceState(null, '', 'console.html'); }
     // a refresh keeps you where you were: the same brief and the same tab
-    let kept = null; if (!firstInTab && !handed) try { const id = sessionStorage.getItem('br_cur'); kept = briefs.find(b => b.id === id) || null; const t = +sessionStorage.getItem('br_tab'); if (kept && t >= 0 && t <= 9) tab = t; } catch (e) {}
-    orderDemos(); renderList(); open(kept || (handed || firstInTab || !lastWorked ? blank : lastWorked)); tour(false);
+    let kept = null; if (!firstInTab && !handed) try { const id = sessionStorage.getItem('br_cur_' + sess.email); kept = briefs.find(b => b.id === id) || null; const t = +sessionStorage.getItem('br_tab_' + sess.email); if (kept && t >= 0 && t <= 9) tab = t; } catch (e) {}
+    orderDemos(); renderList(); open(kept || (handed || firstInTab || !lastWorked ? blank : lastWorked));
+    // the guided tour plays the first time each account opens the command centre in this browser (demo login or your own account)
+    const firstVisit = !store.get('guide_seen_' + sess.email, false); if (firstVisit && !handed && location.hash !== '#guide') { store.set('guide_seen_' + sess.email, true); setTimeout(guide, 700); }
     setTimeout(judgeList, 600);
     if (handed) setTimeout(() => analyze(), 120);
-    else if (location.hash === '#guide') { try { history.replaceState(null, '', 'console.html'); } catch (e) {} if (!kept) setTimeout(guide, 500); }   // the tour plays once; a refresh keeps your place instead of restarting it
+    else if (location.hash === '#guide') { try { history.replaceState(null, '', 'console.html'); } catch (e) {} store.set('guide_seen_' + sess.email, true); if (!kept) setTimeout(guide, 500); }   // the tour plays once; a refresh keeps your place instead of restarting it
     $('guideBtn') && $('guideBtn').addEventListener('click', guide);
     $('ugBtn') && $('ugBtn').addEventListener('click', () => userGuide());
     if (location.hash === '#userguide') setTimeout(() => userGuide(), 600);

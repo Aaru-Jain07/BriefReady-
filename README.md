@@ -130,7 +130,7 @@ Optional: `python dev_server.py` does the same and also downloads the landing-pa
 
 ## ⏱️ Judge's 5-minute tour
 
-**Fastest path:** open the live link → **▶ Judges: 1-click demo** → the **Feature checklist** under the CLARA thread (right-hand column; a bar at the bottom on phones). Every project has its own checklist with its own progress — your own (untitled) brief walks the main journey in 5 steps, and each demo shows what it demonstrates: Sharma Sweets the three improvements and the AI second opinion, Sweet Crumbs v1 → v3 and red flags, Dr. Mehta unmentioned needs and the timeline, Thread & Wick the certificate and change log, Chai Kona the deliverables and the board. **Next →** opens the right tab and highlights the spot. Accounts made by signing up get the same five demo projects and the same checklist; **↺ Reset demo projects** puts them back as they started.
+**Fastest path:** open the live link → **▶ Judges: 1-click demo** → the **Feature checklist** under the CLARA thread (right-hand column; a bar at the bottom on phones). It lists **every feature, first to last** — the three Round 2 improvements first, then 18 more from pasting a request to the board, the Test lab, CLARA and the marketplace. **Next →** opens the right project and tab and highlights the spot, and **each step ticks itself when you do it on your own** (analyse a request, open a tab, scroll a card into view, open the board, ask CLARA, visit the marketplace). Accounts made by signing up get the same five demo projects, the same checklist and the guided tour on their first visit; **↺ Reset demo projects** puts the demos back as they started.
 
 The longer walk-through below also covers the landing page:
 

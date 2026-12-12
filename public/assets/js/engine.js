@@ -514,6 +514,7 @@
     for (const a of g.accepted) if (!items.some(i => i.slot === a.slot && i.value.toLowerCase() === a.value.toLowerCase())) items.push(a);
     const out = finish(result.original, items, result.vague, result._ctx);
     out.firewall = (result.firewall || []).concat(g.rejected.map(r => ({ at: Date.now(), value: r.value, slot: r.slot, why: r.rejectedBecause })));
+    ['conflicts', 'updates', 'lang', 'notRequest'].forEach(k => { if (result[k] !== undefined && out[k] === undefined) out[k] = result[k]; });   // what the first reading found (language, contradictions) survives a merge
     return out;
   }
 
