@@ -943,7 +943,8 @@
     m.addEventListener('keydown', e => { if (e.key === 'Escape') m.remove(); }); document.body.appendChild(m); m.querySelector('.btn.ghost').focus();
   }
   $('briefSearch').addEventListener('input', renderList);
-  function open(b) { setTimeout(() => jlDraw && jlDraw(), 0); if (dirty.size) flush(); try { sessionStorage.setItem('br_cur_' + sess.email, b.id); } catch (e) {} if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
+  function open(b) { setTimeout(() => jlDraw && jlDraw(), 0); if (b.portal) setTimeout(() => { if (cur === b && res) persist(); }, 1500);   // brings the client link up to date with this brief
+     if (dirty.size) flush(); try { sessionStorage.setItem('br_cur_' + sess.email, b.id); } catch (e) {} if (b._owner) toast('Team brief by ' + b._ownerName + (teamRole === 'viewer' ? ' · view only — your changes are not saved' : ' · changes save to their copy'), teamRole === 'viewer' ? 'warn' : 'ok'); cur = b; res = null; render(); if (cur.original.trim()) analyze({ noAI: true }); renderList(); clientBadge = 0; clientCount.raw = 0; if (cur.portal) { setTimeout(() => pullPortal(true), 800); setTimeout(pollClient, 1200); } }
   $('newBrief').addEventListener('click', () => { const b = newBrief(''); briefs.unshift(b); open(b); tab = 0; render(); setTimeout(() => $('reqIn') && $('reqIn').focus(), 50); });
 
   // ---------------- pipeline board: every brief by stage ----------------
@@ -1183,7 +1184,8 @@
   const STEP = { delivered: 6, in_progress: 5, agreed: 4, in_review: 3, needs_answers: 2, ask: 1, draft: 0 };
   const stepOf = b => Math.max(b.seedStep || 0, STEP[b.stage] != null && b.stage !== 'ask' ? STEP[b.stage] : b.signed ? 4 : b.portal ? 2 : String(b.original || '').trim() ? 1 : 0);
   function orderDemos() {
-    briefs.forEach(b => { if (b.demo && /^Demo \d+ · /.test(b.title)) b.title = b.title.replace(/^Demo \d+ · /, ''); });
+    briefs.forEach(b => { if (b.demo && /^Demo \d+ · /.test(b.title)) b.title = b.title.replace(/^Demo \d+ · /, '');
+      if (b.demo && b.proposal && b.proposal.shared === undefined) { b.proposal.shared = true; dirty.set(b.id, b); } });   // demo copies made before 'share the price' existed: the demo freelancer did set these prices
     const demos = briefs.filter(b => b.demo).sort((a, b) => stepOf(b) - stepOf(a) || (b.versions || []).length - (a.versions || []).length || String(a.id).localeCompare(String(b.id)));
     briefs = briefs.filter(b => !b.demo).concat(demos);
   }
