@@ -99,7 +99,7 @@ Optional: `python dev_server.py` does the same and also downloads the landing-pa
 | `RAZORPAY_KEY_ID` · `RAZORPAY_KEY_SECRET` | "Pay online" on the client page (test mode) | UPI QR, UPI/bank reference and manual confirmation still work |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `SMTP_FROM` | real emails (reset codes, alerts) | codes are shown on screen, labelled as demo codes |
 | `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` | shared storage for serverless hosting | data is saved in `data/db.json` |
-| `TWILIO_SID` `TWILIO_TOKEN` `TWILIO_FROM` | SMS sign-in codes | labelled demo codes |
+| `TWILIO_SID` `TWILIO_TOKEN` `TWILIO_FROM` | phone sign-in by SMS code | the phone option is not shown |
 
 **Check the keys:** open `/status.html` or `GET /api/selftest`. It calls each provider and reports OK / error, and never shows a key.
 
@@ -198,7 +198,7 @@ sequenceDiagram
 | `SMTP_HOST/PORT/USER/PASS/FROM` | Emailed reset codes + email alerts (Gmail App Password, port 465) |
 | `WEBHOOK_URL`, `WEBHOOK_SECRET` | HMAC-signed alerts to Slack/Discord/any https URL |
 | `GOOGLE_/MICROSOFT_/GITHUB_CLIENT_ID` + `_SECRET` | Real social sign-in |
-| `TWILIO_SID/TOKEN/FROM` | Real SMS codes (otherwise labelled demo codes) |
+| `TWILIO_SID/TOKEN/FROM` | Phone sign-in by SMS code (the option is hidden until these are set) |
 
 Web Push and translation need **no keys**.
 </details>
