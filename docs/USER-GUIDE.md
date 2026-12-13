@@ -353,20 +353,22 @@ Do almost anything from the keyboard.
 
 - The "⌨ Shortcuts" button in the top bar shows the same list.
 
-### ⇪ Import a WhatsApp chat, email or file
+### ⇪ Import a PDF, Word file, WhatsApp chat or email
 
 Bring in a real conversation instead of copying it by hand.
 
 **How to use it**
 
-1. Press "Import file" (Analyze tab) or "⇪ Import chat / email file" (sidebar), or drop a file anywhere on the page.
-2. WhatsApp: in the chat, choose "Export chat" (without media) and import the .txt.
-3. Email: import the .eml file. Plain .txt and .md also work.
+1. Press "Import file" (Analyze tab) or "⇪ Import PDF / Word / chat / email" (sidebar), or drop a file anywhere on the page.
+2. PDF or Word: import the client's brief as a .pdf or .docx — the text is read in your browser (nothing is uploaded) and analysed at once. Read the imported text once and fix anything that came out wrong.
+3. WhatsApp: in the chat, choose "Export chat" (without media) and import the .txt.
+4. Email: import the .eml file. Plain .txt and .md also work.
 
 **How it works**
 
 - For a WhatsApp export, timestamps are removed and only the client's messages are kept (yours are dropped); the client's name is filled in.
 - For an email, the subject and body are kept and HTML is stripped.
+- PDFs: text-based PDFs (made by Word, Google Docs, Chrome, LibreOffice…) are read page by page, including Hindi and other Indian scripts; a scanned PDF, a photo or a password-protected PDF gets a clear message to paste the text instead.
 
 ### ⇄ Marketplace — brief-checked projects
 
@@ -582,4 +584,3 @@ Each payment milestone on the client's page can be paid online through Razorpay 
 - The order and the amount are created on the server, never in the browser.
 - After checkout the server checks Razorpay's signature and then asks Razorpay for the payment itself: only a captured payment for that exact order and amount marks the milestone Paid.
 - The Razorpay webhook (/api/rzp/webhook) catches payments even if the client closes the tab; it also looks the payment up before trusting it.
-

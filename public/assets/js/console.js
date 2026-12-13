@@ -381,13 +381,13 @@
         el('p', { class: 'dim', text: 'WhatsApp, email or a voice note, in English, Hinglish and 9 Indian languages (Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Punjabi). Nothing gets invented: every line quotes the client.' })),
       el('div', { class: 'startopts' },
         el('button', { class: 'sopt', type: 'button', onclick: () => { const t2 = $('reqIn'); if (t2) { t2.focus(); t2.scrollIntoView({ block: 'center', behavior: 'smooth' }); } } }, el('b', { text: '✎ Paste a request' }), el('small', { text: 'Analysed the moment you paste' })),
-        el('button', { class: 'sopt', type: 'button', onclick: pickFile }, el('b', { text: '⇪ Import a chat or email' }), el('small', { text: 'WhatsApp export, .eml or .txt' })),
+        el('button', { class: 'sopt', type: 'button', onclick: pickFile }, el('b', { text: '⇪ Import a chat or email' }), el('small', { text: 'PDF, Word (.docx), WhatsApp export, .eml or .txt' })),
         el('button', { class: 'sopt', type: 'button', onclick: () => loadSample(Object.keys(E.SAMPLES)[0]) }, el('b', { text: '▶ Try a sample' }), el('small', { text: 'See a full result in one click' })),
         el('button', { class: 'sopt', type: 'button', onclick: () => $('guideBtn').click() }, el('b', { text: '◎ 2-minute tour' }), el('small', { text: 'Every step, guided' }))),
       el('div', { class: 'tplrow' }, el('p', { class: 'kicker', text: 'Or start from a template — adds the questions this kind of project always needs' }), el('div', { class: 'row' }, TPL.map(([n, ic]) => el('button', { type: 'button', class: 'chip tpl' + (cur.template === n ? ' on' : ''), 'aria-pressed': String(cur.template === n), onclick: () => applyTemplate(n) }, ic + ' ' + n))))));
     if (!res) p.appendChild(el('ol', { class: 'flow' }, [['Paste a client request', 'or pick a sample'], ['Press Analyze', 'rules engine, in seconds'], ['Review the labels', 'Confirmed · Unclear · Missing'], ['Edit the brief', 'tab 2 · click any value'], ['Copy the questions', 'tab 3 · send to the client']].map(([a, b], i) => el('li', { class: (i === 0 && !cur.original.trim()) || (i === 1 && cur.original.trim() && !res) || (i === 2 && res) ? 'on' : res && i < 2 ? 'done' : '' }, el('b', { text: a }), el('small', { text: b })))));
     p.appendChild(el('div', { class: 'card stack' }, el('div', { class: 'row' }, el('span', { class: 'kicker', 'data-i18n': 'original' }), samples), ta, stale,
-      el('div', { class: 'row' }, cname, place, mic, el('button', { class: 'btn ghost', type: 'button', text: 'Import file', title: 'WhatsApp chat export, email (.eml) or text — or drop a file anywhere', onclick: pickFile }), el('button', { class: 'btn pri mag', type: 'button', 'data-i18n': 'cc_analyze', onclick: () => analyze({ version: 'edited request' }) })),
+      el('div', { class: 'row' }, cname, place, mic, el('button', { class: 'btn ghost', type: 'button', text: 'Import file', title: 'PDF, Word (.docx), WhatsApp chat export, email (.eml) or text — or drop a file anywhere', onclick: pickFile }), el('button', { class: 'btn pri mag', type: 'button', 'data-i18n': 'cc_analyze', onclick: () => analyze({ version: 'edited request' }) })),
       el('p', { class: 'mono dim', text: (acct || GUEST) && cfg.llm ? 'AI proposals ON (' + cfg.llm + ') — every proposal must quote the request word for word, or the Assumption Firewall blocks it.' : 'Rules engine in your browser · instant · every label quotes the request, nothing is invented.' })));
     if (!res) return;
     const r = res; const g = el('div', { class: 'gauges' }, gauge(t('cc_clarity'), resolved().scores.clarity, false, '', null, 'How much of the project is actually decided (0–100)'), gauge('Scope risk', r.scores.scopeRisk, true, '', null, 'Chance the work grows beyond what was agreed'), gauge('Timeline risk', r.scores.timeRisk, true, '', null, 'Chance the deadline is unclear or too tight'), gauge('Money risk', r.scores.moneyRisk, true, '', null, 'Chance of a budget or payment disagreement'));
@@ -449,10 +449,16 @@
     }
     cur.original = body.slice(0, 8000); cur.answers = ''; cur.versions = []; cur.title = 'Imported · ' + name.replace(/\.[^.]+$/, ''); tab = 0; analyze(); notify('Request imported', name + ' · ' + body.length + ' characters');
   }
-  function pickFile() { const f = el('input', { type: 'file', accept: '.txt,.eml,.md,.json,.csv,text/*' }); f.addEventListener('change', async () => { const file = f.files[0]; if (file) importText(file.name, await file.text()); }); f.click(); }
+  async function importFile(file) {
+    if (!file) return; if (!window.OFFICE) return importText(file.name, await file.text());
+    const big = /\.(pdf|docx)$/i.test(file.name); if (big) toast('Reading ' + file.name + '…', 'ok');
+    try { const r = await OFFICE.readFile(file); importText(file.name, r.text); if (r.kind !== 'Text') toast(r.kind + ' read — check the imported text once, then edit anything that came out wrong', 'ok'); }
+    catch (e) { toast(e instanceof OFFICE.ReadError ? e.message : 'Could not read this file — paste the text instead', 'warn'); }
+  }
+  function pickFile() { const f = el('input', { type: 'file', accept: '.pdf,.docx,.txt,.eml,.md,.json,.csv,text/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document' }); f.addEventListener('change', () => importFile(f.files[0])); f.click(); }
   document.addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('dropping'); });
   document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
-  document.addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('dropping'); const file = e.dataTransfer.files[0]; if (file && cur) importText(file.name, await file.text()); });
+  document.addEventListener('drop', async e => { e.preventDefault(); document.body.classList.remove('dropping'); const file = e.dataTransfer.files[0]; if (file && cur) importFile(file); });
 
   // evidence drawer
   function openDrawer(i) {
@@ -751,10 +757,11 @@
     if (!res) return toast('Analyze a request first', 'warn'); const d = await docData(); if (kind === 'signoff' && !cur.signed) return toast('Sign the brief first (tab 8)', 'warn');
     const html = DOCS.DOC[kind](d); const name = cur.title + ' — ' + ({ brief: 'Brief', proposal: 'Proposal', ledger: 'Change log', signoff: 'Sign-off certificate' })[kind];
     if (how === 'html') { try { DOCS.saveHTML(name, html); toast('Saved ' + name + '.html', 'ok'); } catch (e) { toast('Download blocked here', 'warn'); } }
+    else if (how === 'docx') { try { OFFICE.saveDocx(name, html, { by: d.by }); toast('Saved ' + name + '.docx — opens in Word, Google Docs and LibreOffice', 'ok'); } catch (e) { toast('Word download failed: ' + e.message, 'warn'); } }
     else if (how === 'view') { if (!DOCS.preview(html)) toast('Allow pop-ups to preview', 'warn'); }
     else { DOCS.printDoc(html); toast('Choose "Save as PDF" as the printer', 'ok'); }
   }
-  const docButtons = kind => el('div', { class: 'row docrow' }, el('button', { class: 'btn pri', type: 'button', text: '⬇ PDF', onclick: () => makeDoc(kind, 'pdf') }), el('button', { class: 'btn', type: 'button', text: '⬇ Designed HTML', onclick: () => makeDoc(kind, 'html') }), el('button', { class: 'btn ghost', type: 'button', text: 'Preview', onclick: () => makeDoc(kind, 'view') }));
+  const docButtons = kind => el('div', { class: 'row docrow' }, el('button', { class: 'btn pri', type: 'button', text: '⬇ PDF', onclick: () => makeDoc(kind, 'pdf') }), el('button', { class: 'btn', type: 'button', text: '⬇ Word (.docx)', onclick: () => makeDoc(kind, 'docx') }), el('button', { class: 'btn', type: 'button', text: '⬇ Designed HTML', onclick: () => makeDoc(kind, 'html') }), el('button', { class: 'btn ghost', type: 'button', text: 'Preview', onclick: () => makeDoc(kind, 'view') }));
   function upiURL(pr, amt) { return 'upi://pay?pa=' + encodeURIComponent(pr.upi) + '&pn=' + encodeURIComponent(pr.name || 'Freelancer') + '&am=' + Math.round(amt) + '&cu=INR&tn=' + encodeURIComponent(cur.title.slice(0, 40)); }
   // inline prompt (no browser dialogs)
   function ask(anchor, label, placeholder, onSave) {
@@ -1047,7 +1054,7 @@
     if (cur) { const pl = placeOf(cur.client.place), sc = scoreFor(pl, new Date()); box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Client\'s local time' }), el('div', { class: 'srow' }, el('span', { text: pl.name + ' · ' + sc.local }), el('b', { class: sc.open ? 'ok' : 'dim', text: sc.open ? TX.str('working hours') : TX.str('outside working hours') })), el('small', { class: 'dim', text: sc.ov.toFixed(1) + ' h ' + TX.str('shared working hours today') }))); }
     // quick actions
     box.appendChild(el('div', { class: 'sidecard' }, el('p', { class: 'kicker', text: 'Quick actions' }),
-      el('button', { class: 'srow', type: 'button', onclick: pickFile }, el('span', { text: '⇪ Import chat / email file' })),
+      el('button', { class: 'srow', type: 'button', onclick: pickFile }, el('span', { text: '⇪ Import PDF / Word / chat / email' })),
       el('button', { class: 'srow', type: 'button', onclick: () => go(2) }, el('span', { text: '↗ Share questions with client' })),
       el('button', { class: 'srow', type: 'button', onclick: () => go(4) }, el('span', { text: '₹ Proposal & UPI invoice' })),
       el('details', null, el('summary', { class: 'srow' }, el('span', { text: '✦ Start from a template' })), Object.keys(TEMPLATES).map(k => el('button', { class: 'chip', type: 'button', text: k, onclick: () => { const b = newBrief(TEMPLATES[k]); b.title = k; briefs.unshift(b); open(b); } })))));
