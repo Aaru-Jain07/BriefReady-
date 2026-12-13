@@ -445,3 +445,14 @@ body.scrolled .nav{background:#0f0e0ceb;box-shadow:0 1px 0 var(--line2),0 8px 24
 @media(max-width:600px){.adsound{bottom:128px!important;font-size:12px;padding:8px 14px}.adui .adskip{bottom:64px!important;right:12px}}
 /* touch targets of at least 44px on phones */
 @media(max-width:760px){.chip,.tabs button,[role=tab]{min-height:40px}}
+
+/* final round: the three promised improvements */
+.r3sec .r3grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.r3c{display:flex;flex-direction:column;gap:8px;border-color:#ffe45c44}
+.r3c .n{color:#ffe45c;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.r3c h4{font-size:22px;margin:0}
+.r3c p{margin:0;line-height:1.5}
+.r3t{display:flex;flex-direction:column;gap:2px;font-size:12px;border-top:1px solid #ffffff1a;padding-top:8px}
+.r3t span{opacity:.7}.r3t b{color:#ffe45c;font-weight:600}
+.r3sec .cta{margin-top:22px}
+@media (max-width:900px){.r3sec .r3grid{grid-template-columns:1fr}}

@@ -85,7 +85,7 @@ Paste a client message and get the three-colour review, risk gauges, red flags a
 
 **How it works**
 
-- Vague words ("modern", "ASAP", "सस्ता", "சீக்கிரம்") are matched from a list of 587 vague words and 71 hedges in English, Hinglish, Hindi, Marathi, Tamil, Bengali and Gujarati; each one makes its decision Unclear and adds a question.
+- Vague words ("modern", "ASAP", "सस्ता", "சீக்கிரம்") are matched from a list of 666 vague words and phrases (507 of them in Indian scripts) and 71 hedges in English, Hinglish and 9 Indian languages; each one makes its decision Unclear and adds a question.
 - Hedges ("maybe", "शायद") downgrade a Confirmed item to Unclear — a maybe is not a commitment.
 - Red flags are risky terms for you (unlimited revisions, payment only after launch, "exposure", equity instead of fee, free sample work, outcome guarantees, big product + small budget, rush, open-ended scope).
 - "Usually needed" items (domain, hosting, SSL, privacy policy, DPDP consent, payment KYC, backups, analytics, accessibility) are suggestions only — they never become Confirmed.
@@ -161,6 +161,8 @@ Give the client their own link, then follow everything they do from the Client q
 8. Read and reply to the client's messages, open their files and play their voice notes.
 9. When every line is agreed, the client can sign; you see their name, the time and the fingerprint.
 10. Payments: when the client says they paid a milestone (with their UPI reference), press "✓ Received" once the money is in your account — it is marked paid on the Proposal tab too.
+11. "What the client sees": choose whether the price & payments and the "Not included" list are shown on their page. The brief lines and questions are always shared; your notes, risk scores, red flags and effort estimates never are.
+12. "⏰ Waiting on the client" lists only what is still waiting on them (questions, lines to review, the signature, payments due soon). "Post a reminder on their page" puts it in their messages; "Remind on WhatsApp" opens the same text in WhatsApp.
 
 **How it works**
 
@@ -170,7 +172,8 @@ Give the client their own link, then follow everything they do from the Client q
 - Links last 30 days; each answer, review, message, file and change request is rate-limited.
 - Files (photos, PDFs, voice notes up to about 500 KB) are stored separately from the brief for 30 days and only open through the private link.
 - The client's signature fingerprint is a SHA-256 hash of the agreed lines, their name and the time. If you change the brief afterwards, the old signature is marked as outdated and the client is asked to sign again.
-- Payment amounts and dates are the same as on your Proposal tab. Automatic confirmation through Razorpay is planned once keys are added; today you confirm by hand.
+- Payment amounts and dates are the same as on your Proposal tab. A Razorpay payment is confirmed by itself (signature check + look-up at Razorpay); a UPI or bank reference sent by the client waits for your "✓ Received".
+- The client signs with a one-time code sent to their email (or SMS when Twilio is set up). With neither set up, the code is shown on their screen labelled as a demo code. You see who signed, the masked email or number, and how many rounds of questions it took to agree.
 
 ### ☺ Improvement 2 · Client workspace — the client's side
 
@@ -183,7 +186,7 @@ What your client sees when they open the link. No account and no app needed.
 3. 2 · Check the brief, line by line — ✓ Agree, ? Question or ✎ Change (a note is required for a question or change).
 4. 3 · Ask for a change — they see straight away "about N h of extra work", then whether you accepted or declined it.
 5. Each question also has 📎 Attach (photo, PDF or text file) and 🎙 Voice note (records up to 60 seconds).
-6. 4 · Sign the brief — once every line is agreed: type the full name, tick "I agree" and press Sign. Both sides get the same fingerprint.
+6. 4 · Sign the brief — once every line is agreed: type the full name, enter an email or mobile number and press "Send code", type the 6-digit code, tick "I agree" and press Sign. Both sides see the same fingerprint, and "Signed brief (PDF)" gives the client their own printable copy.
 7. 5 · Payments — each milestone with its amount and due date, a "Pay by UPI" button, and "I have paid" with the reference number.
 8. 6 · Messages — a chat with the freelancer that stays with the brief.
 
@@ -250,7 +253,7 @@ Turn the brief into a priced proposal with GST, three payment milestones and a s
 - Total = hours (from Timeline) × rate − discount, + 18% GST when INR and ticked.
 - It warns when your total is above the budget the client stated, so you can trim scope or explain the gap.
 - The proposal lists only confirmed scope; everything else is listed as "Not included until confirmed".
-- The UPI QR is a standard upi:// payment link that any UPI app can open. (Automatic payment confirmation through Razorpay is planned once keys are added.)
+- The UPI QR is a standard upi:// payment link that any UPI app can open. With Razorpay keys set (the live site has test keys), "Pay online" confirms a milestone by itself.
 
 ### 6 Client time zones — map and best call times
 
@@ -301,7 +304,7 @@ Approve the agreed brief and get a fingerprint that proves later that nothing ch
 
 - The fingerprint is a SHA-256 hash of the title, the request, the answers, the brief values and your edits.
 - Changing even one character gives a completely different fingerprint, so any later edit is detected.
-- Signing also posts the baseline hours to the Change log. (Client e-sign with a one-time code is planned once an email service is connected.)
+- Signing also posts the baseline hours to the Change log. The client signs on their own link with a one-time code (email, or SMS when set up); their signature shows here too.
 
 ### 9 Test lab — proof the engine works
 
@@ -313,6 +316,7 @@ Runs 148 hand-labelled client messages in 11 languages (English, Hinglish and 9 
 2. "Accuracy by language" splits the same tests by the language of the message.
 3. The table shows every test message with its results.
 4. Try the Assumption Firewall: type a detail the client never said and press "Inject" — it is blocked.
+5. "Rules vs AI": press "Run the comparison" (needs the AI key — the live site has one). It sends 12 labelled test messages in different languages to the AI and scores the AI's answers with the same labels as the rules, after the firewall.
 
 **How it works**
 
@@ -437,7 +441,7 @@ One screen that shows where every project stands, from first message to delivere
 **How to use it**
 
 1. Press "▦ Board" under "+ New brief" (or the B key, or "Open the pipeline board" in the command palette).
-2. Seven columns: Draft, Questions to ask, Waiting on client, In review, Agreed, In progress, Delivered. Each card shows the client, the date and the clarity score.
+2. Seven columns: Draft, Questions to ask, Waiting on client, In review, Agreed, In progress, Delivered. Each card shows the client, the date, the clarity score, the deadline and how much of the shared price has been paid (portfolio view).
 3. The line at the top counts what needs you: briefs waiting on the client, change requests to decide and payments to confirm.
 4. On Agreed and later cards: "Start work →", "Mark delivered →" or "← Reopen" — the client's page shows the new status too.
 5. The Chai Kona café demo is already in Delivered: signed, every deliverable ticked and every payment received.
@@ -578,3 +582,4 @@ Each payment milestone on the client's page can be paid online through Razorpay 
 - The order and the amount are created on the server, never in the browser.
 - After checkout the server checks Razorpay's signature and then asks Razorpay for the payment itself: only a captured payment for that exact order and amount marks the milestone Paid.
 - The Razorpay webhook (/api/rzp/webhook) catches payments even if the client closes the tab; it also looks the payment up before trusting it.
+
