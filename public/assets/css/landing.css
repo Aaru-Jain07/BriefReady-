@@ -441,3 +441,7 @@ body.scrolled .nav{background:#0f0e0ceb;box-shadow:0 1px 0 var(--line2),0 8px 24
 .adskip:hover{background:#ffe45c!important;color:#0f0e0c!important}
 @keyframes skippulse{0%{box-shadow:0 0 0 0 #ffe45c66}70%{box-shadow:0 0 0 14px #ffe45c00}100%{box-shadow:none}}
 @media(prefers-reduced-motion:reduce){.adskip{animation:none}}
+/* phone: "Tap for sound" sits above "Skip intro" instead of on top of it */
+@media(max-width:600px){.adsound{bottom:128px!important;font-size:12px;padding:8px 14px}.adui .adskip{bottom:64px!important;right:12px}}
+/* touch targets of at least 44px on phones */
+@media(max-width:760px){.chip,.tabs button,[role=tab]{min-height:40px}}

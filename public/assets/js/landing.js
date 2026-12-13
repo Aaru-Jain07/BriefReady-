@@ -46,7 +46,7 @@
     ['Editable brief', 'Only what the client actually said is filled in. Everything else says "To be confirmed" until they answer. Click any value to edit.', 0],
     ['Deliverables checklist', 'A to-do list built only from confirmed details. Tick items off as you build them.', 0],
     ['Questions for the client', 'The most important questions first, in a friendly, formal or WhatsApp tone. Edit, then copy or send in one click.', 0],
-    ['Nothing is invented', 'Every detail must quote the client word for word. AI guesses that do not are blocked and shown to you.', 0],
+    ['Every Confirmed line quotes the client', 'A detail is filled in only with the client\'s own words beside it, so you can check it at a glance. AI guesses without a quote are blocked and shown to you. Doubts, conditions and "no" stay To be confirmed.', 0],
     ['Catches contradictions', 'Two budgets, two deadlines, two page counts? Both quotes appear side by side and the question goes first — nothing is silently picked. A later answer updates the value and keeps the old one as history.', 2],
     ['Understands 9 Indian languages', 'Requests in Hindi, Marathi, Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati and Punjabi are read like English: dates, ₹ हज़ार / ஆயிரம் / ಸಾವಿರ / ਹਜ਼ਾਰ amounts, pages and features. Questions go back in the client\'s own language.', 2],
     ['A workspace for the client', 'One link where the client answers (typing, voice or files), checks every line, asks for changes, signs with a fingerprint, pays by UPI and chats with you.', 2],
@@ -117,7 +117,7 @@
   document.documentElement.classList.add('js');
   function renderStats() {
     const h = document.getElementById('hStats'); if (!h || !bench) return; h.textContent = '';
-    const S = [[bench.n, '', 'test requests'], [Object.keys(bench.langs).length, '', 'languages read'], [bench.missingRecall, '%', 'gaps caught'], [0, '', 'details invented']];
+    const S = [[bench.n, '', 'test requests'], [Object.keys(bench.langs).length, '', 'languages read'], [bench.missingRecall, '%', 'gaps caught'], [bench.unseen ? bench.unseen.statedFound : bench.statedFound, '%', 'stated details found (unseen tests)']];
     const bs = S.map(([v, u, l]) => { const b = el('b', { text: RM ? v + u : '0' + u }); b._v = v; b._u = u; h.appendChild(el('div', null, b, el('span', { text: l }))); return b; });
     if (RM) return;
     new IntersectionObserver((es, o) => { if (!es[0].isIntersecting) return; o.disconnect(); const t0 = performance.now();

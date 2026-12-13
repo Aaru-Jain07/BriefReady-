@@ -490,3 +490,4 @@ body>.jl{position:fixed;left:14px;bottom:14px;z-index:80;width:min(340px,calc(10
 .mlist .btn.on{border-color:#ffe45c}
 /* phone: wide tables scroll inside their card instead of pushing the page sideways */
 @media(max-width:760px){#pane table.bt{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}}
+@media(max-width:760px){.chip,.tabs button,[role=tab]{min-height:40px}}

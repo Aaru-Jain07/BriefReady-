@@ -4,7 +4,7 @@
 
 **Live:** https://briefready-two.vercel.app/ · **Code:** https://github.com/Aaru-Jain07/BriefReady-
 
-### Paste one messy client request. Get a brief where **every claim has a quote** — and nothing is invented.
+### Paste one messy client request. Get a brief where **every Confirmed line quotes the client** — and anything in doubt stays To be confirmed.
 
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-ffe45c?style=for-the-badge&logo=node.js&logoColor=black)
 ![Dependencies](https://img.shields.io/badge/npm%20dependencies-0-e8dcc2?style=for-the-badge)
@@ -74,6 +74,10 @@ All three are in the **Sharma Sweets** demo; its feature checklist walks through
 **Reliability (v60):** a double click counts once, everywhere, and the server ignores the same change request or message sent twice · two tabs or devices on one brief merge their changes (each save carries a revision; only a decision changed differently in both is taken from the newer copy, with a warning) · what the client types on their link survives a refresh until it is sent · price inputs are limited to sensible values · a message that is not a project request ("party tonight at 8?") is flagged instead of becoming a brief · "if needed" amounts in a client's answer stay To be confirmed instead of replacing the budget · "not before 10 Jan" is read as a start date, "by 1 Feb latest" as a deadline.
 
 **Accuracy and trust (v61):** fixed after two more independent reviews, and kept as an automatic test (`hard cases from the final-round reviews`): "no brand colours yet", "tell us about hosting", ranges ("₹30,000-40,000", "25 se 30 hazaar"), impossible or past dates, negative amounts, a fee inside the product ("patients pay Rs 200"), "if…" conditions and "मुझे नहीं पता" all stay To be confirmed; a start date is not a second deadline; "pay online" vs "pay at the clinic" is asked as a contradiction · an accepted change becomes a brief line on the client link at once and takes the item off "Not included" · once you share the price, **Price & payments** is a line the client agrees to and signs · the client link opens in the client's language however you create it · edits made offline wait in the browser and sync when the connection is back · deleting a brief closes its client link · password reset uses the sign-up password rule · on a phone, ☰ in the top bar opens your briefs.
+
+**Round-2 review fixes (v63):** negations ("we do NOT want a mobile app", "Shopify pe nahi chahiye") never become the project type or platform · side remarks (what a cousin paid, revenue, a wedding or anniversary date) are not contradictions · "10 Jan… no wait… 25 Jan" keeps 25 Jan and shows the correction · "between 15,000 and 25,000" is a range · "agar iOS bhi… toh 1 lakh" keeps iOS and the 1 lakh open · "like Instagram" and "not sure about a blog" are not confirmed features · questions the client asks you ("how long does it take?", "do you do SEO?") are listed for you, not turned into features · Hinglish requests get Hindi questions, and the client page switches the questions with its language · an accepted change reaches the brief even if your tab closed at once, and you can answer a client's ✎ on a single line (use their wording, or keep yours and reply) · the checklist, open-question count and clarity on Sign-off follow your edits and the client's answers · milestone amounts add up to the total exactly.
+
+**Honest limits:** the reading is rules, not a language model, so unusual phrasing can still be misread — that is why every Confirmed line shows the client's words next to it, and why edits and the client's line-by-line review exist. With an AI key set, a second reader checks the brief, but a guess without a quote is still blocked.
 
 **📖 User guide:** every tool — what it does, how to use it, how it works — in the app (top bar → *User guide*), at [`/guide.html`](https://briefready-two.vercel.app/guide.html) and in [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md).
 

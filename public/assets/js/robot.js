@@ -12,6 +12,8 @@
       q: r => 'Top question to send first: ' + (r.questions[0] ? r.questions[0].q : 'none — this brief is clear.'),
       effort: r => `Effort band (a heuristic, not a quote): ${r.effort.p10}–${r.effort.p90} hours, likely ${r.effort.p50}.` + (r.effort.planned && r.effort.planned !== r.effort.p50 ? ` You are planning ${r.effort.planned} h` + ((r.agreed || []).length ? ', including the accepted change' + (r.agreed.length > 1 ? 's' : '') : '') + '.' : ' It widens with every unclear or missing decision.'),
       deadline: r => r.timing ? `Deadline ${r.timing.date}: ${r.timing.workingDays} working days ≈ ${r.timing.capacityHours} hours at 6 h/day vs ${r.effort.planned || r.effort.p50} planned hours — ${r.timing.fits ? 'it fits' : 'it does NOT fit'}${r.timing.weekend ? ', and it falls on a weekend' : ''}.` : 'No exact deadline is stated, so I cannot check it. Ask the client for a date.',
+      changes: r => (r.agreed || []).length ? 'Accepted changes: ' + r.agreed.join(' · ') + '.' : 'No change request has been accepted yet. Pending ones are in the Client tab.',
+      paid: r => { const p = r.payments || null; if (!p || !p.items || !p.items.length) return 'No payment plan is shared with the client yet. Share the price on the Proposal tab first.'; const paid = p.items.filter(x => x.paid), claimed = p.items.filter(x => x.claimed && !x.paid); return 'Payments: ' + paid.length + ' of ' + p.items.length + ' confirmed as received' + (claimed.length ? ', ' + claimed.length + ' marked paid by the client — confirm it in the Client tab' : '') + '.'; },
       budget: r => { const b = (r.items || []).find(i => i.slot === 'budget' && i.status !== 'missing'); return b ? (b.status === 'confirmed' ? 'Budget: ' + b.value + '.' : 'Budget is not settled yet: the client said "' + (b.quote ? b.quote.text : b.value) + '". It stays To be confirmed.') : 'The client has not given a budget yet. It is one of the questions to send.'; },
       signed: r => (r.signed ? (r.signed.stale ? 'You approved an earlier version; the brief changed since, so approve it again on the Sign-off tab.' : 'You approved this brief (signed by ' + r.signed.by + ').') : 'You have not approved this brief yet.') + ' ' + (r.clientSign ? (r.clientSign.stale ? 'Your client signed an earlier version and is asked to sign again.' : 'Your client signed it on their link.') : 'Your client has not signed on their link yet.'),
       scope: (r, q) => { const s = q.toLowerCase().replace(/\b(is|are|does|do|the|a|an|in|of|it|scope|included|include|part|there|we|they|have|has|need|needed|build|about|what|status|with|for|this|project|to|be)\b|[?.!,]/g, ' ').split(/\s+/).filter(w => w.length > 2);
@@ -31,16 +33,21 @@
       none: 'पहले क्लाइंट की रिक्वेस्ट पेस्ट करें, फिर मुझसे पूछें।', help: 'पूछें: "क्या छूटा है?", "अस्पष्ट शब्द?", "मेहनत?", "डेडलाइन?"' }
   };
   const L = () => R[root.I18N.lang] || R.en;
+  /* a question can ask several things ("budget and deadline?"): each part gets its own answer */
+  function intents(q) { const parts = q.split(/\s+(?:and|&|aur|और|आणि)\s+|,\s*/i).filter(x => x.trim().length > 2); const out = []; for (const p of parts.length > 1 ? parts : [q]) { const it = intent(p); if (it !== 'help' && !out.includes(it)) out.push(it); } return out.length ? out : [intent(q)]; }
   function intent(q) {
     const s = q.toLowerCase();
-    if (/budget|price|cost|money|paisa|बजट|पैसे/.test(s)) return 'budget';
+    if (/\bpaid\b|payment received|received|how much (has|did).*pay|paisa mila|paise mile|mila abhi|kitna mila|भुगतान|पेमेंट मिला|पैसे मिले|advance/.test(s)) return 'paid';
+    if (/client (change|changed|asked to change|wants to change)|what changed|changes? (did|has)|kya badla|क्या बदला/.test(s)) return 'changes';
+    if (/still open|what is open|open points|pending|to be confirmed|tbc|बाकी|अभी तय|क्या बचा/.test(s)) return 'missing';
+    if (/budget|price|cost|money|paisa|बजट|बजेट|पैसे|कितने का/.test(s)) return 'budget';
     if (/sign|approv|agreed|हस्ताक्षर|साइन/.test(s)) return 'signed';
     if (/in scope|included|part of|do we (build|need)|is there|are there|scope/.test(s)) return 'scope';
-    if (/missing|छूट|gaps?|left out/.test(s)) return 'missing';
+    if (/missing|छूट|gaps?|left out|क्या नहीं|नहीं बताया/.test(s)) return 'missing';
     if (/vague|अस्पष्ट शब्द|unclear word|fuzzy|words?/.test(s)) return 'vague';
     if (/question|सवाल|ask (the )?client|first/.test(s)) return 'q';
     if (/effort|hours?|quote|estimate|मेहनत|घंटे/.test(s)) return 'effort';
-    if (/deadline|date|time|डेडलाइन|तारीख|when/.test(s)) return 'deadline';
+    if (/deadline|date|time|डेडलाइन|तारीख|when|कब तक|कधी/.test(s)) return 'deadline';
     if (/score|clarity|स्पष्टता|how (clear|good)|summary/.test(s)) return 'score';
     if (/sample|example|नमूना|demo/.test(s)) return 'sample';
     if (/tour|guide|manual/.test(s)) return 'tour';
@@ -95,7 +102,7 @@
       if (it === 'sample' && opts.onSample) { opts.onSample(); return say('Loaded a sample request — look at the highlights in the original text.', 'bot', 'engine'); }
       if (it === 'tour' && opts.onTour) { opts.onTour(); return; }
       if (!r) return say(L().none);
-      const tmpl = it === 'help' ? L().help : (L()[it] || R.en[it])(r, q);
+      const its = intents(q); const tmpl = its.length > 1 ? its.map(x => (L()[x] || R.en[x])(r, q)).join('\n') : it === 'help' ? L().help : (L()[it] || R.en[it])(r, q);
       try {
         const facts = factsOf(r); const j = await api('assist', { question: q, lang: root.I18N.lang, facts });
         if (j.reply && critic(j.reply, facts)) return say(j.reply, 'bot', 'LLM · ' + (j.provider || 'gateway') + ' · numbers verified');
