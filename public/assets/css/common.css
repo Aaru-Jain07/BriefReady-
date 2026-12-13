@@ -22,7 +22,7 @@ a{color:var(--c2)}
 button,input,textarea,select{font:inherit;color:inherit}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--c);outline-offset:3px}
-::selection{background:#e8dcc266}
+::selection{background:#ffe45c;color:#14120f}
 .mono{font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hidden{display:none!important}

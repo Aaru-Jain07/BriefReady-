@@ -62,7 +62,7 @@ table.bt{width:100%;border-collapse:collapse;font-size:14px}
 .qs li .p1{color:var(--bad)}.qs li .p2{color:var(--warn)}.qs li .p3{color:var(--mute)}
 .qs li small{display:block;color:var(--mute);font:11px var(--mono)}
 pre.msgp{white-space:pre-wrap;background:#0f0e0c;border:1px solid var(--line2);padding:12px;font:14px/1.6 var(--mono);max-height:340px;overflow:auto;text-transform:none;letter-spacing:0}
-.seg{display:inline-flex;border:1px solid var(--line2)}.seg button{background:transparent;border:0;padding:8px 12px;font:12px var(--mono);cursor:pointer;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--p);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line2)}.seg button{background:transparent;border:0;padding:8px 12px;font:12px var(--mono);cursor:pointer;color:var(--dim)}.seg button[aria-pressed=true]{background:#ffe45c;color:#14120f;font-weight:700}.seg button:hover:not([aria-pressed=true]){color:var(--ink,#f6f2e8);background:#ffffff12}.seg button:focus-visible{outline:2px solid #ffe45c;outline-offset:2px}
 .band{position:relative;height:56px;margin:18px 0 8px}
 .band .rng{position:absolute;top:20px;height:16px;background:linear-gradient(90deg,#3ddc9755,#ff9f4355,#ff5a5f55);border:1px solid var(--line2)}
 .band .mk{position:absolute;top:8px;width:2px;height:40px;background:var(--c)}.band .mk span{position:absolute;top:-16px;left:-20px;width:60px;text-align:center;font:10px var(--mono);color:var(--c2)}
@@ -142,7 +142,7 @@ body.dropping::after{content:"Drop a WhatsApp export, email or text file to impo
 .askbox .btn{flex:none}
 /* Round 2: the core workflow, signposted */
 textarea.msgp{width:100%;min-height:260px;resize:vertical;white-space:pre-wrap;background:#0f0e0c;border:1px solid var(--line2);border-radius:10px;color:var(--ink,#eee);padding:12px;font:14px/1.6 var(--mono);text-transform:none;letter-spacing:0}
-textarea.msgp:focus{outline:2px solid var(--cyan,#ffe45c);outline-offset:1px}
+textarea.msgp:focus{outline:none;border-color:#ffe45c99;box-shadow:0 0 0 3px #ffe45c22}
 .flow{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px;padding:0;counter-reset:fl}
 .flow li{counter-increment:fl;position:relative;padding:10px 12px 10px 44px;border:1px solid var(--line2,rgba(255,255,255,.12));border-radius:12px;background:rgba(232,220,194,.06);display:flex;flex-direction:column;gap:2px;min-width:0}
 .flow li::before{content:counter(fl);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font:600 13px var(--mono);background:rgba(255,255,255,.08);color:var(--dim,#aaa)}
