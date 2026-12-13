@@ -113,7 +113,7 @@ The questions to send, a ready message, and the loop that checks the client's an
 **How to use it**
 
 1. Untick any question you do not want to send. "Must ask" questions come first.
-2. Pick a tone — Friendly, Formal or WhatsApp short — and, for Hindi or Marathi requests, the language of the message.
+2. Pick a tone — Friendly, Formal or WhatsApp short — and, for a request in an Indian language, the language of the message. A Hinglish request (Hindi in English letters) gets its questions in Hinglish, with English and हिन्दी one click away.
 3. Copy it, read it aloud, or open it in WhatsApp or email.
 4. When the client replies, paste the answers into "Client answers loop" and press "Apply answers & re-check".
 5. Answers that are not real answers ("idk", "ASAP", a past date, ₹50) are held back; press "Copy follow-up for the client" to ask again politely.
