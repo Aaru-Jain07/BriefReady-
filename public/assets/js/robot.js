@@ -37,7 +37,7 @@
   function intents(q) { const parts = q.split(/\s+(?:and|&|aur|और|आणि)\s+|,\s*/i).filter(x => x.trim().length > 2); const out = []; for (const p of parts.length > 1 ? parts : [q]) { const it = intent(p); if (it !== 'help' && !out.includes(it)) out.push(it); } return out.length ? out : [intent(q)]; }
   function intent(q) {
     const s = q.toLowerCase();
-    if (/\bpaid\b|payment received|received|how much (has|did).*pay|paisa mila|paise mile|mila abhi|kitna mila|भुगतान|पेमेंट मिला|पैसे मिले|advance/.test(s)) return 'paid';
+    if (/\bpaid\b|payment received|received|how much (has|did).*pay|paisa mila|paise mile|mila abhi|kitna mila|payment aaya|paisa aaya|aaya kya|भुगतान|पेमेंट मिला|पैसे मिले|advance/.test(s)) return 'paid';
     if (/client (change|changed|asked to change|wants to change)|what changed|changes? (did|has)|kya badla|क्या बदला/.test(s)) return 'changes';
     if (/still open|what is open|open points|pending|to be confirmed|tbc|बाकी|अभी तय|क्या बचा/.test(s)) return 'missing';
     if (/budget|price|cost|money|paisa|बजट|बजेट|पैसे|कितने का/.test(s)) return 'budget';

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BriefReady · Your project workspace</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&display=swap">
-<link rel="stylesheet" href="assets/css/common.css?v=63">
+<link rel="stylesheet" href="assets/css/common.css?v=64">
 <style>
 body{min-height:100vh;background:radial-gradient(ellipse at 70% -10%,#2a2318 0%,#0f0e0c 60%)}
 body,textarea,button{font-family:var(--script-font,) "Space Grotesk","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Gurmukhi",system-ui,sans-serif}
@@ -89,6 +89,9 @@ section.card{margin-top:16px}
 }
 @media (prefers-reduced-motion:reduce){.steps section.card.onstep{animation:none}}
 .openpts ul{margin:8px 0;padding-left:20px;display:flex;flex-wrap:wrap;gap:4px 22px}.openpts p{margin:4px 0 0}
+
+/* Indian scripts break with letter-spacing (conjuncts split): no tracking for them */
+html:not([lang=en]) .lab, html:not([lang=en]) .kicker, html:not([lang=en]) h1, html:not([lang=en]) h2, html:not([lang=en]) .stepper *{letter-spacing:0!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14120f">
@@ -99,10 +102,10 @@ section.card{margin-top:16px}
 <div class="top"><b class="notranslate" translate="no">Brief<span class="grad">Ready</span></b><select class="lang" id="langSel" aria-label="Choose a language"></select></div>
 <main id="app"><p class="dim">Loading your workspace…</p></main>
 <p class="mono" style="text-align:center;font-size:11px;color:var(--mute);padding:0 16px 24px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a> · nothing in this workspace is shared with anyone but you and your freelancer</p>
-<script src="assets/js/i18n.js?v=63"></script>
-<script src="assets/js/icons.js?v=63"></script>
-<script src="assets/js/tx.js?v=63"></script>
-<script src="assets/js/fx.js?v=63"></script>
+<script src="assets/js/i18n.js?v=64"></script>
+<script src="assets/js/icons.js?v=64"></script>
+<script src="assets/js/tx.js?v=64"></script>
+<script src="assets/js/fx.js?v=64"></script>
 <script>
 {
   const { el } = FX; I18N.init(); I18N.bindSelect(document.getElementById('langSel'));
@@ -186,7 +189,7 @@ section.card{margin-top:16px}
   /* what the client has typed survives a refresh: drafts are kept in this browser until they are sent */
   const DK = 'br_draft_' + (new URLSearchParams(location.search).get('t') || '').slice(0, 24); let draftT = 0;
   const draft = new Proxy((() => { try { return JSON.parse(localStorage.getItem(DK) || '{}'); } catch (e) { return {}; } })(), { set(o, k, v) { o[k] = v; clearTimeout(draftT); draftT = setTimeout(() => { try { localStorage.setItem(DK, JSON.stringify(o)); } catch (e) {} }, 250); return true; }, deleteProperty(o, k) { delete o[k]; try { localStorage.setItem(DK, JSON.stringify(o)); } catch (e) {} return true; } });
-  const pickLang = () => { lc = S[I18N.lang] ? I18N.lang : S[J.lang] ? J.lang : 'en'; L = Object.assign({}, S[lc], S2[lc]); };
+  const pickLang = () => { lc = S[I18N.lang] ? I18N.lang : S[J.lang] ? J.lang : 'en'; L = Object.assign({}, S[lc], S2[lc]); document.documentElement.lang = lc; };
   const api = (path, data) => fetch('api/portal/' + encodeURIComponent(tok) + (path ? (path[0] === '?' ? path : '/' + path) : ''), data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : undefined).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
   const fail = m => { app.textContent = ''; app.appendChild(el('p', { class: 'note bad', text: m })); };
   // online payment through Razorpay Checkout (card, UPI, netbanking); the server checks the signature AND asks Razorpay before marking it paid
@@ -262,7 +265,7 @@ section.card{margin-top:16px}
     else if (J.ready) { const nm = el('input', { class: 'inp', 'aria-label': L.fullName, placeholder: L.fullName }), ck = el('input', { type: 'checkbox', id: 'agreeCk' }), serr = el('p', { class: 'err', role: 'alert' });
       if ((J.open || []).length) { const o = openT(); sig.appendChild(el('div', { class: 'note warn openpts' }, el('b', { text: o[0].replace('{n}', J.open.length).replace('{pts}', J.open.length === 1 ? 'point is' : 'points are') }), el('ul', null, J.open.map(x => el('li', { text: x }))), el('p', { text: o[1] }))); }
       if (J.signed && J.signed.stale) sig.appendChild(el('p', { class: 'note warn', text: L.stale }));
-      sig.append(nm, el('label', { for: 'agreeCk', class: 'ckl' }, ck, ' ' + L.agreeBox), serr, el('button', { class: 'btn pri', type: 'button', text: L.signBtn, onclick: async () => { serr.textContent = ''; try { const j = await api('sign', { name: nm.value, agree: ck.checked }); J.signed = j.signed; J.stage = j.stage || J.stage; step = 's4'; afterAct = true; render(); } catch (x) { serr.textContent = L.couldNot + x.message; } } })); }
+      sig.append(nm, el('label', { for: 'agreeCk', class: 'ckl' }, ck, ' ' + L.agreeBox), serr, el('button', { class: 'btn pri', type: 'button', text: L.signBtn, onclick: async () => { serr.textContent = ''; try { const j = await api('sign', { name: nm.value, agree: ck.checked }); J.signed = j.signed; J.stage = j.stage || J.stage; step = 's4'; afterAct = true; render(); } catch (x) { serr.textContent = /full name and tick/.test(x.message) ? ({ hi: 'अपना पूरा नाम लिखें और बॉक्स पर टिक करें।', mr: 'तुमचं पूर्ण नाव लिहा आणि बॉक्सवर टिक करा.', ta: 'உங்கள் முழுப் பெயரை எழுதி பெட்டியில் டிக் செய்யவும்.', bn: 'পুরো নাম লিখুন এবং বাক্সে টিক দিন।', gu: 'તમારું પૂરું નામ લખો અને બોક્સમાં ટિક કરો.' }[lc] || 'Type your full name and tick the box.') : L.couldNot + x.message; } } })); }
     else sig.appendChild(el('p', { class: 'note', text: (J.signed && J.signed.stale ? L.stale + ' ' : '') + L.notReady }));
     app.appendChild(sig);
     // 5 · payments

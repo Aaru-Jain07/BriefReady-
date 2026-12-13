@@ -14,7 +14,8 @@
   function load(l) { try { return JSON.parse(localStorage.getItem('br_tx_' + l) || '{}'); } catch (e) { return {}; } }
   function save() { try { localStorage.setItem('br_tx_' + lang, JSON.stringify(mem)); } catch (e) {} }
   function skipEl(e) { return !e || (e.closest && e.closest(SKIP)); }
-  function get(s) { const k = s.trim(); if (lang === 'en' || !translatable(k)) return null; if (mem[k] != null) return mem[k]; if (!offline) { queue.add(k); schedule(); } return null; }
+  function get(s) { const k = s.trim(); if (lang === 'en' || !translatable(k)) return null; if (mem[k] != null) return mem[k]; if (!offline && !tried.has(lang + '|' + k)) { queue.add(k); schedule(); } return null; }
+  const tried = new Set();   /* a text the server could not translate is asked once per page, not on every redraw */
   function wrap(src, tr) { const lead = src.match(/^\s*/)[0], tail = src.match(/\s*$/)[0]; return lead + tr + tail; }
   function textNode(n) {
     const cur = n.nodeValue;
@@ -46,7 +47,7 @@
     try {
       const r = await fetch('api/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: l, texts: batch }) });
       if (!r.ok) throw new Error(r.status); const j = await r.json();
-      if (l === lang) { Object.assign(mem, j.map || {}); save(); apply(); subs.forEach(f => { try { f(); } catch (e) {} }); }
+      batch.forEach(k => tried.add(l + '|' + k)); if (l === lang) { Object.assign(mem, j.map || {}); save(); apply(); subs.forEach(f => { try { f(); } catch (e) {} }); }
     } catch (e) { offline = true; if (!/client\.html/.test(location.pathname)) status('Automatic translation is not available right now — some text stays in English.'); }
     busy = false; if (queue.size && !offline) schedule();
   }
