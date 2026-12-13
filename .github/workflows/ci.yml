@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests · Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # no `npm install`: the project has zero npm dependencies
+      - name: Syntax of every file + accuracy floor on 148 labelled messages
+        run: node scripts/ci-checks.js
+      - name: 43 automated checks (server, client portal, signing, payments, engine)
+        run: npm test

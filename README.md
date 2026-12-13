@@ -8,6 +8,7 @@
 
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-ffe45c?style=for-the-badge&logo=node.js&logoColor=black)
 ![Dependencies](https://img.shields.io/badge/npm%20dependencies-0-e8dcc2?style=for-the-badge)
+[![CI](https://github.com/Aaru-Jain07/BriefReady-/actions/workflows/ci.yml/badge.svg)](https://github.com/Aaru-Jain07/BriefReady-/actions/workflows/ci.yml)
 ![Tests](https://img.shields.io/badge/tests-43%20passing-3ddc97?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/languages-17%20(whole%20UI)-ffe45c?style=for-the-badge)
 ![Benchmark](https://img.shields.io/badge/benchmark-148%20messages%20·%2011%20languages-fff0a3?style=for-the-badge)
@@ -32,6 +33,7 @@
 | **The 3 Round 2 improvements** | **1 · Evidence Engine** — contradictions caught with both quotes, "why this label" on every line · **2 · Two-sided Workspace** — the client's own link: answer, review, change, sign, pay · **3 · Bharat Language Understanding** — requests read in Indian scripts, questions and the client page in the client's language. [Details ↓](#-final-round--the-three-improvements-we-promised-in-round-2) |
 | **Measured** | 148 labelled messages in 11 languages: missing details found 96%, contradictions 42/42, 0 false alarms · first run on 55 messages the engine had never seen: 95% / 88% stated details · **43 automated checks** (`npm test`) |
 | **Run it locally** | Node 20, no `npm install`: `npm test` then `npm start` → http://localhost:8787. Every key is optional ([details ↓](#-run-it)). |
+| **Checked on every push** | GitHub Actions on Node 20 and 22: syntax of every file, the 148-message accuracy floor, and the 43 checks (`npm run ci` runs the same locally) · [SECURITY.md](SECURITY.md) |
 | **Honest limits** | The reading is rules, not a language model: unusual wording can still be misread, so every Confirmed line shows the client's words and both sides can correct any line before signing ([more ↓](#honest-capability-matrix)). |
 | **Team** | Table For Two — Aaradhya Jain (product, design, frontend) · Aaditya Kore (engine, backend, testing) |
 
@@ -106,6 +108,7 @@ Needs **Node.js 20+** (nodejs.org, LTS). No `npm install`: the server uses Node 
 git clone https://github.com/Aaru-Jain07/BriefReady-.git
 cd BriefReady-
 npm test          # 43 automated checks, about 20 s
+npm run ci        # what GitHub Actions runs: syntax of every file + accuracy floor + the 43 checks
 npm start         # http://localhost:8787  (PORT=3000 npm start to change the port)
 ```
 
