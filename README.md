@@ -8,7 +8,7 @@
 
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-ffe45c?style=for-the-badge&logo=node.js&logoColor=black)
 ![Dependencies](https://img.shields.io/badge/npm%20dependencies-0-e8dcc2?style=for-the-badge)
-![Tests](https://img.shields.io/badge/tests-42%20passing-3ddc97?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-43%20passing-3ddc97?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/languages-17%20(whole%20UI)-ffe45c?style=for-the-badge)
 ![Benchmark](https://img.shields.io/badge/benchmark-148%20messages%20·%2011%20languages-fff0a3?style=for-the-badge)
 ![Licence](https://img.shields.io/badge/licence-MIT-f4efe6?style=for-the-badge)
@@ -66,9 +66,11 @@ In Round 2 we named three improvements and gave each a measurable target. All th
 | **Voice notes → text** | A client's voice note is transcribed in their language (Groq Whisper) and put into the answer box; you see the transcript next to the audio. | Client page → any question → **Voice note**. |
 | **Emails (live)** | Password-reset codes, signing codes and alerts are emailed through SMTP on the live site. Without SMTP (e.g. a fresh local run) codes are shown on screen, labelled as demo codes. | Sign-in → Forgot password, or sign as the client. |
 
-**Measured (Test lab, run live in the browser):** **148** hand-labelled messages in **11 languages** — 35 English, 3 Hinglish, 42 Hindi, 20 Marathi, 8 Tamil, 8 Bengali, 8 Gujarati, 6 Telugu, 6 Kannada, 6 Malayalam, 6 Punjabi: vague words 100% · missing details 96% · stated details found 100% · contradictions caught in all 42 cases · 0 false alarms. These messages were also used to improve the rules, so the fairest numbers are the **first runs on messages the engine had never seen** (labelled before the engine saw them): 55 messages — vague words 91% · missing details 95% · stated details found 88% · contradictions 6 of 8; 24 Tamil/Bengali/Gujarati — vague words 98% · missing details 97% · stated details found 96% · contradictions 2 of 3; 0 false alarms in both. **42 automated checks** (`npm test`, runs in its own temporary data folder).
+**Measured (Test lab, run live in the browser):** **148** hand-labelled messages in **11 languages** — 35 English, 3 Hinglish, 42 Hindi, 20 Marathi, 8 Tamil, 8 Bengali, 8 Gujarati, 6 Telugu, 6 Kannada, 6 Malayalam, 6 Punjabi: vague words 100% · missing details 96% · stated details found 100% · contradictions caught in all 42 cases · 0 false alarms. These messages were also used to improve the rules, so the fairest numbers are the **first runs on messages the engine had never seen** (labelled before the engine saw them): 55 messages — vague words 91% · missing details 95% · stated details found 88% · contradictions 6 of 8; 24 Tamil/Bengali/Gujarati — vague words 98% · missing details 97% · stated details found 96% · contradictions 2 of 3; 0 false alarms in both. **43 automated checks** (`npm test`, runs in its own temporary data folder).
 
 **Also new:** questions can carry a **suggested default** ("If we don't hear otherwise: we plan for 2 rounds of changes") — the client can just reply "ok", and the brief records that they agreed to the suggestion · **phone numbers and email addresses are hidden** before any text goes to an AI provider · the engine respects a **"no"** ("no online payments", "ऑनलाइन पेमेंट नहीं", "Shopify pe nahi chahiye"): it becomes a quoted **Not included** line in the brief, the proposal, the export and the client's link · contradictions in **deadlines** ("15 January… actually 28 February"), **page counts** ("3 pages" but five named) and **payment method** ("pay online" vs "pay at the clinic") as well as budgets · festival deadlines ("Diwali se pehle") · "if…" conditions, "not sure", ranges ("25 se 30 hazaar"), past or impossible dates, negative amounts and a fee inside the product ("patients pay Rs 200") stay To be confirmed · questions the client asks you ("do you do SEO?") are listed for you, not turned into features · a date **without a year** is never completed silently · one **resolved brief** feeds every tool, so an edit, a client answer or an accepted change shows the same value on the Brief, Timeline, Proposal, export, Sign-off and in CLARA · the client sees **no price until you share it**; once shared, **Price & payments** is a line they agree to and sign · before signing, the client sees which points are still undecided and that their signature does not cover them · an accepted change becomes a brief line on the client link at once · milestone amounts add up to the total exactly · text that is not a project request is flagged instead of turned into a brief · a **marketplace** where every project post is brief-checked before it goes live, with applications, private chat and **find a freelancer** cards that show their real BriefReady record · **freelancer profiles**, **team members with owner / editor / viewer roles** and an activity log · **AI transparency, Security and live Status** pages · **compare any two versions** of a brief · **starter templates** for a website, store, app, logo, video or social-media job · **installable app** that opens offline (PWA) · **Terms / Privacy / Refund** pages · **export or delete your account**.
+
+**Fixed after the last cold review (v70):** a logo or domain the client *already has* is no longer read as the project · a fee inside the product ("patients pay Rs 500 consultation") is never the budget · "agar budget allow kare toh app, nahi toh sirf website" keeps the type To be confirmed and does not exclude the website · "a WhatsApp button so people can order" is a WhatsApp button, not a 14-hour online ordering system · multi-word page names ("Practice Areas") are kept · "3 or 4 pages" is a range · "…ho jaaye toh accha" is a nice-to-have, not a decision · an answer that is only markup or keyboard-mash stays open instead of becoming a brief line · the client's typing is saved even on an instant reload · clicking "To be confirmed" selects it so typing replaces it.
 
 **Reliability:** a double click counts once, everywhere, and the server ignores the same change request or message sent twice · two tabs or devices on one brief merge their changes (each save carries a revision; only a decision changed differently in both is taken from the newer copy, with a warning) · edits made offline wait in the browser and sync when the connection is back · what the client types on their link survives a refresh until it is sent · invalid edits (a past deadline, a negative budget, an empty project type) are refused with a message · deleting a brief closes its client link · a signing code works once, expires in 10 minutes and locks after 5 wrong tries · every client action is rate-limited · on a phone, ☰ in the top bar opens your briefs.
 
@@ -89,7 +91,7 @@ Needs **Node.js 20+** (nodejs.org, LTS). No `npm install`: the server uses Node 
 ```bash
 git clone https://github.com/Aaru-Jain07/BriefReady-.git
 cd BriefReady-
-npm test          # 42 automated checks, about 20 s
+npm test          # 43 automated checks, about 20 s
 npm start         # http://localhost:8787  (PORT=3000 npm start to change the port)
 ```
 
@@ -224,7 +226,7 @@ public/            index.html · signin.html · console.html · client.html · m
   assets/photos/   real photos (downloaded) · manifest.json · CREDITS.md · user/ (yours win)
   assets/geo/      land-110m.json (Natural Earth)
 server/server.js   API, auth, translate, portal, LLM gateway, outbox, push, SMTP, webhooks, live data
-test/run.js        42 checks
+test/run.js        43 checks
 docs/USER-GUIDE.md the full user guide (generated from userguide.js)
 others/            fetch_briefready_photos.py
 ```
