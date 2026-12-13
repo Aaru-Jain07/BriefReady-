@@ -98,13 +98,15 @@ Optional: `python dev_server.py` does the same and also downloads the landing-pa
 
 **Keys are optional.** Everything in the main journey works with no keys. To switch on the live extras, copy `.env.example` to `.env` (read on start, never committed) or set them as environment variables:
 
-| Variable | Turns on | Without it |
-|---|---|---|
-| `GROQ_API_KEY` · `GEMINI_API_KEY` · `OPENROUTER_API_KEY` | AI second opinion, voice-note transcription, AI translation fallback | the rule engine still does all the analysis; the AI panel says it is not configured |
-| `RAZORPAY_KEY_ID` · `RAZORPAY_KEY_SECRET` | "Pay online" on the client page (test mode) | UPI QR, UPI/bank reference and manual confirmation still work |
-| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `SMTP_FROM` | real emails (reset codes, the client's signing code, alerts) | codes are shown on screen, labelled as demo codes |
-| `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` | shared storage for serverless hosting | data is saved in `data/db.json` |
-| `TWILIO_SID` `TWILIO_TOKEN` `TWILIO_FROM` | phone sign-in and the client's signing code by SMS | the phone sign-in option is not shown; a signing code for a phone number is shown on screen as a demo code |
+| Variable | Turns on | Without it | On the live site |
+|---|---|---|---|
+| `GROQ_API_KEY` · `GEMINI_API_KEY` · `OPENROUTER_API_KEY` | AI second opinion, voice-note transcription, AI translation fallback | the rule engine still does all the analysis; the AI panel says it is not configured | ✅ Groq (works) · Gemini set (backup) · OpenRouter not set |
+| `RAZORPAY_KEY_ID` · `RAZORPAY_KEY_SECRET` | "Pay online" on the client page (test mode) | UPI QR, UPI/bank reference and manual confirmation still work | ✅ test keys |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `SMTP_FROM` | real emails (reset codes, the client's signing code, alerts) | codes are shown on screen, labelled as demo codes | ✅ |
+| `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` | shared storage for serverless hosting | data is saved in `data/db.json` | ✅ Mumbai region |
+| `TWILIO_SID` `TWILIO_TOKEN` `TWILIO_FROM` | phone sign-in and the client's signing code by SMS | the phone sign-in option is not shown; a signing code for a phone number is shown on screen as a demo code | — not set |
+
+Webhook and social sign-in keys are listed in `.env.example` too (not set on the live site).
 
 **Check the keys:** open `/status.html` or `GET /api/selftest`. It calls each provider and reports OK / error, and never shows a key.
 
