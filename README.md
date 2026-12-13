@@ -23,6 +23,20 @@
 
 ---
 
+## ⚡ 60-second summary for judges
+
+| | |
+|---|---|
+| **What it is** | A freelancer pastes a messy client request (English, Hinglish, Hindi, Marathi, Tamil, Bengali, Gujarati…). BriefReady labels 14 project decisions **Confirmed · Unclear · Missing**, each Confirmed line quoting the client's exact words, and writes the questions to ask in the client's own language. The client then gets **their own link** to answer, review every line, ask for changes, sign with a one-time code and pay. |
+| **Try it** | https://briefready-two.vercel.app → **▶ Judges: 1-click demo** (or log in with `demo@briefready.app` / `BriefReady@2026`). Five ready projects; open **Sharma Sweets** to see all three improvements, then **Client → Open as the client**. |
+| **The 3 Round 2 improvements** | **1 · Evidence Engine** — contradictions caught with both quotes, "why this label" on every line · **2 · Two-sided Workspace** — the client's own link: answer, review, change, sign, pay · **3 · Bharat Language Understanding** — requests read in Indian scripts, questions and the client page in the client's language. [Details ↓](#-final-round--the-three-improvements-we-promised-in-round-2) |
+| **Measured** | 148 labelled messages in 11 languages: missing details found 96%, contradictions 42/42, 0 false alarms · first run on 55 messages the engine had never seen: 95% / 88% stated details · **43 automated checks** (`npm test`) |
+| **Run it locally** | Node 20, no `npm install`: `npm test` then `npm start` → http://localhost:8787. Every key is optional ([details ↓](#-run-it)). |
+| **Honest limits** | The reading is rules, not a language model: unusual wording can still be misread, so every Confirmed line shows the client's words and both sides can correct any line before signing ([more ↓](#honest-capability-matrix)). |
+| **Team** | Table For Two — Aaradhya Jain (product, design, frontend) · Aaditya Kore (engine, backend, testing) |
+
+---
+
 
 ## ▶ Try it (no sign-up)
 
