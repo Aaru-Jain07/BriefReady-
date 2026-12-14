@@ -25,7 +25,7 @@ Please email **aarusjain07@gmail.com** (or **aadityambk@gmail.com**) with "Brief
 
 ## Checked automatically
 
-Every push runs [GitHub Actions](.github/workflows/ci.yml) on Node 20 and 22: the syntax of every file, the 148-message accuracy floor, and the 43 automated checks, which include wrong, reused and missing signing codes, rate limits, two-tab conflicts and signatures going outdated after an edit.
+Every push runs [GitHub Actions](.github/workflows/ci.yml) on Node 20 and 22: the syntax of every file, the 148-message accuracy floor, and the 44 automated checks, which include wrong, reused and missing signing codes, rate limits, two-tab conflicts and signatures going outdated after an edit.
 
 ## Known limits
 

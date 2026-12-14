@@ -288,6 +288,7 @@ others/            fetch_briefready_photos.py
 | Email | ✅ **live** (SMTP) — reset codes, signing codes, alerts |
 | SMS / social sign-in | ✅ implemented · need Twilio / OAuth keys (not set on the live site); otherwise labelled demo codes / "not configured" sheet |
 | Rules vs AI | ✅ Test lab measures both on the same labelled tests (needs the AI key) |
+| Request from PDF / Word · Word export | ✅ text PDFs (Word, Google Docs, Chrome, LibreOffice) and .docx read in the browser, incl. Indian scripts · ⚠️ scanned PDFs, photos, old .doc and password-protected PDFs are refused with a "paste the text" message; some LibreOffice Hindi PDFs come out with a few garbled words · every document downloads as .docx |
 | Live key check | `GET /api/selftest` calls each AI provider and Razorpay and reports OK / error — never shows a key |
 | Photos | ✅ 10 real photos (Unsplash License) downloaded on first run · drawn fallback scenes otherwise |
 
