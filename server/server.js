@@ -184,7 +184,7 @@ async function transcribe(buf, type, lang) {
 let gmCache = { t: 0, list: null };
 async function geminiModels(k) {
   if (gmCache.list && Date.now() - gmCache.t < 6 * 3600e3) return gmCache.list;
-  const fallback = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'];
+  const fallback = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
   try { const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k }, signal: AbortSignal.timeout(8000) }); if (!r.ok) return fallback;
     const ms = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''))
       .filter(n => /flash/.test(n) && !/image|tts|audio|live|thinking|embedding|exp/.test(n));
@@ -192,7 +192,9 @@ async function geminiModels(k) {
     ms.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || (/preview/.test(a) - /preview/.test(b)) || ver(b) - ver(a));
     const FREE_FIRST = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];   // the free tier is generous on these; the newest models often allow only a handful of calls
     ms.sort((a, b) => (FREE_FIRST.includes(b) - FREE_FIRST.includes(a)) || (FREE_FIRST.indexOf(a) - FREE_FIRST.indexOf(b)));
-    gmCache = { t: Date.now(), list: ms.length ? ms.slice(0, 5) : fallback }; return gmCache.list; } catch (e) { return fallback; }
+    const lite = ms.filter(n => /lite/.test(n) && !/preview/.test(n)), full = ms.filter(n => !/lite/.test(n));   // a fast "lite" model always gets one of the three tries, so a slow day for the big models still answers
+    const pick = full.slice(0, 2).concat(lite.slice(0, 1)).concat(full.slice(2)).concat(lite.slice(1));
+    gmCache = { t: Date.now(), list: pick.length ? pick.slice(0, 5) : fallback }; return gmCache.list; } catch (e) { return fallback; }
 }
 // Groq's chat models available to this key right now (cached 6 h); speech, guard and vision models are skipped
 let gqCache = { t: 0, list: null };
