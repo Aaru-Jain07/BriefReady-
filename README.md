@@ -119,6 +119,8 @@ Optional: `python dev_server.py` does the same and also downloads the landing-pa
 
 **Keys are optional.** Everything in the main journey works with no keys. To switch on the live extras, copy `.env.example` to `.env` (read on start, never committed) or set them as environment variables:
 
+**AI tiers:** rules engine (always on, no key needed) → Groq → Gemini → OpenRouter. Each provider's models are discovered and ranked, the next model or provider is tried on failure, and `GROQ_MODEL` / `GEMINI_MODEL` can pin one. `/api/selftest` shows which tiers are live.
+
 | Variable | Turns on | Without it | On the live site |
 |---|---|---|---|
 | `GROQ_API_KEY` · `GEMINI_API_KEY` · `OPENROUTER_API_KEY` | AI second opinion, voice-note transcription, AI translation fallback | the rule engine still does all the analysis; the AI panel says it is not configured | ✅ Groq (works) · Gemini set (backup) · OpenRouter not set |
