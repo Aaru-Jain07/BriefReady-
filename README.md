@@ -14,7 +14,7 @@
 ![Benchmark](https://img.shields.io/badge/benchmark-148%20messages%20·%2011%20languages-fff0a3?style=for-the-badge)
 ![Licence](https://img.shields.io/badge/licence-MIT-f4efe6?style=for-the-badge)
 
-**CodeAstra · Final round**
+**🏅 4th place · CodeAstra, final round**
 
 **BriefReady problem statement · Team _Table For Two_ — Aaradhya Jain · Aaditya Kore · Dwarkadas J. Sanghvi College of Engineering, Mumbai**
 
