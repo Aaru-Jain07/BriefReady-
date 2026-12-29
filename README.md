@@ -317,4 +317,6 @@ Vanilla JS · CSS 3D (no WebGL needed) · WebAudio (no audio files) · Web Speec
 
 Dwarkadas J. Sanghvi College of Engineering, Mumbai · Team **Table For Two**
 
+Questions or feedback? [Open an issue](https://github.com/Aaru-Jain07/BriefReady-/issues) or email either of us.
+
 <div align="center"><sub>Made with ✍️ by <b>Table For Two</b> — Aaradhya Jain · Aaditya Kore</sub></div>
